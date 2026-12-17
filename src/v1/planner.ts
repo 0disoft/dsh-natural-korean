@@ -12,6 +12,63 @@ import { SECTION } from "../plugin/section.js";
 import { freeze, type Profile } from "./profile.js";
 type Decision = { variant?: string; id: string; reason: string; cost: number };
 const ordered = [...ids].sort((a, b) => meta[b].priority - meta[a].priority);
+function ruleSequence(policy: Profile["policy"], validating: boolean) {
+  const required = new Set(
+    ordered.filter((id) => meta[id].required || policy[id] === "require"),
+  );
+  const neededBy = new Map<Id, Id>();
+  for (const id of required)
+    for (const parent of meta[id].requires ?? []) {
+      const dependency = parent as Id;
+      if (!required.has(dependency)) neededBy.set(dependency, id);
+      required.add(dependency);
+    }
+  const sequence: Id[] = [];
+  function enqueue(id: Id) {
+    if (sequence.includes(id)) return;
+    for (const dep of meta[id].requires ?? []) enqueue(dep as Id);
+    sequence.push(id);
+  }
+  for (const id of ordered) if (required.has(id)) enqueue(id);
+  const boundary = sequence.length;
+  // Optional rules and preferred instructions follow all required dependencies.
+  if (!validating) {
+    for (const id of ordered) if (policy[id] === "prefer") enqueue(id);
+    for (const id of ordered) enqueue(id);
+  }
+  return { required, neededBy, sequence, boundary };
+}
+
+function chooseVariant(
+  profile: Profile,
+  id: Id,
+  mode: string,
+  must: boolean,
+  available: number,
+  price: (text: string, variant?: string) => number,
+) {
+  const variants: [string, string][] = [["standard", rules[id]]];
+  if (profile.adaptive) {
+    if (mode === "상세" && extended[id])
+      variants.unshift(["detailed", extended[id]]);
+    if (compact[id]) variants.push(["compact", compact[id]]);
+  }
+  const candidate = profile.experiment?.variants[id];
+  if (profile.adaptive && !must && candidate) {
+    if (candidate === "contextual" || candidate === "nuance") {
+      const text = (candidate === "nuance" ? nuance : contextual)[id];
+      if (text) variants.unshift([candidate, text]);
+    }
+    variants.sort(
+      ([a], [b]) => Number(b === candidate) - Number(a === candidate),
+    );
+  }
+  return (
+    variants.find(([kind, text]) => text && price(text, kind) <= available) ??
+    variants.at(-1)!
+  );
+}
+
 function select(profile: Profile, purpose: "plan" | "text" | "validate") {
   const details = purpose === "plan";
   const validating = purpose === "validate";
@@ -79,29 +136,10 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
     for (const instr of profile.instructions)
       if (instr.priority === "required")
         add("instruction:" + instr.id, instr.text, true, tail);
-    const required = new Set(
-      ordered.filter((id) => meta[id].required || policy[id] === "require"),
+    const { required, neededBy, sequence, boundary } = ruleSequence(
+      policy,
+      validating,
     );
-    const neededBy = new Map<Id, Id>();
-    for (const id of required)
-      for (const parent of meta[id].requires ?? []) {
-        const dependency = parent as Id;
-        if (!required.has(dependency)) neededBy.set(dependency, id);
-        required.add(dependency);
-      }
-    const sequence: Id[] = [];
-    function enqueue(id: Id) {
-      if (sequence.includes(id)) return;
-      for (const dep of meta[id].requires ?? []) enqueue(dep as Id);
-      sequence.push(id);
-    }
-    for (const id of ordered) if (required.has(id)) enqueue(id);
-    const boundary = sequence.length;
-    // Optional rules and preferred instructions follow all required dependencies.
-    if (!validating) {
-      for (const id of ordered) if (policy[id] === "prefer") enqueue(id);
-      for (const id of ordered) enqueue(id);
-    }
     function personal() {
       for (const instr of profile.instructions)
         if (instr.priority === "preferred")
@@ -143,29 +181,15 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
             .reduce((n, k) => n + price(compact[k] ?? rules[k]), 0)
         : 0;
       const available = budget - used - reserve;
-      const variants: [string, string | undefined][] = [
-        ["standard", rules[id]],
-      ];
-      if (profile.adaptive) {
-        if (mode === "상세" && extended[id])
-          variants.unshift(["detailed", extended[id]]);
-        if (compact[id]) variants.push(["compact", compact[id]]);
-      }
-      const candidate = profile.experiment?.variants[id];
-      if (profile.adaptive && !must && candidate) {
-        if (candidate === "contextual" || candidate === "nuance") {
-          const text = (candidate === "nuance" ? nuance : contextual)[id];
-          if (text) variants.unshift([candidate, text]);
-        }
-        variants.sort(
-          ([a], [b]) => Number(b === candidate) - Number(a === candidate),
-        );
-      }
-      const [variant, body] =
-        variants.find(
-          ([kind, text]) => text && price(text, kind) <= available,
-        ) ?? variants.at(-1)!;
-      if (add(id, body!, must, blocks, variant)) active.push(id);
+      const [variant, body] = chooseVariant(
+        profile,
+        id,
+        mode,
+        must,
+        available,
+        price,
+      );
+      if (add(id, body, must, blocks, variant)) active.push(id);
       if (details) decisions.at(-1)!.variant = variant;
     }
     if (!validating && boundary === sequence.length) personal();
