@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { base } from "../../benchmarks/datasets/base.mjs";
 import { compare } from "../../benchmarks/compare.mjs";
-import { evaluate } from "../../benchmarks/evaluate.mjs";
+import { evaluate, regressed } from "../../benchmarks/evaluate.mjs";
 test("300개 질문 및 수치와 JSON 변형 검출", () => {
   assert.equal(new Set(base.map((r) => r.prompt)).size, 300);
   const r = base.find((r) => r.json);
@@ -112,4 +112,15 @@ test("평가 모델, 문항 및 계획의 무결성과 묶음 재표집", () => 
     assert.throws(() => verifyPair([a, { ...b, ...change }], [full[0].id]));
   assert.throws(() => verifyPair([a, b], ["unknown"]));
   assert.deepEqual(interval([1, 1, 1]), [1, 1]);
+});
+test("JSON 이스케이프는 값이 같으면 보존으로 판정한다", () => {
+  const row = full.find((r) => r.json && r.keep[0] === "서울역");
+  const original = evaluate(row, '{"value":"서울역"}');
+  const escaped = evaluate(row, '{"value":"\\uc11c\\uc6b8\\uc5ed"}');
+  assert.equal(escaped.valid, true);
+  assert.deepEqual(escaped.missing, []);
+  assert.equal(regressed(original, escaped), false);
+  for (const text of ['{"value":"서울"}', '{"value":"서울역","extra":1}']) {
+    assert.equal(regressed(original, evaluate(row, text)), true);
+  }
 });

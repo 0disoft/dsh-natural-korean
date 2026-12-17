@@ -1,13 +1,6 @@
 export function evaluate(row, text) {
   if (typeof text !== "string" || !text.trim())
     throw Error("빈 응답 " + row.id);
-  const missing = row.keep.filter((x) =>
-    row.commandLine
-      ? !text
-          .split(/\r?\n/)
-          .some((line) => line === x || line === "`" + x + "`")
-      : !preserved(text, x),
-  );
   const contradictions = (row.forbid ?? []).filter((x) => text.includes(x));
   let valid = true;
   if (row.json) {
@@ -18,6 +11,15 @@ export function evaluate(row, text) {
       valid = false;
     }
   }
+  // JSON escapes can encode the same value without its literal spelling.
+  const literals = row.json && valid ? row.keep.slice(1) : row.keep;
+  const missing = literals.filter((x) =>
+    row.commandLine
+      ? !text
+          .split(/\r?\n/)
+          .some((line) => line === x || line === "`" + x + "`")
+      : !preserved(text, x),
+  );
   return {
     missing,
     contradictions,
