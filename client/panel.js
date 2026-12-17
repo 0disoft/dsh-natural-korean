@@ -13,6 +13,7 @@ import {
   question,
   matchRecommendation,
   applyRecommendation,
+  budgetField,
 } from "./preferences.js";
 import { ImpactList } from "./impact.js";
 import { schedule } from "./analysis.js";
@@ -137,6 +138,7 @@ function Editor({ face, state }) {
       return null;
     }
   }, [draft, original]);
+  const budget = budgetField(doc ?? {}, plan?.budget);
   const settings =
     valid && !valid.reset
       ? checked.profile.settings
@@ -261,19 +263,10 @@ function Editor({ face, state }) {
                 type: "number",
                 min: 1,
                 max: 65536,
-                placeholder: t("modeDefault"),
+                placeholder: budget.placeholder ?? t("modeDefault"),
                 style: field,
-                value:
-                  doc.defaults?.budget?.maxTokens ??
-                  doc.budget?.maxTokens ??
-                  "",
-                onChange: (e) =>
-                  change({
-                    defaults: { ...doc.defaults, budget: undefined },
-                    budget: e.target.value
-                      ? { maxTokens: Number(e.target.value) }
-                      : undefined,
-                  }),
+                value: budget.value,
+                onChange: (e) => change(budget.patch(e.target.value)),
               }),
             ),
             h(

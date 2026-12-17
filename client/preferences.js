@@ -55,3 +55,17 @@ export function editPersonal(list, text) {
     ? [...list, { id: "personal", text, priority: "required" }]
     : updateInstruction(list, index, { text });
 }
+export function budgetField(doc, inherited) {
+  const useDefaults = doc.defaults?.budget || doc.defaults?.use?.length;
+  const current = useDefaults ? doc.defaults.budget : doc.budget;
+  return {
+    value: current?.maxTokens ?? "",
+    placeholder: doc.defaults?.use?.length ? inherited : undefined,
+    patch(value) {
+      const budget = value ? { maxTokens: Number(value) } : undefined;
+      return useDefaults
+        ? { defaults: { ...doc.defaults, budget } }
+        : { budget };
+    },
+  };
+}

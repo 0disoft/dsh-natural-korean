@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   recommendations,
   applyRecommendation,
+  budgetField,
   matchRecommendation,
   editPersonal,
   updateInstruction,
@@ -135,4 +136,28 @@ test("반복 조회 중에도 문서와 구형 설정 전환 및 같은 길이�
   assert.match(run().plan.text, /합니다체/);
   config.document = "";
   assert.match(run().plan.text, /반말/);
+});
+test("예산 편집은 연결 프로필보다 우선하고 삭제하면 상속값을 표시한다", () => {
+  const initial = validateConfig({
+    schemaVersion: 1,
+    budget: { maxTokens: 350 },
+    profiles: { team: { budget: { maxTokens: 400 } } },
+    defaults: { use: ["team"], budget: { maxTokens: 450 } },
+  });
+  const field = (doc) =>
+    budgetField(doc, compilePlan(resolveProfile(doc)).budget);
+  const edit = (doc, value) =>
+    validateConfig(JSON.stringify({ ...doc, ...field(doc).patch(value) }));
+  assert.equal(field(initial).value, 450);
+  const edited = edit(initial, "500");
+  assert.equal(compilePlan(resolveProfile(edited)).budget, 500);
+  assert.deepEqual(edited.budget, initial.budget);
+  assert.deepEqual(edited.profiles, initial.profiles);
+  const cleared = edit(edited, "");
+  assert.equal(field(cleared).value, "");
+  assert.equal(field(cleared).placeholder, 400);
+  assert.equal(resolveProfile(edit(cleared, "550")).budget, 550);
+  const global = validateConfig({ schemaVersion: 1, budget: initial.budget });
+  assert.equal(edit(global, "600").budget.maxTokens, 600);
+  assert.equal(edit(global, "").budget, undefined);
 });
