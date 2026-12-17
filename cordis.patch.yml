@@ -1,0 +1,4 @@
+- insert:
+    - id: natural-korean
+      name: dsh-natural-korean
+      config: {}
