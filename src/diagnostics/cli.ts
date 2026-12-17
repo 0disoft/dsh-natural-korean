@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import {
   archiveConfig,
+  checkArchive,
   restoreConfig,
   compatibleConfig,
 } from "../v1/revisions.js";
@@ -12,6 +13,7 @@ import {
   resolveProfile,
   inspect,
   exportProfile,
+  sharePreview,
 } from "../v1/engine.js";
 import { receipt, diffPlans, replay } from "../v1/history.js";
 const [command, file, ...args] = process.argv.slice(2);
@@ -19,7 +21,7 @@ const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 function main() {
   if (!command || command === "--help") {
     console.log(
-      "natural-korean migrate|validate|bind-task|unbind-task|preview|export-profile|receipt|diff|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID] [--task NAME] [--profile ID] [--origin main|subagent]",
+      "natural-korean migrate|validate|bind-task|unbind-task|preview|share-preview|check-archive|export-profile|receipt|diff|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID] [--task NAME] [--profile ID] [--origin main|subagent]",
     );
     return;
   }
@@ -57,6 +59,19 @@ function main() {
     return read(path);
   };
   const raw = read(file);
+  if (command === "check-archive") {
+    console.log(
+      JSON.stringify(
+        checkArchive(
+          raw,
+          flags.has("--with") ? validateConfig(other()) : undefined,
+        ),
+        null,
+        2,
+      ),
+    );
+    return;
+  }
   const doc =
     command === "restore"
       ? restoreConfig(
@@ -99,6 +114,8 @@ function main() {
         return { valid: true, revision: doc.revision };
       case "migrate":
         return doc;
+      case "share-preview":
+        return sharePreview(profile);
       case "export-profile":
         return exportProfile(profile);
       case "receipt":

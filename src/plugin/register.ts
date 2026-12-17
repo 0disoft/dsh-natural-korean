@@ -33,7 +33,20 @@ export function apply(ctx: Context, config: Input = {}) {
           definitionId: "dsh-natural-korean",
           name: "natural-korean",
           description: "문체 실행 계획과 조립 확인",
-          async handler({ agent }: { agent: Agent }) {
+          input: { hint: "summary | detail | cost | sources" },
+          async handler({
+            agent,
+            rawInput = "",
+          }: {
+            agent: Agent;
+            rawInput?: string;
+          }) {
+            const mode = rawInput.trim() || "summary";
+            if (!["summary", "detail", "cost", "sources"].includes(mode))
+              return {
+                kind: "error",
+                text: "summary | detail | cost | sources",
+              };
             try {
               const assembly = await ctx.systemPrompt.assemble({
                 agent,
@@ -60,10 +73,36 @@ export function apply(ctx: Context, config: Input = {}) {
                     plan.used +
                     "/" +
                     plan.budget,
-                  ...Object.entries(plan.trace).map(
-                    ([k, steps]) => k + " · " + steps.join(" → "),
-                  ),
-                  ...plan.decisions.map((d) => d.id + " — " + d.reason),
+                  plan.costBasis,
+                  "활성 규칙 " + plan.active.length + "개",
+                  ...(mode === "detail" || mode === "sources"
+                    ? Object.entries(plan.trace).map(
+                        ([k, steps]) => k + " · " + steps.join(" → "),
+                      )
+                    : []),
+                  ...(mode === "detail" || mode === "cost"
+                    ? plan.decisions.map(
+                        (d) =>
+                          d.id +
+                          " · " +
+                          (
+                            {
+                              selected: "적용",
+                              budget: "예산 부족",
+                              off: "해제",
+                              style: "유형",
+                              mode: "분량",
+                              dependency: "선행 규칙",
+                              conflict: "충돌",
+                            } as Record<string, string>
+                          )[d.reason] +
+                          " · " +
+                          d.cost,
+                      )
+                    : []),
+                  mode === "summary"
+                    ? "상세 detail · 비용 cost · 출처 sources"
+                    : "",
                 ]
                   .filter(Boolean)
                   .join("\n"),

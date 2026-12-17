@@ -1,7 +1,11 @@
 import React from "react";
 import { labels, pathKey } from "../dist/v1/schema.js";
 import { meta, optional } from "../dist/rules/registry.js";
-import { compilePlan, resolveProfile } from "../dist/v1/engine.js";
+import {
+  compilePlan,
+  resolveProfile,
+  sharePreview,
+} from "../dist/v1/engine.js";
 const h = React.createElement;
 const groups = {
   defaults: "기본 설정",
@@ -79,9 +83,13 @@ export function Scopes({ doc, change, valid, select, titles }) {
       { "": "선택 안 함", ...options },
       (value) => context({ ...header, [key]: value || undefined }),
     );
-  let preview;
+  let preview, shared;
   try {
-    if (valid) preview = compilePlan(resolveProfile(valid, header));
+    if (valid) {
+      const profile = resolveProfile(valid, header);
+      preview = compilePlan(profile);
+      shared = sharePreview(profile);
+    }
   } catch {}
   return h(
     React.Fragment,
@@ -262,6 +270,23 @@ export function Scopes({ doc, change, valid, select, titles }) {
       header.origin &&
         valid?.children === "delegate" &&
         h("p", null, "부모 세션 정보가 없어 현재 범위만 표시합니다."),
+      shared &&
+        section(
+          "공유용 프로필",
+          h(
+            "p",
+            null,
+            "경로, 세션 ID, 개인 지침 " +
+              shared.excluded.instructions +
+              "개 제외",
+          ),
+          h("textarea", {
+            readOnly: true,
+            rows: 8,
+            style: { width: "100%" },
+            value: JSON.stringify(shared.profile, null, 2),
+          }),
+        ),
       preview &&
         h(
           React.Fragment,

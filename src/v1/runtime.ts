@@ -32,7 +32,10 @@ export function runtime(config: Input) {
         accepted = next;
         error = "";
       } catch (e) {
-        error = "설정 거부: " + (e instanceof Error ? e.message : "invalid");
+        error =
+          "설정 거부: " +
+          (accepted ? "이전 설정 유지 · " : "지침 중지 · ") +
+          (e instanceof Error ? e.message : "invalid");
       }
     }
     if (accepted && accepted.children !== "delegate")

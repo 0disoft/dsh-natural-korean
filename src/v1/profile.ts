@@ -166,3 +166,13 @@ export function exportProfile(profile: Profile, withInstructions = false) {
     ...(withInstructions ? { instructions: profile.instructions } : {}),
   };
 }
+export function sharePreview(profile: Profile) {
+  return {
+    excluded: {
+      projectPaths: true,
+      sessionIds: true,
+      instructions: profile.instructions.length,
+    },
+    profile: exportProfile(profile),
+  };
+}

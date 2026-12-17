@@ -97,6 +97,12 @@ try {
     assert.ok(entry);
     const result = await entry.definition.handler({ agent });
     assert.match(result.text, enabled ? /조립 확인/ : /꺼짐/);
+    for (const rawInput of [" detail", " sources", " cost"]) {
+      const r = await entry.definition.handler({ agent, rawInput });
+      assert.equal(r.kind, "success");
+      if (enabled)
+        assert.match(r.text, rawInput === " sources" ? /tone/ : /core/);
+    }
     const assembled = await ctx.systemPrompt.assemble();
     const report = inspect(
       compilePlan(resolveProfile(migrateConfig(config))),

@@ -168,3 +168,16 @@ test("위임은 최근 읽은 부모를 보존하고 자기 참조와 충돌을 
   );
   assert.deepEqual(get("a").chosen.trace["rule:grammar"], ["global", "parent"]);
 });
+import { sharePreview, checkArchive, archiveConfig } from "../../dist/index.js";
+test("공유 미리보기는 개인 정보 제외, 복구 전 손상 검사", () => {
+  const d = doc({
+    projects: { "/secret": { tone: "formal" } },
+    sessions: { private: { instructions: [{ id: "mine", text: "비밀" }] } },
+  });
+  const p = sharePreview(resolveProfile(d, { id: "private", cwd: "/secret" }));
+  assert.equal(p.excluded.instructions, 1);
+  assert.doesNotMatch(JSON.stringify(p), /private|secret|비밀|mine/);
+  const archive = archiveConfig(d);
+  assert.equal(checkArchive(archive, d).revision, 1);
+  assert.equal(checkArchive({ ...archive, checksum: "bad" }).compatible, false);
+});

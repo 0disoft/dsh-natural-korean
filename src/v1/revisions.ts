@@ -68,3 +68,26 @@ export function compatibleConfig(input: unknown, minor: number) {
     throw Error("손실 없이 내보낼 수 없습니다. " + reasons.join(", "));
   return parseConfig(doc);
 }
+export function checkArchive(
+  saved: ReturnType<typeof archiveConfig>,
+  current?: ConfigV1,
+) {
+  const base = {
+    installedBundle: bundleId,
+    savedBundle:
+      typeof saved?.bundleId === "string" &&
+      /^[a-f0-9]{64}$/.test(saved.bundleId)
+        ? saved.bundleId
+        : null,
+  };
+  try {
+    const restored = restoreConfig(saved, current);
+    return { ...base, compatible: true, revision: restored.revision };
+  } catch (e) {
+    return {
+      ...base,
+      compatible: false,
+      reason: e instanceof Error ? e.message : "복구 불가",
+    };
+  }
+}

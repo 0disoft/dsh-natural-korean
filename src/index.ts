@@ -35,3 +35,5 @@ export {
   compatibleConfig,
 } from "./v1/revisions.js";
 export { modelCost, tokenizerInfo } from "./v1/budget.js";
+export { checkArchive } from "./v1/revisions.js";
+export { sharePreview } from "./v1/profile.js";
