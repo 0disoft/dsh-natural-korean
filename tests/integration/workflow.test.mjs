@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { contrast } from "../../benchmarks/datasets/contrast.mjs";
 import { evaluate } from "../../benchmarks/evaluate.mjs";
-import { digest } from "../../benchmarks/session.mjs";
+import { digest, resume } from "../../benchmarks/session.mjs";
 import {
   compilePlan,
   resolveProfile,
@@ -167,4 +167,27 @@ test("CLI 백업 일부 쓰기 실패 후 원본을 유지하고 같은 경로�
     assert.deepEqual(read(doc), original);
     run(...args);
     assert.deepEqual(JSON.parse(run(cli, "restore", out)), original);
+  }));
+
+test("평가 메타데이터 부분 쓰기 실패 후 같은 조건으로 저장하고 재개한다", () =>
+  temp((path) => {
+    const file = path("answers.json");
+    const meta = file + ".meta.json";
+    const settings = { model: "synthetic", provider: "test", variant: "base" };
+    failWrite(
+      meta,
+      "--input-type=module",
+      "--eval",
+      'import { resume } from "./benchmarks/session.mjs"; resume(process.argv[1], JSON.parse(process.argv[2]));',
+      file,
+      JSON.stringify(settings),
+    );
+    assert.equal(existsSync(meta), false);
+    assert.equal(existsSync(file), false);
+    resume(file, settings).save("ko-1", "첫 답변");
+    assert.deepEqual(read(meta), settings);
+    assert.deepEqual(resume(file, settings).answers, { "ko-1": "첫 답변" });
+    assert.throws(() => resume(file, { ...settings, model: "other" }), /모델/);
+    assert.deepEqual(read(meta), settings);
+    assert.deepEqual(read(file), { "ko-1": "첫 답변" });
   }));
