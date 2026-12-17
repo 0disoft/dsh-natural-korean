@@ -64,6 +64,7 @@ export function parseScopes(raw: string, strict = true) {
   };
 }
 export function createScope() {
+  let previousPath: string | undefined, previousProject: string | undefined;
   let last = "",
     maps = parseScopes("");
   return (base: Input, h: Header = {}) => {
@@ -71,18 +72,24 @@ export function createScope() {
     const raw = read(base, "scopes") ?? "";
     if (typeof raw === "string" && last !== raw) {
       last = raw;
+      previousPath = undefined;
+      previousProject = undefined;
       maps = parseScopes(raw, false);
     }
     const cwd = h.cwd;
     const project =
-      cwd && isAbsolute(cwd)
-        ? maps.paths.find((p) => {
-            const rel = relative(p, cwd);
-            return (
-              rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel)
-            );
-          })
-        : undefined;
+      cwd === previousPath
+        ? previousProject
+        : cwd && isAbsolute(cwd)
+          ? maps.paths.find((p) => {
+              const rel = relative(p, cwd);
+              return (
+                rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel)
+              );
+            })
+          : undefined;
+    previousPath = cwd;
+    previousProject = project;
     const session = h.id ? maps.sessions[h.id] : undefined;
     const local = project ? maps.projects[project] : {};
     const config = { ...base, ...local, ...session };

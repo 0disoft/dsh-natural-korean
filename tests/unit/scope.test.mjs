@@ -54,3 +54,11 @@ test("다른 항목의 설정 오류는 정상 대화에 영향을 주지 않는
   assert.match(inspect(settings, { id: "b" }).text, /업무 목적/);
   assert.equal(inspect({ tone: "틀림" }).warnings.length, 1);
 });
+test("같은 경로라도 설정 교체 시 캐시를 비운다", () => {
+  const select = createScope(),
+    h = { cwd: resolve("a") };
+  for (const tone of ["반말", "해요체"]) {
+    const scopes = JSON.stringify({ projects: { [h.cwd]: { tone } } });
+    assert.equal(select({ scopes }, h).config.tone, tone);
+  }
+});

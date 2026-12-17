@@ -56,3 +56,27 @@ test("전문 유형과 기술 원문 보존의 결합", () => {
     assert.ok(!inspect({ style, mode: "경량" }).active.includes(id));
   }
 });
+import { costs } from "../../dist/prompt/costs.js";
+import { rules } from "../../dist/rules/registry.js";
+import { presets } from "../../dist/profiles/presets.js";
+test("규칙과 프리셋의 비용표 최신성, 필수 규칙과 추가 지침 유지", () => {
+  for (const t of [
+    ...Object.values(rules),
+    ...Object.values(presets).flatMap(Object.values),
+  ])
+    assert.ok(Object.hasOwn(costs, t), t);
+  for (const mode of ["경량", "기본", "상세"]) {
+    const config = {
+      mode,
+      style: "리뷰",
+      tone: "반말",
+      length: "자세하게",
+      format: "최소",
+      emoji: "금지",
+    };
+    const result = inspect({ ...config, extra: "테스트" });
+    assert.equal(result.extraChars, 3);
+    assert.deepEqual(result.active, inspect(config).active);
+    assert.deepEqual(result.active.slice(0, 2), ["core", "preservation"]);
+  }
+});

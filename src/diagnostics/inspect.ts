@@ -19,6 +19,8 @@ export function inspect(
       .some((x) => x.trim() && !optional.some((id) => id === x.trim()))
   )
     warnings.push("필수 규칙 또는 알 수 없는 규칙은 제외할 수 없습니다.");
+  if (plan.skipped.length)
+    warnings.push("분량 조절로 제외한 규칙 " + plan.skipped.join(", "));
   if (plan.truncated) warnings.push("추가 지침이 분량 한도를 넘었습니다.");
   const own = assembly?.sections.filter((s) => s.name === SECTION);
   const status = !assembly
@@ -41,6 +43,8 @@ export function inspect(
     status,
     warnings,
     chars: [...plan.text].length,
-    estimatedTokens: Math.ceil([...plan.text].length * 0.72),
+    estimatedTokens:
+      plan.estimatedBase +
+      (plan.extraChars ? 8 + Math.ceil(plan.extraChars * 0.72) : 0),
   };
 }
