@@ -1,9 +1,17 @@
 import { assemblyStatus, digest } from "./session.mjs";
-import { existsSync } from "node:fs";
 import { contrast } from "./datasets/contrast.mjs";
 import { axes, identity, verifyPair } from "./protocol.mjs";
 import { randomInt } from "node:crypto";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  openSync,
+  closeSync,
+  unlinkSync,
+  rmdirSync,
+} from "node:fs";
 import { join } from "node:path";
 import { full } from "./datasets/full.mjs";
 import { compare } from "./compare.mjs";
@@ -53,12 +61,24 @@ const protocol = {
   identities: Object.fromEntries(rows.map((r) => [r.id, identity(r)])),
 };
 mkdirSync(dir, { mode: 0o700 });
-for (const [name, data] of Object.entries({
-  key,
-  rows,
-  protocol: { ...protocol, checksum: digest({ key, protocol }) },
-}))
-  writeFileSync(join(dir, name + ".json"), JSON.stringify(data, null, 2), {
-    flag: "wx",
-    mode: 0o600,
-  });
+const created = [];
+try {
+  for (const [name, data] of Object.entries({
+    key,
+    rows,
+    protocol: { ...protocol, checksum: digest({ key, protocol }) },
+  })) {
+    const path = join(dir, name + ".json");
+    const fd = openSync(path, "wx", 0o600);
+    created.push(path);
+    try {
+      writeFileSync(fd, JSON.stringify(data, null, 2));
+    } finally {
+      closeSync(fd);
+    }
+  }
+} catch (error) {
+  for (const path of created) unlinkSync(path);
+  rmdirSync(dir);
+  throw error;
+}
