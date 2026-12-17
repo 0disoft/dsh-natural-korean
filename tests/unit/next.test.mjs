@@ -60,3 +60,22 @@ test("규칙 그래프와 두 자리 버전 검사", () => {
     assert.throws(() => validateGraph({ a }));
   assert.deepEqual(compatibleConfig(doc(), 10), doc());
 });
+import { validator } from "../../dist/v1/validation.js";
+test("증분 검증에서 상위 프로젝트와 간접 프로필 변경을 누락하지 않는다", () => {
+  const v = validator(),
+    d = {
+      schemaVersion: 1,
+      profiles: { a: { use: ["b"] }, b: {} },
+      projects: { "/p": { use: ["a"] }, "/p/sub": { style: "technical" } },
+      sessions: { s: {}, t: {} },
+    };
+  assert.deepEqual(v(d), doc(d));
+  d.profiles.b.budget = { maxTokens: 1 };
+  assert.throws(() => v(d));
+  delete d.profiles.b.budget;
+  d.projects["/p"].budget = { maxTokens: 1 };
+  assert.throws(() => v(d));
+  delete d.projects["/p"].budget;
+  d.sessions.s.budget = { maxTokens: 1 };
+  assert.throws(() => v(d));
+});

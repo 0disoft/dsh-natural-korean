@@ -1,13 +1,38 @@
 import { fields, type ConfigV1 } from "./schema.js";
-import { resolveProfile } from "./profile.js";
+import { projectLayers, resolveProfile } from "./profile.js";
 import { ids } from "../rules/registry.js";
 export function impact(before: ConfigV1, after: ConfigV1) {
   const changes = [];
   const union = (a = {}, b = {}) =>
     new Set([undefined, ...Object.keys(a), ...Object.keys(b)]);
-  for (const cwd of union(before.projects, after.projects))
-    for (const agentPreset of union(before.tasks, after.tasks))
-      for (const id of union(before.sessions, after.sessions)) {
+  const paths = union(before.projects, after.projects),
+    tasks = union(before.tasks, after.tasks),
+    sessions = union(before.sessions, after.sessions);
+  if (paths.size * tasks.size * sessions.size > 100000)
+    throw Error("영향 비교 조합 수 초과");
+  const shared = ({ projects, sessions, tasks, revision, ...rest }: ConfigV1) =>
+    JSON.stringify(rest);
+  const stable = shared(before) === shared(after);
+  const sameSessions = new Set(
+    [...sessions].filter(
+      (id) =>
+        !id ||
+        JSON.stringify(before.sessions[id]) ===
+          JSON.stringify(after.sessions[id]),
+    ),
+  );
+  for (const cwd of paths) {
+    const samePath =
+      stable &&
+      JSON.stringify(projectLayers(before, cwd)) ===
+        JSON.stringify(projectLayers(after, cwd));
+    for (const agentPreset of tasks) {
+      const unchanged =
+        samePath &&
+        (!agentPreset ||
+          before.tasks?.[agentPreset] === after.tasks?.[agentPreset]);
+      for (const id of sessions) {
+        if (unchanged && sameSessions.has(id)) continue;
         const fieldsChanged = new Set<string>(),
           rulesChanged = new Set<string>(),
           origins: string[] = [];
@@ -64,5 +89,7 @@ export function impact(before: ConfigV1, after: ConfigV1) {
             rules: [...rulesChanged],
           });
       }
+    }
+  }
   return changes;
 }

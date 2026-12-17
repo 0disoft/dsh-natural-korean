@@ -2,10 +2,11 @@ import { planCache } from "./cache.js";
 import { delegation } from "./delegate.js";
 import { read, type Input } from "../config.js";
 import { migrateConfig, type Header, type ConfigV1 } from "./schema.js";
-import { validateConfig, compilePlan, resolveProfile } from "./engine.js";
+import { validator, compilePlan, resolveProfile } from "./engine.js";
 export function runtime(config: Input) {
   const parents = delegation();
   const cache = planCache();
+  const validateConfig = validator();
   let accepted: ConfigV1 | undefined,
     last: string | undefined,
     error = "";

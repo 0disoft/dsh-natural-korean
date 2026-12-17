@@ -3,6 +3,7 @@ import { labels, states, migrateConfig } from "../dist/v1/schema.js";
 import { optional, meta } from "../dist/rules/registry.js";
 import {
   validateConfig,
+  validator,
   impact,
   resolveProfile,
   compilePlan,
@@ -28,24 +29,44 @@ function Editor({ face, state }) {
   const [draft, setDraft] = React.useState(null),
     [notice, setNotice] = React.useState(""),
     [saving, busy] = React.useState(false);
-  let original;
-  try {
-    original = migrateConfig(state.value ?? {});
-  } catch {
-    original = null;
-  }
-  let doc,
-    issue = "",
-    plan,
-    changes = [];
-  try {
-    doc = draft ? JSON.parse(draft.text) : migrateConfig(state.value ?? {});
-    const valid = validateConfig(doc);
-    plan = compilePlan(resolveProfile(valid));
-    if (draft && original) changes = impact(original, valid);
-  } catch (e) {
-    issue = e.message;
-  }
+  const original = React.useMemo(() => {
+    try {
+      return migrateConfig(state.value ?? {});
+    } catch {
+      return null;
+    }
+  }, [state]);
+  const validate = React.useMemo(() => validator(), []);
+  const [checked, setChecked] = React.useState(null);
+  const pending = draft !== checked;
+  React.useEffect(() => {
+    if (!draft) {
+      setChecked(null);
+      return;
+    }
+    const timer = setTimeout(() => setChecked(draft), 140);
+    return () => clearTimeout(timer);
+  }, [draft]);
+  const doc = React.useMemo(() => {
+    try {
+      return draft ? JSON.parse(draft.text) : original;
+    } catch {
+      return null;
+    }
+  }, [draft, original]);
+  const { issue, plan, changes, valid } = React.useMemo(() => {
+    try {
+      const valid = validate(checked ? checked.text : original);
+      return {
+        issue: "",
+        plan: compilePlan(resolveProfile(valid)),
+        changes: checked && original ? impact(original, valid) : [],
+        valid,
+      };
+    } catch (e) {
+      return { issue: e.message, changes: [] };
+    }
+  }, [checked, original, validate]);
   const edit = (text) => {
     setDraft({ text, base: draft?.base ?? state.revision });
     setNotice("");
@@ -117,22 +138,25 @@ function Editor({ face, state }) {
     "section",
     { style: { maxWidth: 660, margin: "12px auto", lineHeight: 1.5 } },
     h("h3", null, "한국어 문체 설정"),
-    changes.length > 0 &&
+    !pending &&
+      changes.length > 0 &&
       h(
         "details",
         null,
         h(
           "summary",
           null,
-          "변경되는 전역·프로젝트 설정 " + changes.length + "곳",
+          "변경되는 범위 (최대 100곳 표시) " + changes.length + "곳",
         ),
-        ...changes.map((c) =>
-          h(
-            "p",
-            { key: c.scope },
-            [c.scope, ...c.fields, ...c.rules].join(" · "),
+        ...changes
+          .slice(0, 100)
+          .map((c) =>
+            h(
+              "p",
+              { key: c.scope },
+              [c.scope, ...c.origins, ...c.fields, ...c.rules].join(" · "),
+            ),
           ),
-        ),
       ),
     h(
       "fieldset",
@@ -286,13 +310,15 @@ function Editor({ face, state }) {
           onChange: (e) => edit(e.target.value),
         }),
       ),
-      issue && h("pre", { style: { whiteSpace: "pre-wrap" } }, issue),
+      pending
+        ? "검사 중…"
+        : issue && h("pre", { style: { whiteSpace: "pre-wrap" } }, issue),
       h(
         "button",
         {
           type: "button",
           style: field,
-          disabled: !!issue || !draft,
+          disabled: pending || !!issue || !draft,
           onClick: save,
         },
         "설정 적용",

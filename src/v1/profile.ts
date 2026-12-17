@@ -12,20 +12,10 @@ export function freeze<T>(value: T): T {
   }
   return value;
 }
-export function resolveProfile(doc: ConfigV1, h: Header = {}) {
-  const trace: Record<string, string[]> = Object.create(null);
-  const record = (key: string, source: string) => {
-    (trace[key] ??= []).push(source);
-  };
-  const chain: [string, Layer][] = [
-    [
-      "global",
-      { rules: doc.rules, instructions: doc.instructions, budget: doc.budget },
-    ],
-    ["defaults", doc.defaults],
-  ];
-  if (h.cwd) {
-    let p = pathKey(h.cwd);
+export function projectLayers(doc: ConfigV1, cwd?: string) {
+  const chain: [string, Layer][] = [];
+  if (cwd) {
+    let p = pathKey(cwd);
     const parents: [string, Layer][] = [];
     while (true) {
       const layer = doc.projects[p];
@@ -39,6 +29,21 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     }
     chain.push(...parents);
   }
+  return chain;
+}
+export function resolveProfile(doc: ConfigV1, h: Header = {}) {
+  const trace: Record<string, string[]> = Object.create(null);
+  const record = (key: string, source: string) => {
+    (trace[key] ??= []).push(source);
+  };
+  const chain: [string, Layer][] = [
+    [
+      "global",
+      { rules: doc.rules, instructions: doc.instructions, budget: doc.budget },
+    ],
+    ["defaults", doc.defaults],
+  ];
+  chain.push(...projectLayers(doc, h.cwd));
   if (h.agentPreset && doc.tasks && Object.hasOwn(doc.tasks, h.agentPreset))
     chain.push(["task:" + h.agentPreset, { use: [doc.tasks[h.agentPreset]] }]);
   if (h.id && Object.hasOwn(doc.sessions, h.id)) {

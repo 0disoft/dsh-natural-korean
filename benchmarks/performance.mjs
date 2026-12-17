@@ -30,3 +30,30 @@ for (const n of [0, 100, 500]) {
     console.log({ n, scenario, p95ms: samples.sort((a, b) => a - b)[1900] });
   }
 }
+import { validator } from "../dist/v1/validation.js";
+for (const n of [500, 2000, 10000, 20000]) {
+  const d = {
+    schemaVersion: 1,
+    projects: Object.fromEntries(
+      Array.from({ length: 499 }, (_, i) => ["/p" + i, { tone: "polite" }]),
+    ),
+    sessions: Object.fromEntries(
+      Array.from({ length: n / 500 - 1 }, (_, i) => ["s" + i, {}]),
+    ),
+  };
+  const measure = (fn) => {
+    const t = performance.now();
+    fn();
+    return performance.now() - t;
+  };
+  const v = validator(),
+    start = runtime({ document: JSON.stringify(d) });
+  const cold = measure(() => start()),
+    full = measure(() => v(d));
+  const times = [];
+  for (let i = 0; i < 15; i++) {
+    d.projects["/p0"].tone = i % 2 ? "formal" : "casual";
+    times.push(measure(() => v(d)));
+  }
+  console.log({ n, cold, full, editMedian: times.sort((a, b) => a - b)[7] });
+}
