@@ -1,6 +1,10 @@
 import { constants } from "node:os";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { receipt } from "../v1/history.js";
+import {
+  diagnosticHint,
+  diagnosticMode,
+  formatDiagnostic,
+} from "./diagnostic.js";
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-system-prompt";
 import type { Input } from "../config.js";
@@ -68,7 +72,7 @@ export function apply(ctx: Context, config: Input = {}) {
           definitionId: "dsh-natural-korean",
           name: "natural-korean",
           description: "문체 실행 계획과 조립 확인",
-          input: { hint: "summary | detail | cost | sources" },
+          input: { hint: diagnosticHint },
           async handler({
             agent,
             rawInput = "",
@@ -76,11 +80,11 @@ export function apply(ctx: Context, config: Input = {}) {
             agent: Agent;
             rawInput?: string;
           }) {
-            const mode = rawInput.trim() || "summary";
-            if (!["summary", "detail", "cost", "sources"].includes(mode))
+            const mode = diagnosticMode(rawInput);
+            if (!mode)
               return {
                 kind: "error",
-                text: "summary | detail | cost | sources",
+                text: diagnosticHint,
               };
             let stage = "시스템 프롬프트 조립";
             try {
@@ -98,68 +102,7 @@ export function apply(ctx: Context, config: Input = {}) {
               const report = inspect(plan, assembly);
               return {
                 kind: "success",
-                text: [
-                  error,
-                  {
-                    assembled: "조립 확인",
-                    disabled: "꺼짐",
-                    invalid: "오류",
-                    mismatch: "누락 또는 변경",
-                    preview: "미리보기",
-                  }[report.status],
-                  "실제 전달 확인 불가",
-                  "계획 " + receipt(plan).planId.slice(0, 16),
-                  "rev " +
-                    plan.revision +
-                    " · " +
-                    plan.used +
-                    "/" +
-                    plan.budget,
-                  plan.costBasis,
-                  "활성 규칙 " + plan.active.length + "개",
-                  ...(mode === "detail" || mode === "sources"
-                    ? Object.entries(plan.trace).map(
-                        ([k, steps]) =>
-                          k +
-                          " · " +
-                          steps
-                            .map((step) =>
-                              step.startsWith("clear:")
-                                ? "상속 해제 (" + step.slice(6) + ")"
-                                : step,
-                            )
-                            .join(" → ") +
-                          (plan.sources[k] === undefined
-                            ? " · 현재 해제됨"
-                            : ""),
-                      )
-                    : []),
-                  ...(mode === "detail" || mode === "cost"
-                    ? plan.decisions.map(
-                        (d) =>
-                          d.id +
-                          " · " +
-                          (
-                            {
-                              selected: "적용",
-                              budget: "예산 부족",
-                              off: "해제",
-                              style: "유형",
-                              mode: "분량",
-                              dependency: "선행 규칙",
-                              conflict: "충돌",
-                            } as Record<string, string>
-                          )[d.reason] +
-                          " · " +
-                          d.cost,
-                      )
-                    : []),
-                  mode === "summary"
-                    ? "상세 detail · 비용 cost · 출처 sources"
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join("\n"),
+                text: formatDiagnostic(mode, plan, report.status, error),
               };
             } catch (error) {
               return {
