@@ -11,7 +11,18 @@ import {
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { full } from "./datasets/full.mjs";
-const [cli, variant, limit, out] = process.argv.slice(2);
+import { resume, digest } from "./session.mjs";
+import { inspect } from "../dist/index.js";
+import { optional } from "../dist/rules/registry.js";
+const [
+  cli,
+  variant,
+  limit,
+  out,
+  provider = "deepseek-account",
+  model = "deepseek-flash",
+  disabled = "",
+] = process.argv.slice(2);
 if (
   !cli ||
   !out ||
@@ -21,8 +32,20 @@ if (
   +limit > full.length
 )
   throw Error(
-    "node benchmarks/run.mjs DSH_BIN_JS base|natural|fluent 1..550 출력.json",
+    "node benchmarks/run.mjs DSH_BIN_JS base|natural|fluent 1..1500 출력.json",
   );
+if (disabled && (!optional.includes(disabled) || variant !== "natural"))
+  throw Error("제외할 규칙 ID를 확인하세요.");
+const options = disabled
+  ? { style: "개발", mode: "상세", disabled }
+  : process.env.NK_DETAIL === "1"
+    ? { style: "개발", mode: "상세" }
+    : {};
+const dataset = full.filter(
+  (r) => !process.env.NK_SPLIT || r.split === process.env.NK_SPLIT,
+);
+if (!dataset.length || Number(limit) > dataset.length)
+  throw Error("평가 집합과 요청 개수를 확인하세요.");
 const main =
   variant === "natural"
     ? resolve("dist/index.js")
@@ -38,12 +61,12 @@ try {
     {
       id: "agent-default-model",
       name: "@deepseek-ai/dsh-agent-default-model",
-      config: { provider: "deepseek-account", model: "deepseek-flash" },
+      config: { provider, model },
     },
   ];
   if (main)
     overlay.push({
-      insert: [{ id: "nk-evaluation", name: resolve(main), config: {} }],
+      insert: [{ id: "nk-evaluation", name: resolve(main), config: options }],
     });
   writeFileSync(patch, JSON.stringify(overlay));
   const run = (...args) =>
@@ -70,9 +93,25 @@ try {
     console.log("모델 호출 없이 설정 확인");
   else {
     const file = resolve(out);
-    if (existsSync(file)) throw Error("새 출력 경로를 지정하세요.");
-    const answers = {};
-    for (const row of full.slice(0, +limit)) {
+    const { answers, save } = resume(file, {
+      provider,
+      model,
+      variant,
+      options,
+      dataset: digest(dataset),
+      prompt:
+        variant === "natural"
+          ? digest(inspect(options).text)
+          : main
+            ? digest(readFileSync(main, "utf8"))
+            : null,
+      host: execFileSync(process.execPath, [resolve(cli), "--version"], {
+        encoding: "utf8",
+      }).trim(),
+    });
+    for (const row of dataset.slice(0, +limit)) {
+      if (typeof answers[row.id] === "string" && answers[row.id].trim())
+        continue;
       const text = run(
         "--permission-mode",
         "read-only",
@@ -81,12 +120,7 @@ try {
         "도구를 사용하지 말고 답변만 작성하세요. " + row.prompt,
       ).trim();
       if (!text) throw Error(row.id);
-      answers[row.id] = text;
-      writeFileSync(file + ".tmp", JSON.stringify(answers, null, 2), {
-        flag: "wx",
-        mode: 0o600,
-      });
-      renameSync(file + ".tmp", file);
+      save(row.id, text);
     }
   }
 } finally {

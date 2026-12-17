@@ -1,6 +1,24 @@
 import { base } from "./base.mjs";
 // Keep original IDs stable. Variants are correlated and must stay with their source in splits.
 const contexts = {
+  장문: [
+    "첫 문단에 문제를 제시해 줘.",
+    "독자는 대학생이야.",
+    "제목은 생략해 줘.",
+    "마지막은 질문으로 끝내 줘.",
+  ],
+  구조: [
+    "부호를 유지해 줘.",
+    "공백을 유지해 줘.",
+    "설명은 생략해 줘.",
+    "키 이름은 소문자야.",
+  ],
+  말투: [
+    "상투적인 인사는 빼 줘.",
+    "이모지는 쓰지 마.",
+    "제목을 붙이지 마.",
+    "과장은 빼 줘.",
+  ],
   일상: [
     "가까운 친구 사이야.",
     "처음 만난 사람에게도 부담 없게 써 줘.",
@@ -44,6 +62,10 @@ const contexts = {
     "마크다운 서식을 쓰지 마.",
   ],
 };
+for (const [i, r] of base.entries()) {
+  r.source = r.id;
+  r.split = i % 5 === 0 ? "holdout" : "development";
+}
 export const full = [
   ...base,
   ...base.flatMap((r) =>

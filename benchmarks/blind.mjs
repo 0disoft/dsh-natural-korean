@@ -6,9 +6,15 @@ import { compare } from "./compare.mjs";
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
 const [first, second, dir] = process.argv.slice(2);
 const sources = [first, second].map(read);
-for (const answers of sources) compare(full, answers);
+const subset = full.filter((r) => Object.hasOwn(sources[0], r.id));
+if (
+  !subset.length ||
+  sources.some((a) => Object.keys(a).length !== subset.length)
+)
+  throw Error("동일한 평가 문항이 필요합니다.");
+for (const answers of sources) compare(subset, answers);
 const key = {};
-const rows = full.map(({ id, prompt }) => {
+const rows = subset.map(({ id, prompt }) => {
   const a = randomInt(2);
   key[id] = a ? "B" : "A";
   return { id, prompt, A: sources[a][id], B: sources[1 - a][id], vote: "" };

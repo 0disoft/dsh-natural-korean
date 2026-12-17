@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { base } from "../../benchmarks/datasets/base.mjs";
 import { compare } from "../../benchmarks/compare.mjs";
 import { evaluate } from "../../benchmarks/evaluate.mjs";
-test("110개 질문 및 수치와 JSON 변형 검출", () => {
-  assert.equal(new Set(base.map((r) => r.prompt)).size, 110);
+test("300개 질문 및 수치와 JSON 변형 검출", () => {
+  assert.equal(new Set(base.map((r) => r.prompt)).size, 300);
   const r = base.find((r) => r.json);
   assert.ok(evaluate(r, JSON.stringify({ value: r.keep[0] })).valid);
   assert.equal(evaluate(r, '{"value":3}').valid, false);
@@ -26,9 +26,9 @@ test("명령, 코드, 인용과 조건의 변조 검출", () => {
   }
 });
 import { full } from "../../benchmarks/datasets/full.mjs";
-test("원 질문과 조건 변형을 합친 550개 평가 입력", () => {
-  assert.equal(new Set(full.map((r) => r.id)).size, 550);
-  assert.equal(new Set(full.map((r) => r.prompt)).size, 550);
+test("원 질문과 조건 변형을 합친 1500개 평가 입력", () => {
+  assert.equal(new Set(full.map((r) => r.id)).size, 1500);
+  assert.equal(new Set(full.map((r) => r.prompt)).size, 1500);
   const reference = Object.fromEntries(
     full.map((r) => [
       r.id,
@@ -36,7 +36,7 @@ test("원 질문과 조건 변형을 합친 550개 평가 입력", () => {
     ]),
   );
   assert.deepEqual(compare(full, reference), {
-    n: 550,
+    n: 1500,
     missing: 0,
     invalid: 0,
     signals: 0,
@@ -55,4 +55,31 @@ test("숫자 경계, 단위, 명령 인수와 코드 변경", () => {
     assert.deepEqual(evaluate({ keep: [key] }, value).missing, [key]);
     assert.deepEqual(evaluate({ keep: [key] }, key + "입니다.").missing, []);
   }
+});
+import { summarize } from "../../benchmarks/score.mjs";
+import { resume } from "../../benchmarks/session.mjs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+test("원 질문별 승률 집계와 조건 변경 시 재개 차단", () => {
+  const r = summarize(full.map((row) => ({ ...row, result: "first" })));
+  assert.equal(r.overall.questions, 300);
+  assert.equal(r.overall.firstShare, 1);
+  const dir = mkdtempSync(join(tmpdir(), "nk-run-")),
+    p = join(dir, "answers.json");
+  try {
+    resume(p, { model: "a" }).save("ko-1", "완료");
+    assert.equal(resume(p, { model: "a" }).answers["ko-1"], "완료");
+    assert.throws(() => resume(p, { model: "b" }));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+test("원문과 문맥 변형은 같은 집합에 속한다", () => {
+  const dev = new Set(
+    full.filter((r) => r.split === "development").map((r) => r.source),
+  );
+  const hold = full.filter((r) => r.split === "holdout");
+  assert.equal(hold.length, 300);
+  assert.ok(hold.every((r) => !dev.has(r.source)));
 });

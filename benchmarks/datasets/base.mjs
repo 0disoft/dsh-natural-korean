@@ -1,3 +1,4 @@
+import { extended } from "./extended.mjs";
 // 각 주제에 서로 다른 사용 상황을 붙인다.
 const groups = [
   [
@@ -121,3 +122,4 @@ export const base = groups
     ),
   )
   .map((row, i) => ({ ...row, id: "ko-" + (i + 1) }));
+base.push(...extended);

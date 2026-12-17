@@ -3,3 +3,8 @@ dist/
 *.tgz
 .local/
 *.log
+*.meta.json
+/review/
+/base.json
+/natural.json
+/fluent.json
