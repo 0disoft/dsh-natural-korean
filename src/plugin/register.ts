@@ -1,13 +1,13 @@
-import { createScope, type Header } from "../profiles/scope.js";
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-system-prompt";
 import type { Input } from "../config.js";
-import { createCompiler } from "../prompt/compiler.js";
 import { SECTION } from "./section.js";
-import { inspect } from "../diagnostics/inspect.js";
+import { runtime } from "../v1/runtime.js";
+import type { Header } from "../v1/schema.js";
+import { inspect, renderPrompt } from "../v1/engine.js";
+type Agent = { session: { header: Header } };
 export function apply(ctx: Context, config: Input = {}) {
-  const compile = createCompiler();
-  const select = createScope();
+  const current = runtime(config);
   ctx.effect(
     () =>
       ctx.systemPrompt.section({
@@ -15,50 +15,53 @@ export function apply(ctx: Context, config: Input = {}) {
         order:
           ctx.systemPrompt.getSectionOrder("DEPLOYMENT_PERSONA_PREFIX") + 20,
         interpolate: false,
-        text: (context) =>
-          compile(
-            select(
-              config,
-              (context as { agent?: { session?: { header?: Header } } }).agent
-                ?.session?.header,
-            ).config,
+        text: (c) =>
+          renderPrompt(
+            current((c as { agent?: Agent }).agent?.session?.header).plan,
           ),
       }),
     "한국어 문체",
   );
   ctx.inject(["commands"], (inner) => {
     const commands = inner.get("commands") as {
-      register: (command: unknown) => () => void;
+      register: (def: unknown) => () => void;
     };
     inner.effect(
       () =>
         commands.register({
           definitionId: "dsh-natural-korean",
           name: "natural-korean",
-          description: "현재 대화의 한국어 문체 지침 확인",
-          async handler({ agent }: { agent: { session: { header: Header } } }) {
+          description: "문체 실행 계획과 조립 확인",
+          async handler({ agent }: { agent: Agent }) {
             try {
               const assembly = await ctx.systemPrompt.assemble({
-                scope: agent,
                 agent,
+                scope: agent,
               } as Parameters<typeof ctx.systemPrompt.assemble>[0]);
-              const info = inspect(config, agent.session.header, assembly);
+              const { plan, error } = current(agent.session.header);
+              const report = inspect(plan, assembly);
               return {
                 kind: "success",
                 text: [
-                  info.status,
-                  info.scope +
+                  error,
+                  {
+                    assembled: "조립 확인",
+                    disabled: "꺼짐",
+                    invalid: "오류",
+                    mismatch: "누락 또는 변경",
+                    preview: "미리보기",
+                  }[report.status],
+                  "실제 전달 확인 불가",
+                  "rev " +
+                    plan.revision +
                     " · " +
-                    info.chars +
-                    "자 · 약 " +
-                    info.estimatedTokens +
-                    "토큰",
-                  info.active.join(", "),
-                  ...Object.entries(info.sources).map(
-                    ([key, value]) => key + " — " + value,
-                  ),
-                  ...info.warnings,
-                ].join("\n"),
+                    plan.used +
+                    "/" +
+                    plan.budget,
+                  ...plan.decisions.map((d) => d.id + " — " + d.reason),
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
               };
             } catch {
               return { kind: "error", text: "현재 지침을 확인할 수 없습니다." };

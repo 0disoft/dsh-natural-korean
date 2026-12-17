@@ -4,4 +4,19 @@ export { Config, apply };
 export const name = "natural-korean";
 export const inject = ["systemPrompt"];
 export default { name, inject, Config, apply };
-export { inspect } from "./diagnostics/inspect.js";
+export {
+  parseConfig,
+  migrateConfig,
+  type ConfigV1,
+  type Header,
+  type Layer,
+} from "./v1/schema.js";
+export {
+  resolveProfile,
+  compilePlan,
+  renderPrompt,
+  validateConfig,
+  inspect,
+  type Plan,
+  type Profile,
+} from "./v1/engine.js";

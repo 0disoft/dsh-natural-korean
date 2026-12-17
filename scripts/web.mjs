@@ -51,20 +51,21 @@ try {
   await page.getByText("Plugins", { exact: true }).first().click();
   await page.getByRole("button", { name: "View dsh-natural-korean" }).click();
   const tone = page.getByRole("combobox", { name: "말투" });
-  await tone.selectOption("해요체");
+  await tone.selectOption("polite");
+  await page.getByRole("button", { name: "설정 적용", exact: true }).click();
   const saved = () =>
     readFileSync(
       join(env.DSH_HOME, "profiles", "web", "cordis.patch.yml"),
       "utf8",
-    ).includes("해요체");
+    ).includes("polite");
   for (let i = 0; i < 150 && !saved(); i++) await sleep(100);
   if (!saved()) throw Error("말투 변경이 프로필에 저장되지 않았습니다.");
   await page.getByRole("button", { name: "Back to plugins" }).click();
   await page.getByRole("button", { name: "View dsh-natural-korean" }).click();
   await tone.waitFor();
-  for (let i = 0; i < 100 && (await tone.inputValue()) !== "해요체"; i++)
+  for (let i = 0; i < 100 && (await tone.inputValue()) !== "polite"; i++)
     await sleep(100);
-  if ((await tone.inputValue()) !== "해요체") throw Error("설정 미반영");
+  if ((await tone.inputValue()) !== "polite") throw Error("설정 미반영");
   console.log("문체 변경 확인");
   await sleep(1000);
 } finally {

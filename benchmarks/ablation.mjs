@@ -1,5 +1,5 @@
 import { optional } from "../dist/rules/registry.js";
-import { inspect } from "../dist/index.js";
+import { inspect } from "../dist/diagnostics/inspect.js";
 const config = { style: "개발", mode: "상세" };
 const plan = inspect(config);
 console.log(

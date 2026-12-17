@@ -1,0 +1,252 @@
+import {
+  fields,
+  labels,
+  pathKey,
+  parseConfig,
+  type ConfigV1,
+  type Layer,
+  type Header,
+} from "./schema.js";
+import { ids, meta, rules, type Id } from "../rules/registry.js";
+import { costs } from "../prompt/costs.js";
+import { keys, preference } from "../profiles/presets.js";
+import { SECTION } from "../plugin/section.js";
+export function freeze<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const item of Object.values(value)) freeze(item);
+    Object.freeze(value);
+  }
+  return value;
+}
+export function resolveProfile(doc: ConfigV1, h: Header = {}) {
+  const chain: [string, Layer][] = [
+    [
+      "global",
+      { rules: doc.rules, instructions: doc.instructions, budget: doc.budget },
+    ],
+    ["defaults", doc.defaults],
+  ];
+  if (h.cwd) {
+    let p = pathKey(h.cwd);
+    const parents: [string, Layer][] = [];
+    while (true) {
+      const layer = doc.projects[p];
+      if (layer) {
+        parents.unshift(["project:" + p, layer]);
+        if (layer.inheritance === "replace") break;
+      }
+      if (p.endsWith("/")) break;
+      const parent = p.slice(0, p.lastIndexOf("/"));
+      p = !parent || parent.endsWith(":") ? parent + "/" : parent;
+    }
+    chain.push(...parents);
+  }
+  if (h.id && Object.hasOwn(doc.sessions, h.id)) {
+    const layer = doc.sessions[h.id];
+    if (layer.inheritance === "replace") chain.splice(2);
+    chain.push(["session:" + h.id, layer]);
+  }
+  const settings: Record<string, string> = {
+    tone: "auto",
+    length: "auto",
+    style: "general",
+    format: "auto",
+    emoji: "auto",
+    mode: "standard",
+  };
+  const policy: Record<string, string> = Object.create(null),
+    sources: Record<string, string> = Object.create(null);
+  const instructions = new Map<
+    string,
+    NonNullable<Layer["instructions"]>[number]
+  >();
+  let max: number | undefined;
+  for (const [source, layer] of doc.reset ? [] : chain) {
+    for (const key of fields)
+      if (layer[key] !== undefined) {
+        settings[key] = layer[key]!;
+        sources[key] = source;
+      }
+    for (const [id, state] of Object.entries(layer.rules ?? {}))
+      if (state && state !== "inherit") {
+        policy[id] = state;
+        sources["rule:" + id] = source;
+      }
+    if (layer.budget) {
+      max = layer.budget.maxTokens;
+      sources.budget = source;
+    }
+    if (layer.instructions) {
+      const seen = new Set<string>();
+      if (!layer.instructions.length) instructions.clear();
+      for (const item of layer.instructions) {
+        if (seen.has(item.id)) throw Error("중복 지침 " + item.id);
+        seen.add(item.id);
+        instructions.set(item.id, item);
+        sources["instruction:" + item.id] = source;
+      }
+    }
+  }
+  let enabled = doc.enabled;
+  if (h.origin === "subagent") {
+    if (doc.children === "off") enabled = false;
+    if (doc.children === "light") {
+      settings.mode = "light";
+      sources.mode = "child";
+    }
+  }
+  const budget =
+    max ??
+    (settings.mode === "light"
+      ? 120
+      : settings.mode === "detailed"
+        ? 500
+        : 280);
+  return freeze({
+    revision: doc.revision,
+    enabled,
+    settings,
+    policy,
+    sources,
+    instructions: [...instructions.values()].map((x) => ({ ...x })),
+    budget,
+  });
+}
+export type Profile = ReturnType<typeof resolveProfile>;
+type Decision = { id: string; reason: string; cost: number };
+const ordered = [...ids].sort((a, b) => meta[b].priority - meta[a].priority);
+const cost = (text: string) =>
+  (costs[text] ?? new TextEncoder().encode(text).length) + 1;
+export function compilePlan(profile: Profile) {
+  const { settings, policy, budget, enabled } = profile;
+  const local = (key: keyof typeof labels) =>
+    (labels[key] as Record<string, string>)[settings[key]];
+  const mode = local("mode"),
+    style = local("style");
+  const prefs = keys.map((k) => preference(k, local(k))).filter(Boolean);
+  const choices =
+    mode === "경량" && prefs.length
+      ? [
+          keys
+            .filter((k) => preference(k, local(k)))
+            .map(
+              (k) =>
+                ({
+                  tone: "말투",
+                  style: "유형",
+                  length: "길이",
+                  format: "서식",
+                  emoji: "이모지",
+                })[k] +
+                " " +
+                local(k),
+            )
+            .join(" · "),
+        ]
+      : prefs;
+  const decisions: Decision[] = [],
+    errors: string[] = [],
+    blocks: string[] = [],
+    tail: string[] = [];
+  const active: Id[] = [];
+  let used = 0;
+  function add(id: string, text: string, must: boolean, dest: string[]) {
+    const n =
+      id === "profile" && mode === "경량"
+        ? Math.min(31, Math.ceil([...text].length * 1.2) + 1)
+        : cost(text);
+    if (used + n > budget) {
+      if (must) errors.push("budget:" + id);
+      decisions.push({ id, reason: "budget", cost: n });
+      return;
+    }
+    dest.push(text);
+    used += n;
+    decisions.push({ id, reason: "selected", cost: n });
+  }
+  if (enabled) {
+    for (const text of choices) add("profile", text, true, tail);
+    for (const instr of profile.instructions)
+      if (instr.priority === "required")
+        add("instruction:" + instr.id, instr.text, true, tail);
+    const required = new Set(
+      ordered.filter((id) => meta[id].required || policy[id] === "require"),
+    );
+    for (const id of [
+      ...required,
+      ...ordered.filter((id) => !required.has(id)),
+    ]) {
+      const m = meta[id],
+        must = required.has(id);
+      const reason =
+        policy[id] === "off"
+          ? "off"
+          : m.styles && !m.styles.includes(style)
+            ? "style"
+            : !must && m.modes && !m.modes.includes(mode)
+              ? "mode"
+              : m.conflicts?.includes("format") && settings.format !== "auto"
+                ? "conflict"
+                : m.requires?.some((k) => !active.includes(k as Id))
+                  ? "dependency"
+                  : "";
+      if (reason) {
+        decisions.push({ id, reason, cost: 0 });
+        if (must) errors.push(reason + ":" + id);
+        continue;
+      }
+      add(id, rules[id], must, blocks);
+      if (decisions.at(-1)?.reason === "selected") active.push(id);
+    }
+    for (const instr of profile.instructions)
+      if (instr.priority === "preferred")
+        add("instruction:" + instr.id, instr.text, false, tail);
+  }
+  return freeze({
+    revision: profile.revision,
+    enabled,
+    budget,
+    used,
+    active,
+    decisions,
+    errors,
+    sources: profile.sources,
+    text: errors.length ? "" : [...blocks, ...tail].join("\n"),
+  });
+}
+export type Plan = ReturnType<typeof compilePlan>;
+export function renderPrompt(plan: Plan) {
+  if (plan.errors.length) throw Error(plan.errors.join(", "));
+  return plan.text;
+}
+export function inspect(
+  plan: Plan,
+  evidence?: { sections: readonly { name: string; text: string }[] },
+) {
+  const own = evidence?.sections.filter((s) => s.name === SECTION);
+  const status = plan.errors.length
+    ? "invalid"
+    : !own
+      ? "preview"
+      : !plan.enabled && !own.some((s) => s.text)
+        ? "disabled"
+        : own.length === 1 && own[0].text === plan.text
+          ? "assembled"
+          : "mismatch";
+  return { ...plan, status, delivery: "unknown" as const };
+}
+export function validateConfig(input: unknown) {
+  const doc = parseConfig(input);
+  const contexts = [{}, ...Object.keys(doc.projects).map((cwd) => ({ cwd }))];
+  const sessions = [undefined, ...Object.keys(doc.sessions)];
+  if (contexts.length * sessions.length > 20000)
+    throw Error("적용 조합 수 초과");
+  for (const ctx of contexts)
+    for (const id of sessions)
+      for (const origin of [undefined, "subagent"]) {
+        const plan = compilePlan(resolveProfile(doc, { ...ctx, id, origin }));
+        if (plan.errors.length)
+          throw Error(JSON.stringify({ ctx, id, origin, errors: plan.errors }));
+      }
+  return freeze(doc);
+}

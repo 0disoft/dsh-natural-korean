@@ -12,7 +12,12 @@ import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { full } from "./datasets/full.mjs";
 import { resume, digest } from "./session.mjs";
-import { inspect } from "../dist/index.js";
+import {
+  compilePlan,
+  resolveProfile,
+  migrateConfig,
+  renderPrompt,
+} from "../dist/index.js";
 import { optional } from "../dist/rules/registry.js";
 const [
   cli,
@@ -101,7 +106,9 @@ try {
       dataset: digest(dataset),
       prompt:
         variant === "natural"
-          ? digest(inspect(options).text)
+          ? digest(
+              renderPrompt(compilePlan(resolveProfile(migrateConfig(options)))),
+            )
           : main
             ? digest(readFileSync(main, "utf8"))
             : null,

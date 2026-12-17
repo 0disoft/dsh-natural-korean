@@ -39,7 +39,13 @@ test("실제 조립 시 서로 다른 세션의 문체가 섞이지 않는다", 
   await fork.dispose();
   await host.dispose();
 });
-import { inspect } from "../../dist/index.js";
+import { inspect } from "../../dist/diagnostics/inspect.js";
+import {
+  inspect as inspectPlan,
+  compilePlan,
+  resolveProfile,
+  migrateConfig,
+} from "../../dist/index.js";
 test("진단은 최종 조립 결과로 전체 대체를 탐지한다", async () => {
   const ctx = new Context(),
     host = ctx.plugin(SystemPrompt, {});
@@ -48,8 +54,11 @@ test("진단은 최종 조립 결과로 전체 대체를 탐지한다", async ()
   const fork = ctx.plugin(plugin, config);
   await fork;
   const check = async () =>
-    inspect(config, {}, await ctx.systemPrompt.assemble());
-  assert.equal((await check()).status, "조립 확인");
+    inspectPlan(
+      compilePlan(resolveProfile(migrateConfig(config))),
+      await ctx.systemPrompt.assemble(),
+    );
+  assert.equal((await check()).status, "assembled");
   assert.ok(!(await check()).active.includes("grammar"));
   assert.match(
     renderPrompt(await ctx.systemPrompt.assemble()),
@@ -61,9 +70,9 @@ test("진단은 최종 조립 결과로 전체 대체를 탐지한다", async ()
     text: "only",
     order: 0,
   });
-  assert.equal((await check()).status, "누락 또는 변경");
+  assert.equal((await check()).status, "mismatch");
   remove();
-  assert.equal((await check()).status, "조립 확인");
+  assert.equal((await check()).status, "assembled");
   await fork.dispose();
   await host.dispose();
 });

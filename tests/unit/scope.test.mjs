@@ -35,7 +35,7 @@ test("기본값으로 되돌린 뒤 이전 대화 설정이 남지 않는다", (
   assert.equal(scope(settings, h).config.tone, "반말");
   assert.equal(scope({}, h).scope, "전역");
 });
-import { inspect } from "../../dist/index.js";
+import { inspect } from "../../dist/diagnostics/inspect.js";
 test("다른 항목의 설정 오류는 정상 대화에 영향을 주지 않는다", () => {
   const settings = {
     rule_grammar: false,

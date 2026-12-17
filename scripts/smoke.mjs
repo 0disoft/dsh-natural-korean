@@ -56,7 +56,13 @@ try {
   const { default: SystemPrompt, renderPrompt } = await load(
     req.resolve("@deepseek-ai/dsh-system-prompt"),
   );
-  const { default: plugin, inspect } = await load(
+  const {
+    default: plugin,
+    inspect,
+    compilePlan,
+    resolveProfile,
+    migrateConfig,
+  } = await load(
     join(
       cwd,
       "dsh",
@@ -92,8 +98,11 @@ try {
     const result = await entry.definition.handler({ agent });
     assert.match(result.text, enabled ? /조립 확인/ : /꺼짐/);
     const assembled = await ctx.systemPrompt.assemble();
-    const report = inspect(config, {}, assembled);
-    assert.equal(report.status, enabled ? "조립 확인" : "꺼짐");
+    const report = inspect(
+      compilePlan(resolveProfile(migrateConfig(config))),
+      assembled,
+    );
+    assert.equal(report.status, enabled ? "assembled" : "disabled");
     if (enabled) assert.match(renderPrompt(assembled), /해요체/);
     else assert.equal(renderPrompt(assembled), baseline);
     await fork.dispose();

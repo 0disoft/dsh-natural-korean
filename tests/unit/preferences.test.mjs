@@ -37,7 +37,7 @@ test("캐시 갱신과 분량 모드", () => {
   assert.equal(f({ enabled: false }), "");
   assert.equal(f(c), compile(c));
 });
-import { inspect } from "../../dist/index.js";
+import { inspect } from "../../dist/diagnostics/inspect.js";
 test("전문 유형과 기술 원문 보존의 결합", () => {
   for (const [style, id] of Object.entries({
     리뷰: "review",

@@ -1,146 +1,192 @@
-// Loaded in the host's module factory. React and the form service belong to DSH.
-const React = require("react");
+import React from "react";
+import { labels, states, migrateConfig } from "../dist/v1/schema.js";
+import { optional, meta } from "../dist/rules/registry.js";
+import {
+  validateConfig,
+  resolveProfile,
+  compilePlan,
+} from "../dist/v1/engine.js";
 const h = React.createElement;
-function apply(ctx) {
+export const inject = ["slots", "configForms"];
+const titles = {
+  tone: "말투",
+  style: "문서 유형",
+  length: "답변 길이",
+  format: "서식",
+  emoji: "이모지",
+  mode: "지침 분량",
+};
+const field = {
+  color: "inherit",
+  background: "transparent",
+  padding: 6,
+  border: "1px solid #8887",
+  borderRadius: 6,
+};
+function Editor({ face, state }) {
+  const [draft, setDraft] = React.useState(null),
+    [notice, setNotice] = React.useState(""),
+    [saving, busy] = React.useState(false);
+  let doc,
+    issue = "",
+    plan;
+  try {
+    doc = draft ? JSON.parse(draft.text) : migrateConfig(state.value ?? {});
+    const valid = validateConfig(doc);
+    plan = compilePlan(resolveProfile(valid));
+  } catch (e) {
+    issue = e.message;
+  }
+  const edit = (text) => {
+    setDraft({ text, base: draft?.base ?? state.revision });
+    setNotice("");
+  };
+  const change = (patch) => edit(JSON.stringify({ ...doc, ...patch }, null, 2));
+  const select = (title, value, options, set) =>
+    h(
+      "label",
+      {
+        key: title,
+        style: {
+          display: "flex",
+          justifyContent: "space-between",
+          marginBlock: 7,
+        },
+      },
+      title,
+      h(
+        "select",
+        { style: field, value, onChange: (e) => set(e.target.value) },
+        ...Object.entries(options).map(([k, v]) =>
+          h("option", { key: k, value: k }, v),
+        ),
+      ),
+    );
+  async function save() {
+    busy(true);
+    try {
+      if (face.getSnapshot().revision !== draft.base)
+        throw Error("다른 변경이 있습니다. 다시 불러오세요.");
+      const next = validateConfig({
+        ...doc,
+        revision: (migrateConfig(state.value ?? {}).revision ?? 0) + 1,
+      });
+      if (!(await face.set("document", JSON.stringify(next))))
+        throw Error("저장 실패");
+      setDraft(null);
+      setNotice("저장했습니다.");
+    } catch (e) {
+      setNotice(e.message);
+    } finally {
+      busy(false);
+    }
+  }
+  return h(
+    "section",
+    { style: { maxWidth: 660, margin: "12px auto", lineHeight: 1.5 } },
+    h("h3", null, "한국어 문체 설정"),
+    h(
+      "fieldset",
+      { style: { border: 0, padding: 0 }, disabled: saving || !state.writable },
+      plan &&
+        h(
+          React.Fragment,
+          null,
+          h(
+            "label",
+            null,
+            h("input", {
+              type: "checkbox",
+              checked: doc.enabled !== false,
+              onChange: (e) => change({ enabled: e.target.checked }),
+            }),
+            " 한국어 지침 사용",
+          ),
+          ...Object.entries(labels).map(([k, opts]) =>
+            select(
+              titles[k],
+              doc.defaults?.[k] ?? Object.keys(opts)[0],
+              opts,
+              (v) => change({ defaults: { ...doc.defaults, [k]: v } }),
+            ),
+          ),
+          h(
+            "details",
+            null,
+            h("summary", null, "규칙 우선순위"),
+            ...optional.map((k) =>
+              select(
+                meta[k].label,
+                doc.rules?.[k] ?? "inherit",
+                {
+                  inherit: "상속",
+                  require: "필수",
+                  prefer: "선호",
+                  off: "끄기",
+                },
+                (v) => change({ rules: { ...doc.rules, [k]: v } }),
+              ),
+            ),
+          ),
+          h(
+            "p",
+            null,
+            "전역 계획 · " +
+              plan.used +
+              " / " +
+              plan.budget +
+              " 비용 단위 · " +
+              plan.active.length +
+              "개 규칙",
+          ),
+        ),
+      h(
+        "details",
+        { open: !!issue },
+        h("summary", null, "고급 설정 문서"),
+        h("textarea", {
+          style: { ...field, width: "100%" },
+          rows: 14,
+          value: draft?.text ?? JSON.stringify(doc ?? state.value, null, 2),
+          onChange: (e) => edit(e.target.value),
+        }),
+      ),
+      issue && h("pre", { style: { whiteSpace: "pre-wrap" } }, issue),
+      h(
+        "button",
+        {
+          type: "button",
+          style: field,
+          disabled: !!issue || !draft,
+          onClick: save,
+        },
+        "설정 적용",
+      ),
+      h(
+        "button",
+        {
+          type: "button",
+          style: field,
+          onClick: () => {
+            setDraft(null);
+            setNotice("");
+          },
+        },
+        "다시 불러오기",
+      ),
+      h("p", { role: "status" }, notice),
+    ),
+  );
+}
+export function apply(ctx) {
   const face = ctx.configForms.get("natural-korean");
   const subscribe = (listener) => face.subscribe(listener),
     read = () => face.getSnapshot();
   function Panel() {
     const state = React.useSyncExternalStore(subscribe, read);
-    const [message, setMessage] = React.useState("");
-    const [saving, setSaving] = React.useState(false);
-    if (state.status !== "ready")
-      return h(
-        "p",
-        null,
-        state.status === "loading"
-          ? "설정을 읽고 있습니다."
-          : "설정을 읽을 수 없습니다.",
-      );
-    const values = state.value ?? {};
-    async function set(key, value) {
-      setSaving(true);
-      try {
-        if (!(await face.set(key, value))) throw Error();
-        setMessage("저장했습니다. 다음 답변부터 반영됩니다.");
-      } catch {
-        setMessage("저장하지 못했습니다. 설정을 다시 확인하세요.");
-      } finally {
-        setSaving(false);
-      }
-    }
-    const label = (title, control) =>
-      h(
-        "label",
-        {
-          key: title,
-          style: {
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            padding: "8px 0",
-          },
-        },
-        title,
-        control,
-      );
-    const toggle = ([key, title]) =>
-      label(
-        title,
-        h("input", {
-          type: "checkbox",
-          checked: values[key] ?? key !== "reset",
-          onChange: (e) => set(key, e.target.checked),
-        }),
-      );
-    const titles = {
-      mode: "지침 분량",
-      tone: "말투",
-      style: "문서 유형",
-      length: "답변 길이",
-      format: "서식",
-      emoji: "이모지",
-      children: "하위 에이전트",
-    };
-    const choices = {
-      ...catalog.presets,
-      mode: ["기본", "경량", "상세"],
-      children: ["경량", "동일", "끄기"],
-    };
-    const select = ([key, list]) =>
-      label(
-        titles[key],
-        h(
-          "select",
-          {
-            value: values[key] ?? list[0],
-            style: {
-              color: "inherit",
-              background: "transparent",
-              border: "1px solid #8888",
-              borderRadius: 7,
-              padding: 6,
-            },
-            onChange: (e) => set(key, e.target.value),
-          },
-          ...list.map((item) => h("option", { key: item, value: item }, item)),
-        ),
-      );
-    const entry = (key, title) =>
-      label(
-        title,
-        h("textarea", {
-          key: values[key] ?? "",
-          defaultValue: values[key] ?? "",
-          rows: 3,
-          style: {
-            width: "65%",
-            color: "inherit",
-            background: "transparent",
-            border: "1px solid #8888",
-            borderRadius: 7,
-            padding: 6,
-          },
-          onBlur: (e) => {
-            if (e.target.value !== (values[key] ?? ""))
-              set(key, e.target.value);
-          },
-        }),
-      );
-    return h(
-      "section",
-      { style: { maxWidth: 640, margin: "12px auto", lineHeight: 1.5 } },
-      h("h3", null, "한국어 문체 설정"),
-      h(
-        "p",
-        { role: "status" },
-        !state.writable
-          ? "읽기 전용"
-          : saving
-            ? "저장 중…"
-            : message || "변경한 설정은 자동으로 저장됩니다.",
-      ),
-      h(
-        "fieldset",
-        {
-          disabled: !state.writable || saving,
-          style: { border: 0, padding: 0, margin: 0 },
-        },
-        toggle(["enabled", "한국어 지침 사용"]),
-        ...Object.entries(choices).map(select),
-        entry("extra", "추가 지침"),
-        h(
-          "details",
-          null,
-          h("summary", null, "세부 규칙과 적용 범위"),
-          ...catalog.rules.map(toggle),
-          entry("scopes", "범위 설정 JSON"),
-          entry("disabled", "기존 제외 목록"),
-          toggle(["reset", "기본값 임시 사용"]),
-        ),
-      ),
-    );
+    return state.status === "ready"
+      ? h(Editor, { face, state })
+      : h("p", null, "설정을 읽고 있습니다.");
   }
   ctx.slots.inject("plugins.bundle.config", () =>
     ctx.slots.register(

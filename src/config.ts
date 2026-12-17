@@ -10,6 +10,11 @@ function choice(key: Key, label: string) {
 import z from "@deepseek-ai/schemastery";
 import { optional, meta } from "./rules/registry.js";
 export const Config = z.object({
+  document: z
+    .string()
+    .default("")
+    .description("한국어 문체 설정 문서 v1")
+    .volatile(),
   ...Object.fromEntries(
     optional.map((id) => [
       "rule_" + id,
