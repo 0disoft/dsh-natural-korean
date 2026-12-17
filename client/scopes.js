@@ -1,3 +1,4 @@
+import { Instructions } from "./instructions.js";
 import React from "react";
 import { labels, pathKey } from "../dist/v1/schema.js";
 import { meta, optional } from "../dist/rules/registry.js";
@@ -78,11 +79,8 @@ export function Scopes({ doc, change, valid, select, titles }) {
   };
   const uses = Array.isArray(layer?.use) ? layer.use : [];
   const instructions = defaults ? doc.instructions : layer?.instructions;
-  const list = Array.isArray(instructions) ? instructions : [];
   const write = (items) =>
     (defaults ? change : update)({ instructions: items });
-  const replace = (i, patch) =>
-    write(list.map((row, j) => (i === j ? { ...row, ...patch } : row)));
   const bind = (title, key, options) =>
     select(
       title,
@@ -188,42 +186,13 @@ export function Scopes({ doc, change, valid, select, titles }) {
             ),
           ),
           h("p", null, defaults ? "전역 개인 지침" : "범위별 개인 지침"),
-          ...list.map((row, i) =>
-            h(
-              "fieldset",
-              { key: i },
-              textField("지침 이름", row?.id ?? "", (id) => replace(i, { id })),
-              h(
-                "label",
-                null,
-                "지침 내용",
-                h("textarea", {
-                  value: row?.text ?? "",
-                  onChange: (e) => replace(i, { text: e.target.value }),
-                }),
-              ),
-              select(
-                "지침 우선순위",
-                row?.priority ?? "required",
-                { required: "필수", preferred: "선호" },
-                (priority) => replace(i, { priority }),
-              ),
-              h(
-                "label",
-                null,
-                h("input", {
-                  type: "checkbox",
-                  checked: !!row?.delegate,
-                  onChange: (e) => replace(i, { delegate: e.target.checked }),
-                }),
-                " 하위 에이전트 위임 허용",
-              ),
-              btn("지침 삭제", () => write(list.filter((_, j) => i !== j))),
-            ),
-          ),
-          btn("지침 추가", () =>
-            write([...list, { id: "", text: "", priority: "preferred" }]),
-          ),
+          h(Instructions, {
+            items: instructions,
+            write,
+            select,
+            btn,
+            textField,
+          }),
           !defaults && btn("상위 지침 상속", () => write(undefined)),
           !defaults && btn("상위 지침 비우기", () => write([])),
         ),

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { recommendations } from "../client/preferences.js";
 import { chromium } from "playwright-core";
 import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
@@ -60,9 +62,25 @@ try {
   await page.getByText("Natural Korean", { exact: true }).first().waitFor();
   console.log("Natural Korean 목록 및 상세 제목 확인");
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
+  const box = (name) => page.getByRole("combobox", { name, exact: true });
+  const preset = box("추천 문체");
+  const more = page.locator("summary").filter({ hasText: /^고급 설정$/ });
+  assert.equal(await box("비용 기준").count(), 0);
+  for (const [id, { values, example }] of Object.entries(recommendations)) {
+    await preset.selectOption(id);
+    assert.equal(await tone.inputValue(), values.tone);
+    assert.equal(await box("답변 길이").inputValue(), values.length);
+    await page.getByText(example, { exact: true }).waitFor();
+  }
+  await tone.selectOption("casual");
+  assert.equal(await preset.inputValue(), "");
+  await page
+    .getByRole("button", { name: "다시 불러오기", exact: true })
+    .click();
+  console.log("추천 문체 5개, 예시와 사용자 지정 확인");
   const advanced = page
     .locator("summary")
-    .filter({ hasText: "고급 설정 문서" });
+    .filter({ hasText: "설정 문서 (JSON)" });
   await advanced.click();
   const editor = page
     .locator("details")
@@ -134,7 +152,9 @@ try {
     .getByRole("button", { name: "다시 불러오기", exact: true })
     .click();
   await largeSummary.waitFor({ state: "detached" });
-  await tone.selectOption("polite");
+  await preset.selectOption("friendly");
+  await more.click();
+  assert.equal(await box("문서 유형").inputValue(), "general");
   const impact = page.locator("summary").filter({ hasText: "변경되는 범위" });
   await impact.click();
   await page
@@ -147,12 +167,33 @@ try {
     .locator("summary")
     .filter({ hasText: "프로젝트·세션·프로필 편집" })
     .click();
+  await box("편집 범위").selectOption("defaults");
+  await page.getByRole("button", { name: "지침 추가", exact: true }).click();
+  await page.getByLabel("지침 이름", { exact: true }).fill("personal");
+  await page
+    .getByRole("textbox", { name: "지침 내용", exact: true })
+    .fill("짧게");
+  await page.getByLabel("하위 에이전트 위임 허용").check();
+  const personal = page.getByRole("textbox", {
+    name: "개인 지침 (선택)",
+    exact: true,
+  });
+  assert.equal(await personal.inputValue(), "짧게");
+  await page.getByText(/선호 지침으로 저장합니다/).waitFor();
+  await personal.fill("간결하게");
+  assert.equal(
+    await page
+      .getByRole("textbox", { name: "지침 내용", exact: true })
+      .inputValue(),
+    "간결하게",
+  );
+  assert.ok(await page.getByLabel("하위 에이전트 위임 허용").isChecked());
+  await box("편집 범위").selectOption("projects");
   await page.getByLabel("새 프로젝트 절대경로").fill("/sample");
   await page.getByRole("button", { name: "추가", exact: true }).click();
   await page
     .getByRole("combobox", { name: "범위 말투", exact: true })
     .selectOption("casual");
-  const box = (name) => page.getByRole("combobox", { name, exact: true });
   await box("편집 범위").selectOption("profiles");
   await page.getByLabel("새 이름").fill("review");
   await page.getByRole("button", { name: "추가", exact: true }).click();
@@ -188,9 +229,16 @@ try {
     .filter({ hasText: "프로젝트·세션·프로필 편집" })
     .click();
 
-  await page
-    .getByRole("textbox", { name: "개인 지침 (필수)" })
-    .fill("간결하게");
+  await preset.selectOption("developer");
+  await preset.selectOption("friendly");
+  const draft = JSON.parse(await editor.inputValue());
+  assert.equal(
+    draft.instructions.find((x) => x.id === "personal").delegate,
+    true,
+  );
+  assert.equal(draft.projects["/sample"].tone, "casual");
+  assert.equal(draft.tasks.reviewer, "review");
+  console.log("범위와 개인 지침 보존 확인");
   await page.getByRole("button", { name: "설정 적용", exact: true }).click();
   const saved = () =>
     readFileSync(
@@ -207,10 +255,12 @@ try {
   if ((await tone.inputValue()) !== "polite") throw Error("설정 미반영");
   if (
     (await page
-      .getByRole("textbox", { name: "개인 지침 (필수)" })
+      .getByRole("textbox", { name: "개인 지침 (선택)", exact: true })
       .inputValue()) !== "간결하게"
   )
     throw Error("개인 지침 저장 실패");
+  assert.equal(await preset.inputValue(), "friendly");
+  await page.getByText(/선호 지침으로 저장합니다/).waitFor();
   console.log("문체 변경 확인");
   await page.getByRole("button", { name: "이전 설정 불러오기" }).click();
   if ((await tone.inputValue()) !== "auto") throw Error("복귀 미리보기 실패");

@@ -1,3 +1,10 @@
+import { Instructions } from "./instructions.js";
+import {
+  recommendations,
+  question,
+  matchRecommendation,
+  applyRecommendation,
+} from "./preferences.js";
 import { ImpactList } from "./impact.js";
 import { schedule } from "./analysis.js";
 import { Scopes } from "./scopes.js";
@@ -22,10 +29,71 @@ const titles = {
 const field = {
   color: "inherit",
   background: "transparent",
-  padding: 6,
+  padding: "7px 10px",
   border: "1px solid #8887",
   borderRadius: 6,
 };
+const choices = Object.fromEntries(
+  Object.entries(recommendations).map(([id, item]) => [id, item.name]),
+);
+function QuickStyle({ doc, settings, change, select }) {
+  const defaults = doc.defaults ?? {};
+  const current = matchRecommendation(settings);
+  const sample = recommendations[current];
+  return h(
+    React.Fragment,
+    null,
+    doc.reset &&
+      h(
+        "p",
+        { role: "status" },
+        "기본값 임시 사용 중입니다. 고급 설정에서 해제하면 선택한 문체가 적용됩니다.",
+      ),
+    select(
+      "추천 문체",
+      current,
+      current ? choices : { "": "사용자 지정", ...choices },
+      (id) => {
+        if (id) change({ defaults: applyRecommendation(defaults, id) });
+      },
+    ),
+    h(
+      "small",
+      null,
+      "추천 문체를 고르면 기본 말투, 길이, 문서 유형이 바뀝니다.",
+    ),
+    ...["tone", "length"].map((k) =>
+      select(titles[k], settings[k], labels[k], (v) =>
+        change({ defaults: { ...defaults, [k]: v } }),
+      ),
+    ),
+    sample &&
+      h(
+        "div",
+        {
+          style: {
+            padding: "10px 12px",
+            borderLeft: "3px solid #7585e5",
+            background: "#7585e510",
+            borderRadius: 5,
+            marginBlock: 12,
+          },
+        },
+        h("small", null, "문체 예시 · 미리 작성한 문장입니다."),
+        h(
+          "p",
+          { style: { marginBlock: 8, opacity: 0.78 } },
+          "“" + question + "”",
+        ),
+        h("p", { style: { margin: 0 } }, sample.example),
+      ),
+    h(Instructions, {
+      basic: true,
+      items: doc.instructions,
+      write: (instructions) => change({ instructions }),
+    }),
+  );
+}
 function Editor({ face, state }) {
   const [draft, setDraft] = React.useState(null),
     [notice, setNotice] = React.useState(""),
@@ -64,6 +132,18 @@ function Editor({ face, state }) {
       return null;
     }
   }, [draft, original]);
+  const settings =
+    valid && !valid.reset
+      ? resolveProfile(valid).settings
+      : {
+          ...Object.fromEntries(
+            Object.entries(labels).map(([key, options]) => [
+              key,
+              Object.keys(options)[0],
+            ]),
+          ),
+          ...doc?.defaults,
+        };
   const edit = (text) => {
     setDraft({ text, base: draft?.base ?? state.revision });
     setNotice("");
@@ -83,7 +163,11 @@ function Editor({ face, state }) {
       title,
       h(
         "select",
-        { style: field, value, onChange: (e) => set(e.target.value) },
+        {
+          style: { ...field, minWidth: 148, maxWidth: "100%" },
+          value,
+          onChange: (e) => set(e.target.value),
+        },
         ...Object.entries(options).map(([k, v]) =>
           h("option", { key: k, value: k }, v),
         ),
@@ -142,29 +226,6 @@ function Editor({ face, state }) {
     h(
       "fieldset",
       { style: { border: 0, padding: 0 }, disabled: saving || !state.writable },
-      doc &&
-        typeof doc === "object" &&
-        h(
-          "label",
-          { style: { display: "block", marginBottom: 10 } },
-          "전체 지침 예산 ",
-          h("input", {
-            type: "number",
-            min: 1,
-            max: 65536,
-            placeholder: "모드 기본값",
-            style: field,
-            value:
-              doc.defaults?.budget?.maxTokens ?? doc.budget?.maxTokens ?? "",
-            onChange: (e) =>
-              change({
-                defaults: { ...doc.defaults, budget: undefined },
-                budget: e.target.value
-                  ? { maxTokens: Number(e.target.value) }
-                  : undefined,
-              }),
-          }),
-        ),
       doc?.schemaVersion === 1 &&
         h(
           React.Fragment,
@@ -179,139 +240,125 @@ function Editor({ face, state }) {
             }),
             " 한국어 지침 사용",
           ),
-          h(
-            "label",
-            { style: { display: "block" } },
-            h("input", {
-              type: "checkbox",
-              checked: !!doc.adaptive,
-              onChange: (e) => change({ adaptive: e.target.checked }),
-            }),
-            " 예산에 맞춰 지침 길이 조절",
-          ),
-          h(
-            "label",
-            { style: { display: "block" } },
-            h("input", {
-              type: "checkbox",
-              checked: !!doc.reset,
-              onChange: (e) => change({ reset: e.target.checked }),
-            }),
-            " 기본값 임시 사용",
-          ),
-          select(
-            "비용 기준",
-            doc.costModel ?? "",
-            {
-              "": "기본값",
-              "flash-v4": "DeepSeek V4 Flash",
-              utf8: "기타 모델 · UTF-8 바이트",
-            },
-            (v) => change({ costModel: v || undefined }),
-          ),
-          select(
-            "하위 에이전트",
-            doc.children ?? "light",
-            {
-              local: "자체 설정",
-              light: "경량",
-              delegate: "부모 위임",
-              off: "끄기",
-            },
-            (v) => change({ children: v }),
-          ),
-          h(
-            "label",
-            { style: { display: "block", marginBlock: 10 } },
-            Array.isArray(doc.instructions) &&
-              doc.instructions.find((i) => i?.id === "personal")?.priority ===
-                "preferred"
-              ? "개인 지침 (선호)"
-              : "개인 지침 (필수)",
-            h("textarea", {
-              rows: 3,
-              style: { ...field, width: "100%" },
-              value:
-                (Array.isArray(doc.instructions) ? doc.instructions : []).find(
-                  (i) => i?.id === "personal",
-                )?.text ?? "",
-              onChange: (e) =>
-                change({
-                  instructions: [
-                    ...(Array.isArray(doc.instructions)
-                      ? doc.instructions
-                      : []
-                    ).filter((i) => i?.id !== "personal"),
-                    ...(e.target.value.trim()
-                      ? [
-                          {
-                            id: "personal",
-                            priority: "required",
-                            ...(Array.isArray(doc.instructions)
-                              ? doc.instructions.find(
-                                  (i) => i?.id === "personal",
-                                )
-                              : {}),
-                            text: e.target.value,
-                          },
-                        ]
-                      : []),
-                  ],
-                }),
-            }),
-          ),
-          ...Object.entries(labels).map(([k, opts]) =>
-            select(
-              titles[k],
-              doc.defaults?.[k] ?? Object.keys(opts)[0],
-              opts,
-              (v) => change({ defaults: { ...doc.defaults, [k]: v } }),
-            ),
-          ),
+          h(QuickStyle, { doc, settings, change, select }),
           h(
             "details",
-            null,
-            h("summary", null, "규칙 우선순위"),
-            ...optional.map((k) =>
-              select(
-                meta[k].label,
-                doc.rules?.[k] ?? "inherit",
-                {
-                  inherit: "상속",
-                  require: "필수",
-                  prefer: "선호",
-                  off: "끄기",
-                },
-                (v) => change({ rules: { ...doc.rules, [k]: v } }),
+            { style: { marginBlock: 12 } },
+            h("summary", null, "고급 설정"),
+            ...["style", "format", "emoji", "mode"].map((k) =>
+              select(titles[k], settings[k], labels[k], (v) =>
+                change({ defaults: { ...doc.defaults, [k]: v } }),
               ),
             ),
-          ),
-          h(Scopes, {
-            doc,
-            change,
-            valid: pending ? null : valid,
-            select,
-            titles,
-          }),
-          plan &&
             h(
-              "p",
-              null,
-              "전역 계획 · " +
-                plan.used +
-                " / " +
-                plan.budget +
-                " · " +
-                plan.costBasis +
-                " · " +
-                plan.active.length +
-                "개 규칙",
+              "label",
+              { style: { display: "block", marginBottom: 10 } },
+              "전체 지침 예산 ",
+              h("input", {
+                type: "number",
+                min: 1,
+                max: 65536,
+                placeholder: "모드 기본값",
+                style: field,
+                value:
+                  doc.defaults?.budget?.maxTokens ??
+                  doc.budget?.maxTokens ??
+                  "",
+                onChange: (e) =>
+                  change({
+                    defaults: { ...doc.defaults, budget: undefined },
+                    budget: e.target.value
+                      ? { maxTokens: Number(e.target.value) }
+                      : undefined,
+                  }),
+              }),
             ),
+            h(
+              "label",
+              { style: { display: "block" } },
+              h("input", {
+                type: "checkbox",
+                checked: !!doc.adaptive,
+                onChange: (e) => change({ adaptive: e.target.checked }),
+              }),
+              " 예산에 맞춰 지침 길이 조절",
+            ),
+            h(
+              "label",
+              { style: { display: "block" } },
+              h("input", {
+                type: "checkbox",
+                checked: !!doc.reset,
+                onChange: (e) => change({ reset: e.target.checked }),
+              }),
+              " 기본값 임시 사용",
+            ),
+            select(
+              "비용 기준",
+              doc.costModel ?? "",
+              {
+                "": "기본값",
+                "flash-v4": "DeepSeek V4 Flash",
+                utf8: "기타 모델 · UTF-8 바이트",
+              },
+              (v) => change({ costModel: v || undefined }),
+            ),
+            select(
+              "하위 에이전트",
+              doc.children ?? "light",
+              {
+                local: "자체 설정",
+                light: "경량",
+                delegate: "부모 위임",
+                off: "끄기",
+              },
+              (v) => change({ children: v }),
+            ),
+            h(
+              "details",
+              null,
+              h("summary", null, "규칙 우선순위"),
+              ...optional.map((k) =>
+                select(
+                  meta[k].label,
+                  doc.rules?.[k] ?? "inherit",
+                  {
+                    inherit: "상속",
+                    require: "필수",
+                    prefer: "선호",
+                    off: "끄기",
+                  },
+                  (v) => change({ rules: { ...doc.rules, [k]: v } }),
+                ),
+              ),
+            ),
+            h(Scopes, {
+              doc,
+              change,
+              valid: pending ? null : valid,
+              select,
+              titles,
+            }),
+            plan &&
+              h(
+                "p",
+                null,
+                "전역 계획 · " +
+                  plan.used +
+                  " / " +
+                  plan.budget +
+                  " · " +
+                  plan.costBasis +
+                  " · " +
+                  plan.active.length +
+                  "개 규칙",
+              ),
+          ),
         ),
       h(
         "details",
         { open: !!issue },
-        h("summary", null, "고급 설정 문서"),
+        h("summary", null, "설정 문서 (JSON)"),
         h("textarea", {
           style: { ...field, width: "100%" },
           rows: 14,
@@ -326,7 +373,15 @@ function Editor({ face, state }) {
         "button",
         {
           type: "button",
-          style: field,
+          style: {
+            ...field,
+            marginTop: 16,
+            marginRight: 8,
+            background: "#4052bd",
+            borderColor: "transparent",
+            color: "#fff",
+            opacity: pending || !valid || !draft ? 0.5 : 1,
+          },
           disabled: pending || !valid || !draft,
           onClick: save,
         },
@@ -347,7 +402,11 @@ function Editor({ face, state }) {
       state.value?.previousDocument &&
         h(
           "button",
-          { type: "button", style: field, onClick: restore },
+          {
+            type: "button",
+            style: { ...field, marginLeft: 8 },
+            onClick: restore,
+          },
           "이전 설정 불러오기",
         ),
       h("p", { role: "status" }, notice),

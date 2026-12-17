@@ -9,6 +9,7 @@ export function runtime(config: Input) {
   const validateConfig = validator();
   let accepted: ConfigV1 | undefined,
     last: string | undefined,
+    lastWasDocument = false,
     error = "";
   return (h: Header = {}) => {
     const raw = read(config, "document");
@@ -19,11 +20,11 @@ export function runtime(config: Input) {
           .filter((k) => k !== "document" && k !== "previousDocument")
           .map((k) => [k, read(config, k)]),
       );
-    const signature =
-      typeof raw === "string" && raw
-        ? "v1" + raw
-        : "legacy" + JSON.stringify(source);
-    if (signature !== last) {
+    // Keep the mode separate so cache hits can compare the original string directly.
+    const isDocument = typeof raw === "string" && raw.length > 0;
+    const signature = isDocument ? raw : JSON.stringify(source);
+    if (lastWasDocument !== isDocument || signature !== last) {
+      lastWasDocument = isDocument;
       last = signature;
       try {
         const next = validateConfig(raw ? raw : migrateConfig(source));
