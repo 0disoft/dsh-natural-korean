@@ -45,6 +45,11 @@ export function* impactSteps(
   const suspended = before.reset && after.reset;
   const activeBefore = suspended ? { ...before, reset: false } : before;
   const activeAfter = suspended ? { ...after, reset: false } : after;
+  const sharedLocal =
+    before.children === "local" &&
+    after.children === "local" &&
+    before.childBudget === after.childBudget;
+  const roles = sharedLocal ? [undefined] : [undefined, "subagent"];
   for (const group of contexts(before, after)) {
     if (!group) {
       yield undefined;
@@ -55,7 +60,7 @@ export function* impactSteps(
       rulesChanged = new Set<string>(),
       origins: Origin[] = [],
       effects: Partial<Record<Origin, Effect>> = {};
-    for (const origin of [undefined, "subagent"]) {
+    for (const origin of roles) {
       const h = { cwd, id, agentPreset, origin },
         a = resolveProfile(activeBefore, h),
         b = resolveProfile(activeAfter, h);
@@ -128,6 +133,10 @@ export function* impactSteps(
     if (!origins.length) {
       yield undefined;
       continue;
+    }
+    if (sharedLocal) {
+      origins.push("subagent");
+      effects.subagent = effects.main;
     }
     const paths = group.path.members,
       tasks = group.task.members,
