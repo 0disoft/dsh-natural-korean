@@ -1,3 +1,4 @@
+import { minorVersion, supports } from "./support.js";
 import { bundleId, fingerprint } from "./history.js";
 import { parseConfig, type ConfigV1 } from "./schema.js";
 import { validateConfig, freeze } from "./engine.js";
@@ -32,24 +33,24 @@ export function restoreConfig(
     : doc;
 }
 export function compatibleConfig(input: unknown, minor: number) {
-  if (!Number.isInteger(minor) || minor < 0 || minor > 9)
-    throw Error("지원 대상 1.0 ~ 1.9");
+  if (!Number.isInteger(minor) || minor < 0 || minor > minorVersion)
+    throw Error("지원 대상 1.0 ~ 1." + minorVersion);
   const doc = structuredClone(validateConfig(input)),
     reasons: string[] = [];
-  if (minor < 7 && doc.experiment) reasons.push("experiment");
+  if (minor < supports.experiment && doc.experiment) reasons.push("experiment");
   if (
-    minor < 6 &&
+    minor < supports.delegation &&
     (doc.tasks || doc.childBudget || doc.children === "delegate")
   )
     reasons.push("delegation");
-  if (minor < 4) {
+  if (minor < supports.budget) {
     if (doc.adaptive || doc.costModel === "utf8")
       reasons.push("adaptive/budget");
     delete doc.adaptive;
     delete doc.costModel;
   }
   if (
-    minor < 3 &&
+    minor < supports.profiles &&
     (doc.profiles ||
       [
         doc.defaults,

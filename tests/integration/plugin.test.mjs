@@ -39,7 +39,7 @@ test("실제 조립 시 서로 다른 세션의 문체가 섞이지 않는다", 
   await fork.dispose();
   await host.dispose();
 });
-import { inspect } from "../../dist/diagnostics/inspect.js";
+import { inspect } from "../../dist/legacy/inspect.js";
 import {
   inspect as inspectPlan,
   compilePlan,

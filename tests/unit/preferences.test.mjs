@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compile } from "../../dist/prompt/compiler.js";
+import { compile } from "../../dist/legacy/compiler.js";
 test("실시간 설정 반영, 서식 중복 제거 및 사용자 지침 제한", () => {
   let tone = "해요체";
   const config = {
@@ -26,7 +26,7 @@ test("기술 지침은 개발 문서에서만, 형식과 부정 조건은 항상
     assert.match(t, /부정과 조건/);
   }
 });
-import { createCompiler } from "../../dist/prompt/compiler.js";
+import { createCompiler } from "../../dist/legacy/compiler.js";
 test("캐시 갱신과 분량 모드", () => {
   const f = createCompiler(),
     c = { mode: "경량" };
@@ -37,7 +37,7 @@ test("캐시 갱신과 분량 모드", () => {
   assert.equal(f({ enabled: false }), "");
   assert.equal(f(c), compile(c));
 });
-import { inspect } from "../../dist/diagnostics/inspect.js";
+import { inspect } from "../../dist/legacy/inspect.js";
 test("전문 유형과 기술 원문 보존의 결합", () => {
   for (const [style, id] of Object.entries({
     리뷰: "review",

@@ -1,6 +1,6 @@
 import { keys, preference } from "../profiles/presets.js";
-import { resolve } from "../rules/resolver.js";
-import { costs } from "./costs.js";
+import { resolve } from "./resolver.js";
+import { costs } from "../prompt/costs.js";
 import { rules, optional, meta, type Id } from "../rules/registry.js";
 import { read, type Input } from "../config.js";
 export function snapshot(config: Input) {

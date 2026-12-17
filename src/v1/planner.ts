@@ -1,0 +1,191 @@
+import { compact, extended } from "./variants.js";
+import { labels } from "./schema.js";
+import { ids, meta, rules, type Id } from "../rules/registry.js";
+import { cost } from "./budget.js";
+import { keys, preference } from "../profiles/presets.js";
+import { SECTION } from "../plugin/section.js";
+import { freeze, resolveProfile, type Profile } from "./profile.js";
+type Decision = { variant?: string; id: string; reason: string; cost: number };
+const ordered = [...ids].sort((a, b) => meta[b].priority - meta[a].priority);
+export function compilePlan(profile: Profile) {
+  const { settings, policy, budget, enabled } = profile;
+  const local = (key: keyof typeof labels) =>
+    (labels[key] as Record<string, string>)[settings[key]];
+  const mode = local("mode"),
+    style = local("style");
+  const prefs = keys.map((k) => preference(k, local(k))).filter(Boolean);
+  const choices =
+    mode === "경량" && prefs.length
+      ? [
+          keys
+            .filter((k) => preference(k, local(k)))
+            .map(
+              (k) =>
+                ({
+                  tone: "말투",
+                  style: "유형",
+                  length: "길이",
+                  format: "서식",
+                  emoji: "이모지",
+                })[k] +
+                " " +
+                local(k),
+            )
+            .join(" · "),
+        ]
+      : prefs;
+  const price = (text: string) =>
+    profile.costModel === "utf8"
+      ? new TextEncoder().encode(text).length + 1
+      : cost(text);
+  const decisions: Decision[] = [],
+    errors: string[] = [],
+    blocks: string[] = [],
+    tail: string[] = [];
+  const active: Id[] = [];
+  let used = 0;
+  function add(id: string, text: string, must: boolean, dest: string[]) {
+    const n =
+      profile.costModel === "flash-v4" && id === "profile" && mode === "경량"
+        ? Math.min(31, Math.ceil([...text].length * 1.2) + 1)
+        : price(text);
+    if (used + n > budget) {
+      if (must) errors.push("budget:" + id);
+      decisions.push({ id, reason: "budget", cost: n });
+      return;
+    }
+    dest.push(text);
+    used += n;
+    decisions.push({ id, reason: "selected", cost: n });
+  }
+  if (enabled) {
+    for (const text of choices) add("profile", text, true, tail);
+    for (const instr of profile.instructions)
+      if (instr.priority === "required")
+        add("instruction:" + instr.id, instr.text, true, tail);
+    const required = new Set(
+      ordered.filter((id) => meta[id].required || policy[id] === "require"),
+    );
+    const neededBy = new Map<Id, Id>();
+    for (const id of required)
+      for (const parent of meta[id].requires ?? []) {
+        const dependency = parent as Id;
+        if (!required.has(dependency)) neededBy.set(dependency, id);
+        required.add(dependency);
+      }
+    const sequence: Id[] = [];
+    function enqueue(id: Id) {
+      if (sequence.includes(id)) return;
+      for (const dep of meta[id].requires ?? []) enqueue(dep as Id);
+      sequence.push(id);
+    }
+    for (const id of ordered) if (required.has(id)) enqueue(id);
+    const boundary = sequence.length;
+    for (const id of ordered) if (policy[id] === "prefer") enqueue(id);
+    for (const id of ordered) enqueue(id);
+    function personal() {
+      for (const instr of profile.instructions)
+        if (instr.priority === "preferred")
+          add("instruction:" + instr.id, instr.text, false, tail);
+    }
+    for (const [index, id] of sequence.entries()) {
+      if (index === boundary) personal();
+      const m = meta[id],
+        must = required.has(id);
+      const reason =
+        policy[id] === "off"
+          ? "off"
+          : m.styles && !m.styles.includes(style)
+            ? "style"
+            : !must && m.modes && !m.modes.includes(mode)
+              ? "mode"
+              : m.conflicts?.includes("format") && settings.format !== "auto"
+                ? "conflict"
+                : m.requires?.some((k) => !active.includes(k as Id))
+                  ? "dependency"
+                  : "";
+      if (reason) {
+        decisions.push({ id, reason, cost: 0 });
+        if (must && reason !== "dependency")
+          errors.push(
+            reason +
+              ":" +
+              id +
+              (neededBy.has(id) ? " ← " + neededBy.get(id) : ""),
+          );
+        continue;
+      }
+      const reserve = profile.adaptive
+        ? sequence
+            .slice(index + 1)
+            .filter((k) => required.has(k))
+            .reduce((n, k) => n + price(compact[k] ?? rules[k]), 0)
+        : 0;
+      const available = budget - used - reserve;
+      const variants: [string, string | undefined][] = [
+        ["standard", rules[id]],
+      ];
+      if (profile.adaptive) {
+        if (mode === "상세" && extended[id])
+          variants.unshift(["detailed", extended[id]]);
+        if (compact[id]) variants.push(["compact", compact[id]]);
+      }
+      const candidate = profile.experiment?.variants[id];
+      if (profile.adaptive && !must && candidate)
+        variants.sort(
+          ([a], [b]) => Number(b === candidate) - Number(a === candidate),
+        );
+      const [variant, body] =
+        variants.find(([, text]) => text && price(text) <= available) ??
+        variants.at(-1)!;
+      add(id, body!, must, blocks);
+      decisions.at(-1)!.variant = variant;
+      if (decisions.at(-1)?.reason === "selected") active.push(id);
+    }
+    if (boundary === sequence.length) personal();
+  }
+  return freeze({
+    costModel: profile.costModel,
+    revision: profile.revision,
+    enabled,
+    budget,
+    used,
+    active,
+    decisions,
+    errors,
+    remedies: errors.map((e) =>
+      e.startsWith("budget:")
+        ? "예산을 늘리거나 필수 지침을 선호로 변경하세요."
+        : e.startsWith("off:")
+          ? "제외된 선행 규칙을 켜거나 종속 규칙의 필수 지정을 해제하세요."
+          : e.startsWith("style:")
+            ? "문서 유형을 확인하거나 해당 규칙을 선호로 바꾸세요."
+            : "서식을 자동으로 바꾸거나 필수 규칙을 조정하세요.",
+    ),
+    sources: profile.sources,
+    trace: profile.trace,
+    chain: profile.chain,
+    text: errors.length ? "" : [...blocks, ...tail].join("\n"),
+  });
+}
+export type Plan = ReturnType<typeof compilePlan>;
+export function renderPrompt(plan: Plan) {
+  if (plan.errors.length) throw Error(plan.errors.join(", "));
+  return plan.text;
+}
+export function inspect(
+  plan: Plan,
+  evidence?: { sections: readonly { name: string; text: string }[] },
+) {
+  const own = evidence?.sections.filter((s) => s.name === SECTION);
+  const status = plan.errors.length
+    ? "invalid"
+    : !own
+      ? "preview"
+      : !plan.enabled && !own.some((s) => s.text)
+        ? "disabled"
+        : own.length === 1 && own[0].text === plan.text
+          ? "assembled"
+          : "mismatch";
+  return { ...plan, status, delivery: "unknown" as const };
+}

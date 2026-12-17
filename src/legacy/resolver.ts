@@ -1,4 +1,4 @@
-import { ids, meta, rules, type Id } from "./registry.js";
+import { ids, meta, rules, type Id } from "../rules/registry.js";
 export function resolve(
   disabled: readonly string[] = [],
   mode = "기본",

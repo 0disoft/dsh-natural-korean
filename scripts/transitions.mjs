@@ -1,3 +1,4 @@
+import { priorVersions } from "../dist/v1/support.js";
 import { execFileSync } from "node:child_process";
 import {
   mkdtempSync,
@@ -40,11 +41,7 @@ assert.equal(replay(v1, ctx, receipt(plan)).text, plan.text);
 mkdirSync(".local", { recursive: true });
 const dir = mkdtempSync(resolve(".local/transitions-"));
 try {
-  for (const version of [
-    "0.10",
-    "0.19",
-    ...Array.from({ length: 9 }, (_, i) => "1." + i),
-  ]) {
+  for (const version of priorVersions) {
     const entry = history.find((x) =>
       x.slice(41).startsWith("v" + version + ".0 "),
     );

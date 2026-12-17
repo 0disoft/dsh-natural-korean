@@ -1,6 +1,6 @@
 import { type Input, read } from "../config.js";
-import { type Header, createScope } from "../profiles/scope.js";
-import { build, snapshot } from "../prompt/compiler.js";
+import { type Header, createScope } from "./scope.js";
+import { build, snapshot } from "./compiler.js";
 import { SECTION } from "../plugin/section.js";
 import { optional } from "../rules/registry.js";
 export type Assembly = { sections: readonly { name: string; text: string }[] };

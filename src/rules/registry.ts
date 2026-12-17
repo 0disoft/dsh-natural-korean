@@ -123,3 +123,5 @@ export const rules = Object.freeze(
     ]),
   ) as Record<Id, string>,
 );
+import { validateGraph } from "./graph.js";
+validateGraph(meta);

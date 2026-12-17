@@ -1,6 +1,6 @@
 import { resolve, dirname, isAbsolute } from "node:path";
 import { read, type Input } from "../config.js";
-import { keys, presets } from "./presets.js";
+import { keys, presets } from "../profiles/presets.js";
 export type Header = { id?: string; cwd?: string; origin?: string };
 type MapOfSettings = Record<string, Input>;
 function object(x: unknown): x is Input {

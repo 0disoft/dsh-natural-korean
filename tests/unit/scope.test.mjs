@@ -1,7 +1,7 @@
 import test from "node:test";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
-import { parseScopes, createScope } from "../../dist/profiles/scope.js";
+import { parseScopes, createScope } from "../../dist/legacy/scope.js";
 test("경로 경계와 세션 격리, 설정 초기화", () => {
   const f = createScope(),
     c = {
@@ -35,7 +35,7 @@ test("기본값으로 되돌린 뒤 이전 대화 설정이 남지 않는다", (
   assert.equal(scope(settings, h).config.tone, "반말");
   assert.equal(scope({}, h).scope, "전역");
 });
-import { inspect } from "../../dist/diagnostics/inspect.js";
+import { inspect } from "../../dist/legacy/inspect.js";
 test("다른 항목의 설정 오류는 정상 대화에 영향을 주지 않는다", () => {
   const settings = {
     rule_grammar: false,
@@ -62,7 +62,7 @@ test("같은 경로라도 설정 교체 시 캐시를 비운다", () => {
     assert.equal(select({ scopes }, h).config.tone, tone);
   }
 });
-import { migrate } from "../../dist/profiles/migrate.js";
+import { migrate } from "../../dist/legacy/migrate.js";
 test("v0.10 제외 목록을 스위치로 바꿔도 결과와 알 수 없는 ID 유지", () => {
   const original = { disabled: "grammar,formatting,unknown", tone: "반말" };
   const upgraded = migrate(original);

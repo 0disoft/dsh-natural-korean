@@ -49,3 +49,14 @@ test("명시한 선호와 선행 규칙 우선", () => {
   ).active;
   assert.ok(a.indexOf("technical") < a.indexOf("review"));
 });
+import { validateGraph } from "../../dist/rules/graph.js";
+import { compatibleConfig } from "../../dist/index.js";
+test("규칙 그래프와 두 자리 버전 검사", () => {
+  for (const a of [
+    { requires: ["x"] },
+    { requires: ["a"] },
+    { conflicts: ["tone"] },
+  ])
+    assert.throws(() => validateGraph({ a }));
+  assert.deepEqual(compatibleConfig(doc(), 10), doc());
+});

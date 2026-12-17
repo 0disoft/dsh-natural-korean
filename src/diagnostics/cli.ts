@@ -59,7 +59,8 @@ function main() {
         return doc;
       case "compat": {
         const target = flags.get("--target") ?? "";
-        if (!/^1\.[0-9]$/.test(target)) throw Error("--target 1.x 필요");
+        if (!/^1\.(0|[1-9][0-9]*)$/.test(target))
+          throw Error("--target 1.x 필요");
         return compatibleConfig(doc, Number(target.slice(2)));
       }
       case "validate":

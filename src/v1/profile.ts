@@ -1,0 +1,163 @@
+import {
+  fields,
+  pathKey,
+  type ConfigV1,
+  type Layer,
+  type Header,
+} from "./schema.js";
+export function freeze<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const item of Object.values(value)) freeze(item);
+    Object.freeze(value);
+  }
+  return value;
+}
+export function resolveProfile(doc: ConfigV1, h: Header = {}) {
+  const trace: Record<string, string[]> = Object.create(null);
+  const record = (key: string, source: string) => {
+    (trace[key] ??= []).push(source);
+  };
+  const chain: [string, Layer][] = [
+    [
+      "global",
+      { rules: doc.rules, instructions: doc.instructions, budget: doc.budget },
+    ],
+    ["defaults", doc.defaults],
+  ];
+  if (h.cwd) {
+    let p = pathKey(h.cwd);
+    const parents: [string, Layer][] = [];
+    while (true) {
+      const layer = doc.projects[p];
+      if (layer) {
+        parents.unshift(["project:" + p, layer]);
+        if (layer.inheritance === "replace") break;
+      }
+      if (p.endsWith("/")) break;
+      const parent = p.slice(0, p.lastIndexOf("/"));
+      p = !parent || parent.endsWith(":") ? parent + "/" : parent;
+    }
+    chain.push(...parents);
+  }
+  if (h.agentPreset && doc.tasks && Object.hasOwn(doc.tasks, h.agentPreset))
+    chain.push(["task:" + h.agentPreset, { use: [doc.tasks[h.agentPreset]] }]);
+  if (h.id && Object.hasOwn(doc.sessions, h.id)) {
+    const layer = doc.sessions[h.id];
+    if (layer.inheritance === "replace") chain.splice(2);
+    chain.push(["session:" + h.id, layer]);
+  }
+  const expanded: [string, Layer][] = [];
+  for (const [source, layer] of chain) {
+    const seen = new Set<string>(),
+      stack = new Set<string>(),
+      fixed = new Map<string, string>();
+    function include(id: string) {
+      const def = doc.profiles?.[id];
+      if (!def || !Object.hasOwn(doc.profiles!, id))
+        throw Error("프로필 없음 " + id);
+      if (stack.has(id) || stack.size >= 32)
+        throw Error("프로필 순환 또는 깊이 초과 " + id);
+      if (seen.has(id)) return;
+      stack.add(id);
+      for (const item of def.use ?? []) include(item);
+      for (const [key, state] of Object.entries(def.rules ?? {})) {
+        if (state !== "require" && state !== "off") continue;
+        if (
+          fixed.has(key) &&
+          fixed.get(key) !== state &&
+          (!layer.rules?.[key] || layer.rules[key] === "inherit")
+        )
+          throw Error("프로필 규칙 충돌 " + key);
+        fixed.set(key, state);
+      }
+      expanded.push(["profile:" + id, def]);
+      stack.delete(id);
+      seen.add(id);
+    }
+    for (const id of layer.use ?? []) include(id);
+    expanded.push([source, layer]);
+  }
+  const settings: Record<string, string> = {
+    tone: "auto",
+    length: "auto",
+    style: "general",
+    format: "auto",
+    emoji: "auto",
+    mode: "standard",
+  };
+  const policy: Record<string, string> = Object.create(null),
+    sources: Record<string, string> = Object.create(null);
+  const instructions = new Map<
+    string,
+    NonNullable<Layer["instructions"]>[number]
+  >();
+  let max: number | undefined;
+  for (const [source, layer] of doc.reset ? [] : expanded) {
+    for (const key of fields)
+      if (layer[key] !== undefined) {
+        settings[key] = layer[key]!;
+        sources[key] = source;
+        record(key, source);
+      }
+    for (const [id, state] of Object.entries(layer.rules ?? {}))
+      if (state && state !== "inherit") {
+        policy[id] = state;
+        sources["rule:" + id] = source;
+        record("rule:" + id, source);
+      }
+    if (layer.budget) {
+      max = layer.budget.maxTokens;
+      sources.budget = source;
+      record("budget", source);
+    }
+    if (layer.instructions) {
+      const seen = new Set<string>();
+      if (!layer.instructions.length) instructions.clear();
+      for (const item of layer.instructions) {
+        if (seen.has(item.id)) throw Error("중복 지침 " + item.id);
+        seen.add(item.id);
+        instructions.set(item.id, item);
+        sources["instruction:" + item.id] = source;
+        record("instruction:" + item.id, source);
+      }
+    }
+  }
+  let enabled = doc.enabled;
+  if (h.origin === "subagent") {
+    if (doc.children === "off") enabled = false;
+    if (doc.children === "light") {
+      settings.mode = "light";
+      sources.mode = "child";
+    }
+  }
+  const budget =
+    max ??
+    (settings.mode === "light"
+      ? 120
+      : settings.mode === "detailed"
+        ? 500
+        : 280);
+  return freeze({
+    experiment: doc.experiment ? structuredClone(doc.experiment) : undefined,
+    adaptive: doc.adaptive ?? false,
+    costModel: doc.costModel ?? "flash-v4",
+    revision: doc.revision,
+    enabled,
+    settings,
+    policy,
+    sources,
+    trace,
+    chain: doc.reset ? [] : expanded.map(([k]) => k),
+    instructions: [...instructions.values()].map((x) => ({ ...x })),
+    budget,
+  });
+}
+export type Profile = ReturnType<typeof resolveProfile>;
+export function exportProfile(profile: Profile, withInstructions = false) {
+  return {
+    ...profile.settings,
+    rules: { ...profile.policy },
+    budget: { maxTokens: profile.budget, overflow: "reject" },
+    ...(withInstructions ? { instructions: profile.instructions } : {}),
+  };
+}
