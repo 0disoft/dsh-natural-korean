@@ -27,3 +27,9 @@ test("한국어 지침은 제목 예외와 번역투 예시를 포함한다", ()
   assert.match(rules.translationese, /처리됐습니다/);
   assert.match(rules.preservation, /비교 방향/);
 });
+test("짧은 대화와 장문에서 보조 지침을 구분한다", () => {
+  assert.match(rules.discourse, /반복 대조/);
+  assert.ok(resolve().includes("discourse"));
+  assert.ok(!resolve().includes("detail"));
+  assert.ok(resolve([], "상세").includes("detail"));
+});
