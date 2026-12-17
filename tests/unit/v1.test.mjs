@@ -138,3 +138,18 @@ test("복합 프로필 충돌과 순환 검출, 공유 시 사용자 지침 제�
   assert.equal(profile.settings.tone, "casual");
   assert.ok(!JSON.stringify(exportProfile(profile)).includes("비공개"));
 });
+test("필수 규칙의 축약형, 사용자 지침 무손실 및 보수적 비용 계산", () => {
+  const cfg = {
+    adaptive: true,
+    rules: { grammar: "require" },
+    budget: { maxTokens: 120 },
+  };
+  const p = make(cfg);
+  assert.equal(p.decisions.find((d) => d.id === "grammar").variant, "compact");
+  assert.ok(renderPrompt(p).includes("조사"));
+  assert.equal(make({ ...cfg, adaptive: false }).text, "");
+  assert.ok(make({ ...cfg, costModel: "utf8" }).errors.length);
+  assert.ok(
+    make({ instructions: [{ id: "x", text: "constructor" }] }).used > 0,
+  );
+});

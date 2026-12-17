@@ -1,3 +1,4 @@
+import { compact, extended } from "./variants.js";
 import {
   fields,
   labels,
@@ -142,6 +143,8 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
         ? 500
         : 280);
   return freeze({
+    adaptive: doc.adaptive ?? false,
+    costModel: doc.costModel ?? "flash-v4",
     revision: doc.revision,
     enabled,
     settings,
@@ -154,10 +157,12 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
   });
 }
 export type Profile = ReturnType<typeof resolveProfile>;
-type Decision = { id: string; reason: string; cost: number };
+type Decision = { variant?: string; id: string; reason: string; cost: number };
 const ordered = [...ids].sort((a, b) => meta[b].priority - meta[a].priority);
 const cost = (text: string) =>
-  (costs[text] ?? new TextEncoder().encode(text).length) + 1;
+  (Object.hasOwn(costs, text)
+    ? costs[text]
+    : new TextEncoder().encode(text).length) + 1;
 export function compilePlan(profile: Profile) {
   const { settings, policy, budget, enabled } = profile;
   const local = (key: keyof typeof labels) =>
@@ -185,6 +190,10 @@ export function compilePlan(profile: Profile) {
             .join(" · "),
         ]
       : prefs;
+  const price = (text: string) =>
+    profile.costModel === "utf8"
+      ? new TextEncoder().encode(text).length + 1
+      : cost(text);
   const decisions: Decision[] = [],
     errors: string[] = [],
     blocks: string[] = [],
@@ -193,9 +202,9 @@ export function compilePlan(profile: Profile) {
   let used = 0;
   function add(id: string, text: string, must: boolean, dest: string[]) {
     const n =
-      id === "profile" && mode === "경량"
+      profile.costModel === "flash-v4" && id === "profile" && mode === "경량"
         ? Math.min(31, Math.ceil([...text].length * 1.2) + 1)
-        : cost(text);
+        : price(text);
     if (used + n > budget) {
       if (must) errors.push("budget:" + id);
       decisions.push({ id, reason: "budget", cost: n });
@@ -220,10 +229,11 @@ export function compilePlan(profile: Profile) {
         if (!required.has(dependency)) neededBy.set(dependency, id);
         required.add(dependency);
       }
-    for (const id of [
+    const sequence = [
       ...ordered.filter((id) => required.has(id)),
       ...ordered.filter((id) => !required.has(id)),
-    ]) {
+    ];
+    for (const [index, id] of sequence.entries()) {
       const m = meta[id],
         must = required.has(id);
       const reason =
@@ -249,7 +259,26 @@ export function compilePlan(profile: Profile) {
           );
         continue;
       }
-      add(id, rules[id], must, blocks);
+      const reserve = profile.adaptive
+        ? sequence
+            .slice(index + 1)
+            .filter((k) => required.has(k))
+            .reduce((n, k) => n + price(compact[k] ?? rules[k]), 0)
+        : 0;
+      const available = budget - used - reserve;
+      const variants: [string, string | undefined][] = [
+        ["standard", rules[id]],
+      ];
+      if (profile.adaptive) {
+        if (mode === "상세" && extended[id])
+          variants.unshift(["detailed", extended[id]]);
+        if (compact[id]) variants.push(["compact", compact[id]]);
+      }
+      const [variant, body] =
+        variants.find(([, text]) => text && price(text) <= available) ??
+        variants.at(-1)!;
+      add(id, body!, must, blocks);
+      decisions.at(-1)!.variant = variant;
       if (decisions.at(-1)?.reason === "selected") active.push(id);
     }
     for (const instr of profile.instructions)
@@ -257,6 +286,7 @@ export function compilePlan(profile: Profile) {
         add("instruction:" + instr.id, instr.text, false, tail);
   }
   return freeze({
+    costModel: profile.costModel,
     revision: profile.revision,
     enabled,
     budget,

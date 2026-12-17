@@ -61,6 +61,8 @@ export const schema = z.strictObject({
   revision: z.int().min(0).default(0),
   enabled: z.boolean().default(true),
   reset: z.boolean().default(false),
+  adaptive: z.boolean().optional(),
+  costModel: z.enum(["flash-v4", "utf8"]).optional(),
   children: z.enum(["light", "local", "off"]).default("light"),
   profiles: z.record(name, layer).optional(),
   defaults: layer.default({}),
