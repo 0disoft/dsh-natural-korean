@@ -42,17 +42,14 @@ function Collapsible({ title, children }) {
   );
 }
 const section = (title, ...children) => h(Collapsible, { title }, ...children);
-export function Scopes({ doc, change, valid, select, titles }) {
+
+function ScopeEditor({ doc, change, select, titles }) {
   const t = useText(),
     groups = groupsFor(t);
   const [group, setGroup] = React.useState("projects"),
     [id, pick] = React.useState(""),
     [name, rename] = React.useState(""),
-    [error, warn] = React.useState(""),
-    [header, context] = React.useState({});
-  const [parent, setParent] = React.useState({});
-  const [consent, share] = React.useState(null);
-  const [task, setTask] = React.useState("");
+    [error, warn] = React.useState("");
   const table = doc[group] ?? {};
   const defaults = group === "defaults";
   const layer = defaults ? table : Object.hasOwn(table, id) ? table[id] : null;
@@ -83,6 +80,165 @@ export function Scopes({ doc, change, valid, select, titles }) {
   const instructions = defaults ? doc.instructions : layer?.instructions;
   const write = (items) =>
     (defaults ? change : update)({ instructions: items });
+  return section(
+    t("scopeEditor"),
+    select(t("scope"), group, groups, (value) => {
+      setGroup(value);
+      pick("");
+      rename("");
+      warn("");
+    }),
+    !defaults &&
+      h(
+        React.Fragment,
+        null,
+        select(t("target"), id, { "": t("choose"), ...choices(table) }, pick),
+        textField(
+          group === "projects" ? t("newPath") : t("newName"),
+          name,
+          rename,
+        ),
+        btn(t("add"), () => create(), !name),
+        layer && btn(t("clone"), () => create(layer), !name),
+        layer &&
+          btn(t("deleteDraft"), () => {
+            change({ [group]: { ...table, [id]: undefined } });
+            pick("");
+          }),
+        error && h("p", { role: "alert" }, localized(t, error)),
+      ),
+    layer &&
+      h(
+        React.Fragment,
+        null,
+        ["projects", "sessions"].includes(group) &&
+          select(
+            t("inheritance"),
+            layer.inheritance ?? "merge",
+            { merge: t("merge"), replace: t("replace") },
+            (inheritance) => update({ inheritance }),
+          ),
+        ...Object.entries(labels).map(([key, options]) =>
+          select(
+            t("scopePrefix") + titles[key],
+            layer[key] ?? "",
+            { "": t("inherit"), ...optionLabels(t, options) },
+            (v) => update({ [key]: v || undefined }),
+          ),
+        ),
+        h("p", null, t("order")),
+        ...uses.map((item, i) =>
+          h(
+            "div",
+            { key: i },
+            String(item),
+            btn(t("disconnect"), () =>
+              update({ use: uses.filter((_, j) => i !== j) }),
+            ),
+          ),
+        ),
+        select(
+          t("link"),
+          "",
+          { "": t("addProfile"), ...choices(doc.profiles) },
+          (key) => {
+            if (key && !uses.includes(key)) update({ use: [...uses, key] });
+          },
+        ),
+        section(
+          t("scopeRules"),
+          ...optional.map((key) =>
+            select(
+              localized(t, meta[key].label),
+              layer.rules?.[key] ?? "inherit",
+              {
+                inherit: t("inherit"),
+                prefer: t("preferred"),
+                require: t("required"),
+                off: t("off"),
+              },
+              (state) => update({ rules: { ...layer.rules, [key]: state } }),
+            ),
+          ),
+        ),
+        section(
+          t("glossary"),
+          h(Glossary, {
+            items: layer.glossary,
+            write: (glossary) => update({ glossary }),
+            select,
+            btn,
+            textField,
+          }),
+        ),
+        h(
+          "p",
+          null,
+          defaults ? t("globalInstructions") : t("scopeInstructions"),
+        ),
+        h(Instructions, {
+          items: instructions,
+          write,
+          select,
+          btn,
+          textField,
+        }),
+        !defaults && btn(t("inheritInstructions"), () => write(undefined)),
+        !defaults && btn(t("clearInstructions"), () => write([])),
+      ),
+  );
+}
+
+function TaskBindings({ doc, change, select }) {
+  const t = useText();
+  const [task, setTask] = React.useState("");
+  return section(
+    t("tasks"),
+    textField(t("taskName"), task, setTask),
+    select(
+      t("linkedProfile"),
+      "",
+      { "": t("chooseProfile"), ...choices(doc.profiles) },
+      (profile) => {
+        if (profile && task.trim()) {
+          change({ tasks: { ...doc.tasks, [task.trim()]: profile } });
+          setTask("");
+        }
+      },
+    ),
+    ...Object.entries(doc.tasks ?? {}).map(([name, value]) =>
+      h(
+        "div",
+        { key: name },
+        name + " → " + String(value),
+        btn(t("unlinkTask"), () =>
+          change({ tasks: { ...doc.tasks, [name]: undefined } }),
+        ),
+      ),
+    ),
+    h(
+      "label",
+      null,
+      t("childBudget"),
+      h("input", {
+        type: "number",
+        min: 1,
+        max: 65536,
+        value: doc.childBudget ?? "",
+        onChange: (e) =>
+          change({
+            childBudget: e.target.value ? Number(e.target.value) : undefined,
+          }),
+      }),
+    ),
+  );
+}
+
+function ScopePreview({ valid, select }) {
+  const t = useText();
+  const [header, context] = React.useState({});
+  const [parent, setParent] = React.useState({});
+  const [consent, share] = React.useState(null);
   const bind = (title, key, options) =>
     select(title, header[key] ?? "", { "": t("none"), ...options }, (value) =>
       context({ ...header, [key]: value || undefined }),
@@ -106,264 +262,123 @@ export function Scopes({ doc, change, valid, select, titles }) {
   } catch (e) {
     notice = e.message;
   }
+  return section(
+    t("preview"),
+    bind(t("previewProject"), "cwd", choices(valid?.projects)),
+    textField(t("cwd"), header.cwd ?? "", (cwd) =>
+      context({ ...header, cwd: cwd || undefined }),
+    ),
+    bind(t("previewSession"), "id", choices(valid?.sessions)),
+    bind(t("previewTask"), "agentPreset", choices(valid?.tasks)),
+    bind(t("agent"), "origin", { subagent: t("child") }),
+    delegate &&
+      h(
+        React.Fragment,
+        null,
+        h("p", null, t("parentHelp")),
+        textField(t("parentId"), parent.id ?? "", (id) =>
+          setParent({ ...parent, id }),
+        ),
+        textField(t("parentPath"), parent.cwd ?? "", (cwd) =>
+          setParent({ ...parent, cwd }),
+        ),
+        select(
+          t("parentTask"),
+          parent.agentPreset ?? "",
+          { "": t("none"), ...choices(valid.tasks) },
+          (agentPreset) =>
+            setParent({ ...parent, agentPreset: agentPreset || undefined }),
+        ),
+      ),
+    notice && h("p", { role: "status" }, localized(t, notice)),
+    shared &&
+      section(
+        t("shared"),
+        (shared.excluded.glossary > 0 || include) &&
+          h(
+            "label",
+            null,
+            h("input", {
+              type: "checkbox",
+              checked: include,
+              onChange: (e) =>
+                share(e.target.checked ? { doc: valid, scope } : null),
+            }),
+            t("include"),
+          ),
+        h(
+          "p",
+          null,
+          t("shareSummary")
+            .replace("{count}", shared.excluded.instructions)
+            .replace(
+              "{terms}",
+              include
+                ? t("included")
+                : t("excludedCount").replace(
+                    "{count}",
+                    shared.excluded.glossary,
+                  ),
+            ),
+        ),
+        h("textarea", {
+          readOnly: true,
+          rows: 8,
+          style: { width: "100%" },
+          value: JSON.stringify(shared.profile, null, 2),
+        }),
+      ),
+    preview &&
+      h(
+        React.Fragment,
+        null,
+        h(
+          "p",
+          null,
+          preview.used +
+            " / " +
+            preview.budget +
+            " · " +
+            preview.chain.join(" → "),
+        ),
+        h(
+          "pre",
+          { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } },
+          preview.text || t("disabled"),
+        ),
+        ...preview.decisions.map((d, i) =>
+          h(
+            "div",
+            { key: i },
+            (d.id === "glossary"
+              ? t("glossary")
+              : meta[d.id]?.label
+                ? localized(t, meta[d.id].label)
+                : d.id) +
+              " · " +
+              ({
+                selected: t("selected"),
+                off: t("skipped"),
+                budget: t("budget"),
+                style: t("style"),
+                mode: t("size"),
+                dependency: t("dependency"),
+                conflict: t("conflict"),
+              }[d.reason] ?? d.reason) +
+              " · " +
+              d.cost,
+          ),
+        ),
+      ),
+  );
+}
+
+export function Scopes({ doc, change, valid, select, titles }) {
   return h(
     React.Fragment,
     null,
-    section(
-      t("scopeEditor"),
-      select(t("scope"), group, groups, (value) => {
-        setGroup(value);
-        pick("");
-        rename("");
-        warn("");
-      }),
-      !defaults &&
-        h(
-          React.Fragment,
-          null,
-          select(t("target"), id, { "": t("choose"), ...choices(table) }, pick),
-          textField(
-            group === "projects" ? t("newPath") : t("newName"),
-            name,
-            rename,
-          ),
-          btn(t("add"), () => create(), !name),
-          layer && btn(t("clone"), () => create(layer), !name),
-          layer &&
-            btn(t("deleteDraft"), () => {
-              change({ [group]: { ...table, [id]: undefined } });
-              pick("");
-            }),
-          error && h("p", { role: "alert" }, localized(t, error)),
-        ),
-      layer &&
-        h(
-          React.Fragment,
-          null,
-          ["projects", "sessions"].includes(group) &&
-            select(
-              t("inheritance"),
-              layer.inheritance ?? "merge",
-              { merge: t("merge"), replace: t("replace") },
-              (inheritance) => update({ inheritance }),
-            ),
-          ...Object.entries(labels).map(([key, options]) =>
-            select(
-              t("scopePrefix") + titles[key],
-              layer[key] ?? "",
-              { "": t("inherit"), ...optionLabels(t, options) },
-              (v) => update({ [key]: v || undefined }),
-            ),
-          ),
-          h("p", null, t("order")),
-          ...uses.map((item, i) =>
-            h(
-              "div",
-              { key: i },
-              String(item),
-              btn(t("disconnect"), () =>
-                update({ use: uses.filter((_, j) => i !== j) }),
-              ),
-            ),
-          ),
-          select(
-            t("link"),
-            "",
-            { "": t("addProfile"), ...choices(doc.profiles) },
-            (key) => {
-              if (key && !uses.includes(key)) update({ use: [...uses, key] });
-            },
-          ),
-          section(
-            t("scopeRules"),
-            ...optional.map((key) =>
-              select(
-                localized(t, meta[key].label),
-                layer.rules?.[key] ?? "inherit",
-                {
-                  inherit: t("inherit"),
-                  prefer: t("preferred"),
-                  require: t("required"),
-                  off: t("off"),
-                },
-                (state) => update({ rules: { ...layer.rules, [key]: state } }),
-              ),
-            ),
-          ),
-          section(
-            t("glossary"),
-            h(Glossary, {
-              items: layer.glossary,
-              write: (glossary) => update({ glossary }),
-              select,
-              btn,
-              textField,
-            }),
-          ),
-          h(
-            "p",
-            null,
-            defaults ? t("globalInstructions") : t("scopeInstructions"),
-          ),
-          h(Instructions, {
-            items: instructions,
-            write,
-            select,
-            btn,
-            textField,
-          }),
-          !defaults && btn(t("inheritInstructions"), () => write(undefined)),
-          !defaults && btn(t("clearInstructions"), () => write([])),
-        ),
-    ),
-    section(
-      t("tasks"),
-      textField(t("taskName"), task, setTask),
-      select(
-        t("linkedProfile"),
-        "",
-        { "": t("chooseProfile"), ...choices(doc.profiles) },
-        (profile) => {
-          if (profile && task.trim()) {
-            change({ tasks: { ...doc.tasks, [task.trim()]: profile } });
-            setTask("");
-          }
-        },
-      ),
-      ...Object.entries(doc.tasks ?? {}).map(([name, value]) =>
-        h(
-          "div",
-          { key: name },
-          name + " → " + String(value),
-          btn(t("unlinkTask"), () =>
-            change({ tasks: { ...doc.tasks, [name]: undefined } }),
-          ),
-        ),
-      ),
-      h(
-        "label",
-        null,
-        t("childBudget"),
-        h("input", {
-          type: "number",
-          min: 1,
-          max: 65536,
-          value: doc.childBudget ?? "",
-          onChange: (e) =>
-            change({
-              childBudget: e.target.value ? Number(e.target.value) : undefined,
-            }),
-        }),
-      ),
-    ),
-    section(
-      t("preview"),
-      bind(t("previewProject"), "cwd", choices(valid?.projects)),
-      textField(t("cwd"), header.cwd ?? "", (cwd) =>
-        context({ ...header, cwd: cwd || undefined }),
-      ),
-      bind(t("previewSession"), "id", choices(valid?.sessions)),
-      bind(t("previewTask"), "agentPreset", choices(valid?.tasks)),
-      bind(t("agent"), "origin", { subagent: t("child") }),
-      delegate &&
-        h(
-          React.Fragment,
-          null,
-          h("p", null, t("parentHelp")),
-          textField(t("parentId"), parent.id ?? "", (id) =>
-            setParent({ ...parent, id }),
-          ),
-          textField(t("parentPath"), parent.cwd ?? "", (cwd) =>
-            setParent({ ...parent, cwd }),
-          ),
-          select(
-            t("parentTask"),
-            parent.agentPreset ?? "",
-            { "": t("none"), ...choices(valid.tasks) },
-            (agentPreset) =>
-              setParent({ ...parent, agentPreset: agentPreset || undefined }),
-          ),
-        ),
-      notice && h("p", { role: "status" }, localized(t, notice)),
-      shared &&
-        section(
-          t("shared"),
-          (shared.excluded.glossary > 0 || include) &&
-            h(
-              "label",
-              null,
-              h("input", {
-                type: "checkbox",
-                checked: include,
-                onChange: (e) =>
-                  share(e.target.checked ? { doc: valid, scope } : null),
-              }),
-              t("include"),
-            ),
-          h(
-            "p",
-            null,
-            t("shareSummary")
-              .replace("{count}", shared.excluded.instructions)
-              .replace(
-                "{terms}",
-                include
-                  ? t("included")
-                  : t("excludedCount").replace(
-                      "{count}",
-                      shared.excluded.glossary,
-                    ),
-              ),
-          ),
-          h("textarea", {
-            readOnly: true,
-            rows: 8,
-            style: { width: "100%" },
-            value: JSON.stringify(shared.profile, null, 2),
-          }),
-        ),
-      preview &&
-        h(
-          React.Fragment,
-          null,
-          h(
-            "p",
-            null,
-            preview.used +
-              " / " +
-              preview.budget +
-              " · " +
-              preview.chain.join(" → "),
-          ),
-          h(
-            "pre",
-            { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } },
-            preview.text || t("disabled"),
-          ),
-          ...preview.decisions.map((d, i) =>
-            h(
-              "div",
-              { key: i },
-              (d.id === "glossary"
-                ? t("glossary")
-                : meta[d.id]?.label
-                  ? localized(t, meta[d.id].label)
-                  : d.id) +
-                " · " +
-                ({
-                  selected: t("selected"),
-                  off: t("skipped"),
-                  budget: t("budget"),
-                  style: t("style"),
-                  mode: t("size"),
-                  dependency: t("dependency"),
-                  conflict: t("conflict"),
-                }[d.reason] ?? d.reason) +
-                " · " +
-                d.cost,
-            ),
-          ),
-        ),
-    ),
+    h(ScopeEditor, { doc, change, select, titles }),
+    h(TaskBindings, { doc, change, select }),
+    h(ScopePreview, { valid, select }),
   );
 }
