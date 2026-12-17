@@ -46,16 +46,14 @@ export function delegation(capacity = 128) {
             policy[key] = "require";
             record("rule:" + key, "parent");
           }
-          const own = new Set(profile.instructions.map((i) => i.id));
-          const instructions = [
-            ...profile.instructions,
-            ...parent.instructions.filter((i) => !own.has(i.id)),
-          ];
-          for (const instruction of parent.instructions)
-            if (!own.has(instruction.id)) {
-              const key = "instruction:" + instruction.id;
-              record(key, "parent");
-            }
+          const instructions = [...profile.instructions];
+          for (const instruction of parent.instructions) {
+            const key = "instruction:" + instruction.id;
+            // A local assignment or explicit clear takes precedence over delegation.
+            if (Object.hasOwn(trace, key)) continue;
+            instructions.push(instruction);
+            record(key, "parent");
+          }
           if (limit !== undefined && limit < profile.budget) {
             record("budget", "childBudget");
           }

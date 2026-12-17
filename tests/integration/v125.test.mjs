@@ -237,3 +237,25 @@ test("CLI 부모 파일, 재현, 공유 동의와 미제공 경고", (t) => {
     glossary,
   );
 });
+
+test("하위 세션이 지운 전역 지침은 부모 위임으로 되살리지 않는다", () => {
+  const doc = config({
+    instructions: [{ id: "shared", text: "지워진 문구", delegate: true }],
+    sessions: {
+      child: { instructions: [] },
+      own: { instructions: [{ id: "shared", text: "직접 지정" }] },
+    },
+  });
+  const run = runtime({ document: JSON.stringify(doc) });
+  run(parent);
+  const { plan } = run(header);
+  assert.deepEqual(plan, api.previewContext(doc, header, parent).plan);
+  assert.doesNotMatch(plan.text, /지워진 문구/);
+  assert.equal(plan.sources["instruction:shared"], undefined);
+  assert.deepEqual(plan.trace["instruction:shared"], [
+    "global",
+    "clear:session:child",
+  ]);
+  assert.match(run({ ...header, id: "own" }).plan.text, /직접 지정/);
+  assert.match(run({ ...header, id: "other" }).plan.text, /지워진 문구/);
+});
