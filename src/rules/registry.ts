@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 export const ids = [
   "core",
   "preservation",
+  "technical",
   "grammar",
   "translationese",
   "discourse",

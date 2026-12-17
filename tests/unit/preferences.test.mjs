@@ -18,3 +18,11 @@ test("실시간 설정 반영, 서식 중복 제거 및 사용자 지침 제한"
   assert.equal(compile({ enabled: false }), "");
   assert.equal(compile({ tone: "constructor" }), compile({}));
 });
+test("기술 지침은 개발 문서에서만, 형식과 부정 조건은 항상 보존", () => {
+  for (const style of ["일반", "업무", "글쓰기", "개발"]) {
+    const t = compile({ style });
+    assert.equal(t.includes("API 이름"), style === "개발");
+    assert.match(t, /JSON, YAML, CSV/);
+    assert.match(t, /부정과 조건/);
+  }
+});

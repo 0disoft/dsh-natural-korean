@@ -12,8 +12,11 @@ export function compile(config: Input) {
     preferences.push(
       "문체 선호 사항: " + [...extra.trim()].slice(0, 500).join(""),
     );
+  const disabled = read(config, "style") === "개발" ? [] : ["technical"];
   const ids = resolve(
-    preference("format", read(config, "format")) ? ["formatting"] : [],
+    disabled.concat(
+      preference("format", read(config, "format")) ? ["formatting"] : [],
+    ),
   );
   return [...ids.map((id) => rules[id]), ...preferences].join("\n");
 }
