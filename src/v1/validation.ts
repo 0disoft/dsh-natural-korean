@@ -26,6 +26,10 @@ export function validationSteps() {
         yield;
         resolveProfile({ ...doc, defaults: { use: [id] } });
       }
+    // Local and delegated children start with the main plan. Disabled children
+    // emit no rules. Only light mode has independent local budget constraints.
+    const origins =
+      doc.children === "light" ? [undefined, "subagent"] : [undefined];
     const next = new Set<string>();
     for (const group of contexts(doc, undefined, constraints)) {
       yield;
@@ -37,7 +41,7 @@ export function validationSteps() {
       ]);
       next.add(proof);
       if (base === signature && proven.has(proof)) continue;
-      for (const origin of [undefined, "subagent"]) {
+      for (const origin of origins) {
         const header = { ...group.header, origin };
         try {
           const profile = resolveProfile(doc, header);
