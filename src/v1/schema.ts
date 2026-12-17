@@ -63,7 +63,9 @@ export const schema = z.strictObject({
   reset: z.boolean().default(false),
   adaptive: z.boolean().optional(),
   costModel: z.enum(["flash-v4", "utf8"]).optional(),
-  children: z.enum(["light", "local", "off"]).default("light"),
+  children: z.enum(["light", "local", "off", "delegate"]).default("light"),
+  tasks: z.record(name, name).optional(),
+  childBudget: z.int().min(1).max(65536).optional(),
   profiles: z.record(name, layer).optional(),
   defaults: layer.default({}),
   rules: layer.shape.rules,
@@ -80,6 +82,7 @@ export type Header = {
   id?: string;
   origin?: string;
   parentSession?: string;
+  agentPreset?: string;
 };
 export function pathKey(path: string) {
   const win = /^[A-Za-z]:[\\/]/.test(path);

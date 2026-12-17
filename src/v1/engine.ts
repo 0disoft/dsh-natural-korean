@@ -46,6 +46,8 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     }
     chain.push(...parents);
   }
+  if (h.agentPreset && doc.tasks && Object.hasOwn(doc.tasks, h.agentPreset))
+    chain.push(["task:" + h.agentPreset, { use: [doc.tasks[h.agentPreset]] }]);
   if (h.id && Object.hasOwn(doc.sessions, h.id)) {
     const layer = doc.sessions[h.id];
     if (layer.inheritance === "replace") chain.splice(2);
@@ -335,24 +337,28 @@ export function validateConfig(input: unknown) {
   for (const id of Object.keys(doc.profiles ?? {}))
     resolveProfile({ ...doc, defaults: { use: [id] } });
   const contexts = [{}, ...Object.keys(doc.projects).map((cwd) => ({ cwd }))];
+  const tasks = [undefined, ...Object.keys(doc.tasks ?? {})];
   const sessions = [undefined, ...Object.keys(doc.sessions)];
-  if (contexts.length * sessions.length > 20000)
+  if (contexts.length * sessions.length * tasks.length > 20000)
     throw Error("적용 조합 수 초과");
-  for (const ctx of contexts)
-    for (const id of sessions)
-      for (const origin of [undefined, "subagent"]) {
-        const plan = compilePlan(resolveProfile(doc, { ...ctx, id, origin }));
-        if (plan.errors.length)
-          throw Error(
-            JSON.stringify({
-              ctx,
-              id,
-              origin,
-              errors: plan.errors,
-              remedies: plan.remedies,
-            }),
+  for (const agentPreset of tasks)
+    for (const ctx of contexts)
+      for (const id of sessions)
+        for (const origin of [undefined, "subagent"]) {
+          const plan = compilePlan(
+            resolveProfile(doc, { ...ctx, id, origin, agentPreset }),
           );
-      }
+          if (plan.errors.length)
+            throw Error(
+              JSON.stringify({
+                ctx,
+                id,
+                origin,
+                errors: plan.errors,
+                remedies: plan.remedies,
+              }),
+            );
+        }
   return freeze(doc);
 }
 export function impact(before: ConfigV1, after: ConfigV1) {

@@ -1,7 +1,9 @@
+import { delegation } from "./delegate.js";
 import { read, type Input } from "../config.js";
 import { migrateConfig, type Header, type ConfigV1 } from "./schema.js";
 import { validateConfig, compilePlan, resolveProfile } from "./engine.js";
 export function runtime(config: Input) {
+  const parents = delegation();
   let accepted: ConfigV1 | undefined,
     last: string | undefined,
     error = "";
@@ -19,6 +21,7 @@ export function runtime(config: Input) {
       last = signature;
       try {
         const next = validateConfig(raw ? raw : migrateConfig(source));
+        parents.clear();
         accepted = next;
         error = "";
       } catch (e) {
@@ -29,6 +32,26 @@ export function runtime(config: Input) {
       accepted ?? migrateConfig({ enabled: false }),
       h,
     );
+    if (
+      accepted?.children === "delegate" &&
+      profile.enabled &&
+      !accepted.reset
+    ) {
+      const { chosen, notice } = parents.resolve(
+        profile,
+        h,
+        accepted.childBudget,
+      );
+      const plan = compilePlan(chosen);
+      if (!plan.errors.length) {
+        parents.remember(chosen, h);
+        return { plan, error: error || notice };
+      }
+      return {
+        plan: compilePlan(profile),
+        error: "위임 예산 또는 규칙 충돌로 현재 범위만 적용합니다.",
+      };
+    }
     return { plan: compilePlan(profile), error };
   };
 }

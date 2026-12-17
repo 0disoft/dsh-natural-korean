@@ -166,3 +166,38 @@ test("지침 본문 없는 영수증과 재현 검증", () => {
   assert.throws(() => replay({ ...d, revision: 5 }, {}, r));
   assert.ok(diffPlans(a, make()).changedText);
 });
+test("부모 위임은 같은 작업 경로·명시된 지침만 허용", async () => {
+  const { runtime } = await import("../../dist/v1/runtime.js");
+  const f = runtime({
+    document: JSON.stringify({
+      schemaVersion: 1,
+      children: "delegate",
+      profiles: { r: { style: "review" } },
+      tasks: { reviewer: "r" },
+      sessions: {
+        s: {
+          tone: "casual",
+          instructions: [
+            { id: "a", text: "개인" },
+            { id: "b", text: "공유", delegate: true },
+          ],
+        },
+      },
+    }),
+  });
+  f({ cwd: "/p", id: "s" });
+  const h = {
+    cwd: "/p",
+    parentSession: "s",
+    origin: "subagent",
+    id: "child",
+    agentPreset: "reviewer",
+  };
+  const result = f(h);
+  assert.ok(result.plan.active.includes("review"));
+  assert.match(result.plan.text, /반말/);
+  assert.match(result.plan.text, /공유/);
+  assert.doesNotMatch(result.plan.text, /개인/);
+  assert.doesNotMatch(f({ ...h, cwd: "/q" }).plan.text, /공유|반말/);
+  assert.ok(f({ ...h, parentSession: undefined }).error);
+});
