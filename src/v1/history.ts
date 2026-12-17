@@ -10,8 +10,8 @@ import {
 } from "./engine.js";
 import { type Header } from "./schema.js";
 import { meta, rules } from "../rules/registry.js";
-import { extended, compact, contextual } from "./variants.js";
-import { costs } from "../prompt/costs.js";
+import { extended, compact, contextual, nuance } from "./variants.js";
+import { costs, nuanceCosts } from "../prompt/costs.js";
 import { presets } from "../profiles/presets.js";
 export function fingerprint(input: unknown) {
   return createHash("sha256").update(JSON.stringify(input)).digest("hex");
@@ -26,10 +26,14 @@ export const bundleId = fingerprint({
   presets,
   lightCosts,
 });
+// New evaluation text must not invalidate existing archives or plan IDs.
+export const nuanceBundleId = fingerprint({ bundleId, nuance, nuanceCosts });
 export function receipt(p: Plan) {
   if (p.errors.length) throw Error("실패한 계획은 기록할 수 없습니다.");
   const data = {
-    bundleId,
+    bundleId: p.decisions.some((d) => d.variant === "nuance")
+      ? nuanceBundleId
+      : bundleId,
     revision: p.revision,
     enabled: p.enabled,
     costModel: p.costModel,

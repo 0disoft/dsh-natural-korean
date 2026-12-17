@@ -36,7 +36,7 @@ if (
   +limit > full.length
 )
   throw Error(
-    "node benchmarks/run.mjs DSH_BIN_JS base|natural|fluent 1..1500 출력.json",
+    "node benchmarks/run.mjs DSH_BIN_JS base|natural|fluent 1..1650 출력.json",
   );
 if (disabled && (!optional.includes(disabled) || variant !== "natural"))
   throw Error("제외할 규칙 ID를 확인하세요.");

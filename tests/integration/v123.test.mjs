@@ -1,3 +1,4 @@
+import { contrast } from "../../benchmarks/datasets/contrast.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -60,12 +61,13 @@ function review(
   t,
   split,
   limit,
-  { reverse = false, regress = false, unknown = false } = {},
+  { reverse = false, regress = false, unknown = false, trial = candidate } = {},
 ) {
   const root = temp(t),
     dir = join(root, "review");
-  const dataset = full.filter((r) => r.split === split);
-  const paths = ["all", candidate].map((name) => {
+  const dataset =
+    split === "contrast" ? contrast : full.filter((r) => r.split === split);
+  const paths = ["all", trial].map((name) => {
     const path = join(root, name),
       plan = cases[name].receipt;
     const session = resume(path, {
@@ -83,7 +85,7 @@ function review(
         : row.keep.join(" ") || "합성";
       session.save(
         row.id,
-        regress && name === candidate && row.keep.length ? "누락" : text,
+        regress && name === trial && row.keep.length ? "누락" : text,
         unknown ? [] : [{ hash: plan.contentHash }],
       );
     }
@@ -98,6 +100,7 @@ function review(
     Object.assign(r.criteria, {
       meaning: "tie",
       technical: "tie",
+      tone: "tie",
       format: "tie",
       naturalness: r.vote,
     });
@@ -118,7 +121,7 @@ test("평가자별 역순 비교, 최종 집합 분리, 의미 회귀 및 키 �
     "blocked",
   );
   assert.equal(
-    assess({ ...input, holdout: review(t, "holdout", 300) }).status,
+    assess({ ...input, holdout: review(t, "holdout", 330) }).status,
     "review",
   );
   const file = join(development.dir, "two.json"),
@@ -179,4 +182,27 @@ test("모의 호스트 사전 검사, 호출 한도와 중단 후 재개", (t) =
   assert.equal(experiment(cli, plan, dir).remaining, 0);
   rmSync(join(dir, "compact.json"));
   assert.equal(experiment(cli, plan, dir).remaining, 1);
+});
+
+test("새 문구는 말투 검토와 반례 112건, 최종 330건을 모두 요구", (t) => {
+  const trial = "grammar:nuance";
+  const development = review(t, "development", 30, { trial });
+  const input = { candidate: trial, development };
+  assert.equal(assess(input).status, "needs-contrast");
+  const partial = review(t, "contrast", 12, { trial });
+  assert.ok(
+    assess({
+      ...input,
+      counterexamples: partial,
+    }).counterexamples.reasons.includes("incomplete-contrast"),
+  );
+  input.counterexamples = review(t, "contrast", 112, { trial });
+  assert.equal(assess(input).status, "needs-holdout");
+  input.holdout = review(t, "holdout", 330, { trial });
+  assert.equal(assess(input).status, "review");
+  const file = join(input.counterexamples.dir, "one.json"),
+    rows = read(file);
+  rows[0].criteria.tone = rows[0].vote === "A" ? "B" : "A";
+  write(file, rows);
+  assert.deepEqual(assess(input).counterexamples.reasons, ["tone"]);
 });

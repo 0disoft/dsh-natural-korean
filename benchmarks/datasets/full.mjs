@@ -1,3 +1,4 @@
+import { independent } from "./independent.mjs";
 import { base } from "./base.mjs";
 // Keep original IDs stable. Variants are correlated and must stay with their source in splits.
 const contexts = {
@@ -66,7 +67,7 @@ for (const [i, r] of base.entries()) {
   r.source = r.id;
   r.split = i % 5 === 0 ? "holdout" : "development";
 }
-export const full = [
+export const legacyFull = [
   ...base,
   ...base.flatMap((r) =>
     contexts[r.group].map((context, i) => ({
@@ -76,4 +77,5 @@ export const full = [
     })),
   ),
 ];
+export const full = [...legacyFull, ...independent];
 if (import.meta.main) console.log(JSON.stringify(full, null, 2));

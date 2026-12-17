@@ -26,9 +26,9 @@ test("명령, 코드, 인용과 조건의 변조 검출", () => {
   }
 });
 import { full } from "../../benchmarks/datasets/full.mjs";
-test("원 질문과 조건 변형을 합친 1500개 평가 입력", () => {
-  assert.equal(new Set(full.map((r) => r.id)).size, 1500);
-  assert.equal(new Set(full.map((r) => r.prompt)).size, 1500);
+test("원 질문과 조건 변형을 합친 1650개 평가 입력", () => {
+  assert.equal(new Set(full.map((r) => r.id)).size, 1650);
+  assert.equal(new Set(full.map((r) => r.prompt)).size, 1650);
   const reference = Object.fromEntries(
     full.map((r) => [
       r.id,
@@ -36,7 +36,7 @@ test("원 질문과 조건 변형을 합친 1500개 평가 입력", () => {
     ]),
   );
   assert.deepEqual(compare(full, reference), {
-    n: 1500,
+    n: 1650,
     missing: 0,
     invalid: 0,
     signals: 0,
@@ -63,7 +63,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 test("원 질문별 승률 집계와 조건 변경 시 재개 차단", () => {
   const r = summarize(full.map((row) => ({ ...row, result: "first" })));
-  assert.equal(r.overall.questions, 300);
+  assert.equal(r.overall.questions, 450);
   assert.equal(r.overall.firstShare, 1);
   const dir = mkdtempSync(join(tmpdir(), "nk-run-")),
     p = join(dir, "answers.json");
@@ -80,7 +80,7 @@ test("원문과 문맥 변형은 같은 집합에 속한다", () => {
     full.filter((r) => r.split === "development").map((r) => r.source),
   );
   const hold = full.filter((r) => r.split === "holdout");
-  assert.equal(hold.length, 300);
+  assert.equal(hold.length, 330);
   assert.ok(hold.every((r) => !dev.has(r.source)));
 });
 import { interval, verifyPair } from "../../benchmarks/protocol.mjs";

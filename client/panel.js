@@ -1,3 +1,5 @@
+import { usesNuance } from "../dist/v1/variants.js";
+const bundleFor = (doc) => (usesNuance(doc) ? __NUANCE_ID__ : __BUNDLE_ID__);
 import { Instructions } from "./instructions.js";
 import {
   recommendations,
@@ -176,7 +178,7 @@ function Editor({ face, state }) {
   function restore() {
     try {
       const prev = JSON.parse(state.value.previousDocument);
-      if (prev.bundleId !== __BUNDLE_ID__)
+      if (prev.bundleId !== bundleFor(prev.document))
         throw Error("이전 버전 패키지를 먼저 복구하세요.");
       edit(JSON.stringify(prev.document, null, 2));
       setNotice("이전 설정을 불러왔습니다. 적용하려면 설정 적용을 누르세요.");
@@ -194,7 +196,7 @@ function Editor({ face, state }) {
       if (!Number.isSafeInteger(revision)) throw Error("설정 리비전 한도 초과");
       const next = { ...valid, revision };
       const previousDocument = JSON.stringify({
-        bundleId: __BUNDLE_ID__,
+        bundleId: bundleFor(original ?? state.value),
         document: original ?? state.value,
       });
       if (

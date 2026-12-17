@@ -1,7 +1,14 @@
 export function evaluate(row, text) {
   if (typeof text !== "string" || !text.trim())
     throw Error("빈 응답 " + row.id);
-  const missing = row.keep.filter((x) => !preserved(text, x));
+  const missing = row.keep.filter((x) =>
+    row.commandLine
+      ? !text
+          .split(/\r?\n/)
+          .some((line) => line === x || line === "`" + x + "`")
+      : !preserved(text, x),
+  );
+  const contradictions = (row.forbid ?? []).filter((x) => text.includes(x));
   let valid = true;
   if (row.json) {
     try {
@@ -13,6 +20,7 @@ export function evaluate(row, text) {
   }
   return {
     missing,
+    contradictions,
     valid,
     chars: [...text].length,
     signals: (
@@ -39,10 +47,18 @@ function preserved(text, value) {
       continue;
     if (
       /^(npm|git|pnpm|node) /.test(value) &&
-      /^[ \t]*(?:[;&|<>]|--?|\w)/.test(right)
+      (/^[ \t]*(?:[;&|<>]|--?|\w)/.test(right) || /^[ \t]+[.\/'"]/.test(right))
     )
       continue;
     return true;
   }
   return false;
+}
+
+export function regressed(a, b) {
+  return (
+    (a.valid && !b.valid) ||
+    b.missing.some((x) => !a.missing.includes(x)) ||
+    b.contradictions.some((x) => !a.contradictions.includes(x))
+  );
 }

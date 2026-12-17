@@ -57,7 +57,7 @@ test("모의 반례 평가에서 원문 회귀, 블라인드 투표 및 본문 �
     }
     const score = () => JSON.parse(run("benchmarks/score.mjs", dir));
     write(path("review", "rows.json"), rows);
-    assert.equal(score().criteria.meaning[0].ties, 12);
+    assert.equal(score().criteria.meaning[0].ties, 112);
     rows[0].A = "변경";
     write(path("review", "rows.json"), rows);
     assert.throws(score);

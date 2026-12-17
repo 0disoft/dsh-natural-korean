@@ -1,0 +1,13 @@
+{
+  "provider": "deepseek-account",
+  "model": "deepseek-flash",
+  "style": "general",
+  "split": "development",
+  "limit": 30,
+  "maxCalls": 90,
+  "arms": [
+    { "id": "baseline", "variant": "natural", "case": "all" },
+    { "id": "removed", "variant": "natural", "case": "grammar" },
+    { "id": "candidate", "variant": "natural", "case": "grammar:nuance" }
+  ]
+}

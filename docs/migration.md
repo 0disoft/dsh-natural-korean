@@ -61,3 +61,7 @@ natural-korean check-archive backup.json --with next.json
 `natural-korean diff next.json --with edited.json --cwd /work/example`은 선택한 범위만 비교합니다. 각 changes 항목의 kinds에서 added, removed, content, cost, source, order, variant, reason을 확인할 수 있습니다. 변경된 개인 지침의 ID는 표시되므로 공유 전에 확인하세요. 문구와 항목별 해시는 비교 결과에 포함하지 않습니다.
 
 sources는 현재 유효한 출처만 담고 trace는 상속 해제 시 clear: 뒤에 해제한 범위를 기록합니다. 실행 기록 형식과 설정 스키마는 유지됩니다.
+
+### v1.24
+
+기존 설정과 백업의 규칙 묶음 ID는 유지됩니다. experiment.variants에서 nuance를 지정한 백업은 실험 문구와 비용까지 포함한 별도 묶음으로 기록합니다. v1.23 이하에서 해당 문구를 해석할 수 없으므로 호환성 검사가 변환을 거부합니다. 실험 전 백업을 복원한 뒤 이전 버전으로 돌아가세요.

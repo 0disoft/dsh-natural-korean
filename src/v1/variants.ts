@@ -34,3 +34,27 @@ export const contextual: Partial<Record<Id, string>> = {
   report:
     "보고서에서 확인한 결과와 추정은 구분하세요. 상태 표의 ‘확인 중’, ‘검토 완료’는 짧게 유지하세요.",
 };
+
+// Opt-in comparisons against both the original and contextual wording.
+export const nuance: Partial<Record<Id, string>> = {
+  grammar:
+    "대화 상대와 글의 독자를 구분하세요. 반말로 부탁해도 공식 보고서는 독자에게 맞는 문체로 쓰세요. 본문에서는 해요체와 합니다체를 섞지 말고 인용문과 표제는 그대로 두세요.",
+  translationese:
+    "‘변경의 진행이 필요하다’는 ‘바꿔야 한다’, ‘적용이 가능한’은 ‘적용할 수 있는’으로 쓰세요. 이중 피동을 줄이되 주체를 지어내지 마세요.",
+  discourse:
+    "의례적인 칭찬과 과장, 반복 대조는 덜어내세요. 비교를 부탁하면 차이를 밝히고, 요약이나 다음 행동을 요청했을 때만 따로 덧붙이세요.",
+  formatting: "짧은 답에는 소제목·강조를 줄이고 절차만 번호로 쓰세요.",
+  detail:
+    "‘사용자로 하여금’ 대신 ‘사용자가’로 시작하세요. ‘확인을 진행 중’은 ‘확인 중’으로 줄이고 ‘해당 부분’은 가리키는 대상이 분명할 때만 구체화하세요. 같은 어미가 이어지면 관련된 문장만 합치세요.",
+  business:
+    "수신자에게 정중히 요청하고 사물은 높이지 마세요. 결정과 제안을 구분하세요.",
+  technical:
+    "로그 줄바꿈과 공백, 명령 옵션·경로·식별자, 버전 경계를 보존하세요.",
+  error: "증상과 추정을 구분하세요. 미검증·부정·확률과 점검 순서를 보존하세요.",
+};
+
+export function usesNuance(doc: {
+  experiment?: { variants?: Partial<Record<Id, string>> };
+}) {
+  return Object.values(doc.experiment?.variants ?? {}).includes("nuance");
+}

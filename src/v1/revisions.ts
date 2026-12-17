@@ -1,14 +1,16 @@
+import { usesNuance } from "./variants.js";
 import { minorVersion, supports } from "./support.js";
-import { bundleId, fingerprint } from "./history.js";
+import { bundleId, nuanceBundleId, fingerprint } from "./history.js";
 import { parseConfig, type ConfigV1 } from "./schema.js";
 import { validateConfig, freeze } from "./engine.js";
 export function archiveConfig(input: unknown) {
   const document = validateConfig(input);
+  const id = usesNuance(document) ? nuanceBundleId : bundleId;
   return freeze({
     kind: "natural-korean/archive-v1",
-    bundleId,
+    bundleId: id,
     document,
-    checksum: fingerprint([bundleId, document]),
+    checksum: fingerprint([id, document]),
   });
 }
 export function restoreConfig(
@@ -20,7 +22,9 @@ export function restoreConfig(
     saved.checksum !== fingerprint([saved.bundleId, saved.document])
   )
     throw Error("설정 백업 손상");
-  if (saved.bundleId !== bundleId)
+  if (
+    saved.bundleId !== (usesNuance(saved.document) ? nuanceBundleId : bundleId)
+  )
     throw Error(
       "일치하는 규칙 묶음이 필요합니다. 저장 당시 패키지를 복구하세요.",
     );
@@ -42,6 +46,7 @@ export function compatibleConfig(input: unknown, minor: number) {
     Object.values(doc.experiment?.variants ?? {}).includes("contextual")
   )
     reasons.push("contextual");
+  if (minor < supports.nuance && usesNuance(doc)) reasons.push("nuance");
   if (minor < supports.experiment && doc.experiment) reasons.push("experiment");
   if (
     minor < supports.delegation &&
@@ -73,7 +78,8 @@ export function checkArchive(
   current?: ConfigV1,
 ) {
   const base = {
-    installedBundle: bundleId,
+    installedBundle:
+      saved?.document && usesNuance(saved.document) ? nuanceBundleId : bundleId,
     savedBundle:
       typeof saved?.bundleId === "string" &&
       /^[a-f0-9]{64}$/.test(saved.bundleId)

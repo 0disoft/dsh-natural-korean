@@ -1,4 +1,4 @@
-import { bundleId } from "../dist/v1/history.js";
+import { bundleId, nuanceBundleId } from "../dist/v1/history.js";
 import { build } from "esbuild";
 import * as reg from "../dist/rules/registry.js";
 import { z } from "zod";
@@ -12,7 +12,10 @@ await build({
   entryPoints: ["client/panel.js"],
   bundle: true,
   platform: "browser",
-  define: { __BUNDLE_ID__: JSON.stringify(bundleId) },
+  define: {
+    __NUANCE_ID__: JSON.stringify(nuanceBundleId),
+    __BUNDLE_ID__: JSON.stringify(bundleId),
+  },
   format: "cjs",
   outfile: "dist/client.js",
   external: ["react"],

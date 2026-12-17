@@ -7,7 +7,7 @@ export function compare(dataset, answers) {
   return {
     n: results.length,
     missing: results.filter((r) => r.missing.length).length,
-    invalid: results.filter((r) => !r.valid).length,
+    invalid: results.filter((r) => !r.valid || r.contradictions.length).length,
     signals: results.reduce((n, r) => n + r.signals, 0),
   };
 }

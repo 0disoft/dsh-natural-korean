@@ -1,8 +1,8 @@
-import { costs } from "../prompt/costs.js";
+import { costs, nuanceCosts } from "../prompt/costs.js";
 import { light } from "./light.js";
 import { lightCosts } from "./light-costs.js";
 import { tokenizerInfo } from "./budget.js";
-import { compact, extended, contextual } from "./variants.js";
+import { compact, extended, contextual, nuance } from "./variants.js";
 import { labels } from "./schema.js";
 import { ids, meta, rules, type Id } from "../rules/registry.js";
 import { cost } from "./budget.js";
@@ -21,10 +21,12 @@ export function compilePlan(profile: Profile) {
   const prefs = prefKeys.map((k) => preference(k, local(k)));
   const brief = mode === "경량" && prefs.length ? light(settings) : undefined;
   const choices = brief ? [brief.text] : prefs;
-  const price = (text: string) =>
+  const price = (text: string, variant?: string) =>
     profile.costModel === "utf8"
       ? new TextEncoder().encode(text).length + 1
-      : cost(text);
+      : variant === "nuance" && Object.hasOwn(nuanceCosts, text)
+        ? nuanceCosts[text] + 1
+        : cost(text);
   const decisions: Decision[] = [],
     errors: string[] = [],
     blocks: string[] = [],
@@ -35,11 +37,17 @@ export function compilePlan(profile: Profile) {
   let blockSize = 0,
     tailSize = 0;
   let used = 0;
-  function add(id: string, text: string, must: boolean, dest: string[]) {
+  function add(
+    id: string,
+    text: string,
+    must: boolean,
+    dest: string[],
+    variant?: string,
+  ) {
     const n =
       profile.costModel === "flash-v4" && id === "profile" && brief
         ? lightCosts[brief.index] + 1
-        : price(text);
+        : price(text, variant);
     if (used + n > budget) {
       if (must) errors.push("budget:" + id);
       decisions.push({ id, reason: "budget", cost: n });
@@ -129,21 +137,20 @@ export function compilePlan(profile: Profile) {
         if (compact[id]) variants.push(["compact", compact[id]]);
       }
       const candidate = profile.experiment?.variants[id];
-      if (
-        profile.adaptive &&
-        !must &&
-        candidate === "contextual" &&
-        contextual[id]
-      )
-        variants.unshift(["contextual", contextual[id]]);
-      if (profile.adaptive && !must && candidate)
+      if (profile.adaptive && !must && candidate) {
+        if (candidate === "contextual" || candidate === "nuance") {
+          const text = (candidate === "nuance" ? nuance : contextual)[id];
+          if (text) variants.unshift([candidate, text]);
+        }
         variants.sort(
           ([a], [b]) => Number(b === candidate) - Number(a === candidate),
         );
+      }
       const [variant, body] =
-        variants.find(([, text]) => text && price(text) <= available) ??
-        variants.at(-1)!;
-      add(id, body!, must, blocks);
+        variants.find(
+          ([kind, text]) => text && price(text, kind) <= available,
+        ) ?? variants.at(-1)!;
+      add(id, body!, must, blocks, variant);
       decisions.at(-1)!.variant = variant;
       if (decisions.at(-1)?.reason === "selected") active.push(id);
     }

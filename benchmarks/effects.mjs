@@ -1,7 +1,8 @@
+import { contrast } from "./datasets/contrast.mjs";
 import { readReview } from "./score.mjs";
 import { interval } from "./protocol.mjs";
 import { digest } from "./session.mjs";
-import { evaluate } from "./evaluate.mjs";
+import { evaluate, regressed } from "./evaluate.mjs";
 
 import { readFileSync } from "node:fs";
 import { experiments } from "./ablation.mjs";
@@ -77,10 +78,12 @@ export function assess({
   candidate,
   development,
   holdout,
+  counterexamples,
 }) {
   const cases = experiments(style, model);
   if (!Object.hasOwn(cases, candidate) || candidate === "all")
     throw Error("후보 이름 오류");
+  const nuance = candidate.endsWith(":nuance");
   const baseline = cases.all.receipt,
     target = cases[candidate].receipt;
   function compare({ dir, files }, split) {
@@ -90,7 +93,8 @@ export function assess({
     );
     const meta = protocol.metadata;
     const index = meta.findIndex((m) => m.plan?.planId === target.planId);
-    const dataset = full.filter((r) => r.split === split);
+    const dataset =
+      split === "contrast" ? contrast : full.filter((r) => r.split === split);
     if (
       index < 0 ||
       meta[1 - index].plan?.planId !== baseline.planId ||
@@ -116,6 +120,8 @@ export function assess({
       protocol.assembly.some((a) => rows.some((r) => a[r.id] !== "matched"))
     )
       reasons.push("assembly");
+    if (split === "contrast" && rows.length !== dataset.length)
+      reasons.push("incomplete-contrast");
     if (split === "holdout" && rows.length !== dataset.length)
       reasons.push("incomplete-holdout");
     if (
@@ -130,10 +136,20 @@ export function assess({
       : null;
     if (overall.questions < 30) reasons.push("sample");
     for (const [name, data] of Object.entries({ overall, naturalness })) {
-      if (!data || data.delta < 0.05 || !(data.bootstrap95?.[0] > 0))
+      if (
+        !data ||
+        (split === "contrast"
+          ? data.delta < 0
+          : data.delta < 0.05 || !(data.bootstrap95?.[0] > 0))
+      )
         reasons.push(name);
     }
-    for (const axis of ["meaning", "technical", "format"]) {
+    for (const axis of [
+      "meaning",
+      "technical",
+      "format",
+      ...(nuance ? ["tone"] : []),
+    ]) {
       if (
         !axesVotes[axis] ||
         axesVotes[axis]
@@ -151,11 +167,7 @@ export function assess({
         second = first === "A" ? "B" : "A";
       const a = evaluate(row, r[index === 1 ? first : second]),
         b = evaluate(row, r[index === 1 ? second : first]);
-      if (
-        (a.valid && !b.valid) ||
-        b.missing.some((x) => !a.missing.includes(x))
-      )
-        regressions.push(row.id);
+      if (regressed(a, b)) regressions.push(row.id);
     }
     if (regressions.length) reasons.push("regression");
     return {
@@ -169,15 +181,22 @@ export function assess({
     };
   }
   const dev = compare(development, "development");
+  const checks = counterexamples ? compare(counterexamples, "contrast") : null;
   const final = holdout ? compare(holdout, "holdout") : null;
-  if (final && (dev.host !== final.host || dev.provider !== final.provider))
+  if (
+    [checks, final].some(
+      (r) => r && (dev.host !== r.host || dev.provider !== r.provider),
+    )
+  )
     throw Error("최종 평가 환경 불일치");
   const status =
-    dev.reasons.length || final?.reasons.length
+    dev.reasons.length || final?.reasons.length || checks?.reasons.length
       ? "blocked"
-      : final
-        ? "review"
-        : "needs-holdout";
+      : nuance && !checks
+        ? "needs-contrast"
+        : final
+          ? "review"
+          : "needs-holdout";
   return {
     model,
     style,
@@ -185,11 +204,16 @@ export function assess({
     status,
     development: dev,
     holdout: final,
+    counterexamples: checks,
     delivery: "unknown",
     proposal:
       status === "blocked"
         ? null
-        : { ...cases[candidate], needsHoldout: !final },
+        : {
+            ...cases[candidate],
+            needsHoldout: !final,
+            ...(nuance ? { needsContrast: !checks } : {}),
+          },
   };
 }
 if (import.meta.main) {

@@ -67,7 +67,7 @@ export const schema = z.strictObject({
       dataset: z.string().regex(/^[0-9a-f]{64}$/),
       variants: z.partialRecord(
         z.enum(optional as [string, ...string[]]),
-        z.enum(["compact", "standard", "detailed", "contextual"]),
+        z.enum(["compact", "standard", "detailed", "contextual", "nuance"]),
       ),
     })
     .optional(),

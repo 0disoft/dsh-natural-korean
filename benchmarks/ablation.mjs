@@ -37,8 +37,26 @@ export function experiments(style = "technical", model = "deepseek-flash") {
     cases[id] = sample([id]);
     for (const other of selected.slice(i + 1))
       cases[id + "+" + other] = sample([id, other]);
-    for (const variant of ["compact", "standard", "detailed", "contextual"]) {
+    for (const variant of [
+      "compact",
+      "standard",
+      "detailed",
+      "contextual",
+      "nuance",
+    ]) {
       const result = sample([], { [id]: variant });
+      // A shorter variant can cause the planner to expand another rule.
+      // Exclude these confounded comparisons from single-rule trials.
+      if (
+        variant === "nuance" &&
+        result.receipt.decisions.some(
+          (d, i) =>
+            d.id !== id &&
+            (d.variant !== all.receipt.decisions[i].variant ||
+              d.reason !== all.receipt.decisions[i].reason),
+        )
+      )
+        continue;
       if (
         result.receipt.contentHash !== all.receipt.contentHash &&
         result.receipt.decisions.some(

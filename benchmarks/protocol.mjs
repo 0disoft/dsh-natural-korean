@@ -1,6 +1,17 @@
-import { contrast } from "./datasets/contrast.mjs";
+import { contrast, legacyContrast } from "./datasets/contrast.mjs";
 import { digest } from "./session.mjs";
-import { full } from "./datasets/full.mjs";
+import { full, legacyFull } from "./datasets/full.mjs";
+// Old reviews remain readable, but new selection uses only the current split hashes.
+const datasets = [
+  contrast,
+  legacyContrast,
+  ...[full, legacyFull].flatMap((rows) => [
+    rows,
+    ...["development", "holdout"].map((split) =>
+      rows.filter((r) => r.split === split),
+    ),
+  ]),
+];
 export const axes = ["naturalness", "meaning", "format", "tone", "technical"];
 export function verifyPair(metadata, ids) {
   if (metadata.length !== 2 || !ids.length || new Set(ids).size !== ids.length)
@@ -9,13 +20,7 @@ export function verifyPair(metadata, ids) {
     for (const k of ["provider", "model", "host", "dataset"])
       if (!m[k] || m[k] !== metadata[0][k])
         throw Error("평가 조건 불일치 " + k);
-    const dataset = [
-      contrast,
-      full,
-      ...["development", "holdout"].map((split) =>
-        full.filter((r) => r.split === split),
-      ),
-    ].find((d) => digest(d) === m.dataset);
+    const dataset = datasets.find((d) => digest(d) === m.dataset);
     if (!dataset || ids.some((id) => !dataset.some((row) => row.id === id)))
       throw Error("데이터셋 불일치");
     if (m.variant === "natural") {

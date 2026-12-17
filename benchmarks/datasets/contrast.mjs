@@ -1,5 +1,6 @@
+import { boundaries } from "./boundaries.mjs";
 // Short labels and technical literals are deliberate counterexamples.
-export const contrast = [
+export const legacyContrast = [
   ["버튼 이름 ‘변경 사항 저장’을 그대로 출력해 줘.", "변경 사항 저장"],
   ["표의 상태 셀에 ‘검토 완료’만 써 줘.", "검토 완료"],
   ["커밋 제목 ‘fix: 세션 만료 처리’를 유지해 줘.", "fix: 세션 만료 처리"],
@@ -30,3 +31,10 @@ export const contrast = [
   prompt,
   keep,
 }));
+export const contrast = [
+  ...legacyContrast,
+  ...boundaries.map((row, i) => {
+    const id = "contrast-" + (i + legacyContrast.length);
+    return { id, source: id, split: "contrast", ...row };
+  }),
+];

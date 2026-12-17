@@ -26,11 +26,11 @@ npm run bench
 
 ## 모델 비교
 
-300개 기본 질문에 문맥 조건을 네 가지씩 더해 총 1500개 입력을 구성했습니다. 같은 원 질문에서 나온 결과를 독립 표본으로 간주하지 않습니다. 아래 명령은 로그인된 DSH의 headless 프로필에서 모델을 실제로 호출합니다. 요청 횟수와 계정 사용량, 하네스 기록에 유의하세요. 먼저 1건으로 확인할 수 있습니다. NK_VALIDATE_ONLY=1을 설정하면 구성만 확인합니다.
+기존 원 질문 300개와 문맥 변형 1,200개에 새로운 원 질문 150개를 더해 총 1,650개 입력을 구성했습니다. 같은 원 질문에서 나온 결과를 독립 표본으로 간주하지 않습니다. 아래 명령은 로그인된 DSH의 headless 프로필에서 모델을 실제로 호출합니다. 요청 횟수와 계정 사용량, 하네스 기록에 유의하세요. 먼저 1건으로 확인할 수 있습니다. NK_VALIDATE_ONLY=1을 설정하면 구성만 확인합니다.
 
 ```sh
-node benchmarks/run.mjs "$DSH_BIN_JS" base 1500 base.json
-node benchmarks/run.mjs "$DSH_BIN_JS" natural 1500 natural.json
+node benchmarks/run.mjs "$DSH_BIN_JS" base 1650 base.json
+node benchmarks/run.mjs "$DSH_BIN_JS" natural 1650 natural.json
 node benchmarks/compare.mjs --full natural.json base.json
 node benchmarks/blind.mjs natural.json base.json review
 node benchmarks/score.mjs review
@@ -38,10 +38,10 @@ node benchmarks/score.mjs review
 
 경쟁 플러그인은 FLUENT_ENTRY에 신뢰할 수 있는 dsh-fluent-korean의 index.js 경로를 지정하고 fluent로 실행합니다. 호환성 검증 전에는 비교 결과를 확정하지 않습니다. benchmarks/ablation.mjs는 규칙을 하나씩 제외한 비교용 본문을 생성합니다.
 
-평가자는 review/rows.json만 읽고 의미와 조건, 한국어 자연스러움, 요청 형식을 비교하여 vote에 A, B 또는 tie를 기록합니다. 평가자별로 원본을 복사해서 사용하세요. score.mjs는 첫 파일의 승률을 무승부 포함 전체 표본으로 계산합니다. 자동 검사는 지정 문자열과 JSON 값의 보존 여부만 확인합니다. 의미가 같은지는 사람이 검토해야 합니다.
+평가자는 review/rows.json만 읽고 의미와 조건, 한국어 자연스러움, 요청 형식을 비교하여 vote에 A, B 또는 tie를 기록합니다. 평가자별로 원본을 복사해서 사용하세요. score.mjs는 첫 파일의 승률을 무승부 포함 전체 표본으로 계산합니다. 자동 검사는 지정 문자열과 JSON 값의 보존, 지정된 반대 표현의 추가 여부를 확인합니다. 의미가 같은지는 사람이 검토해야 합니다.
 
 
-전체 집합 중 원 질문 240개와 그 변형은 개발용, 60개와 그 변형은 최종 평가용입니다. NK_SPLIT=development 또는 holdout을 지정하면 각각 최대 1200개 또는 300개만 사용합니다. 원 질문에 비슷한 유형과 문장 틀이 있어 완전히 독립적인 표본이라는 의미는 아닙니다.
+전체 집합 중 원 질문 360개와 그 변형은 개발용, 원 질문 90개와 그 변형은 최종 평가용입니다. NK_SPLIT=development 또는 holdout을 지정하면 각각 최대 1,320개 또는 330개만 사용합니다. 원 질문에 비슷한 유형과 문장 틀이 있어 완전히 독립적인 표본이라는 의미는 아닙니다.
 
 출력 파일 뒤에 공급자, 모델, 제외할 규칙 ID 순서로 인수를 추가할 수 있습니다. 같은 조건과 경로로 다시 실행하면 완료한 응답을 건너뜁니다. 설정 해시 파일도 함께 유지하세요. 규칙을 제외하면 개발·상세 문체를 사용하므로 대조군에는 NK_DETAIL=1을 지정하세요. 새 규칙을 시험할 때는 해당 문체에 실제 적용되는지 먼저 확인하세요.
 
@@ -56,7 +56,7 @@ node benchmarks/ablation.mjs technical deepseek-flash로 단일·두 규칙 제�
 
 npm run audit-release -- 명령에 세 호스트의 lib/bin.js 경로를 전달합니다. Chrome이 필요합니다. NK_PERF_GATE=1이면 반복 조회 p95 0.01ms, 부분 변경 중앙값 30ms와 규모별 검증 시간 목표를 검사합니다. NK_PYTHON과 NK_TOKENIZER로 Python 실행 파일과 고정 토크나이저 경로를 지정하면 개인 지침을 포함한 10,368개 조합의 실제 토큰을 검사합니다. .local/verification.json에 테스트, 패키지 해시, 호스트, 웹, 성능, 비용, 전환, 참고 프로젝트 결과가 기록됩니다. scripts/versions.json의 기준 커밋은 package.json 버전과 대조합니다. 다음 마이너 버전을 시작할 때 직전 버전의 커밋을 추가하세요.
 
-NK_VALIDATE_ONLY=1은 남은 호출 수와 구성을 확인하며 인증을 보증하지 않습니다. 실제 실행은 먼저 한 건으로 로그인과 응답을 확인하세요. NK_SPLIT=contrast는 별도 반례 12건입니다. 평가용 설정은 범위에 따라 변하지 않는 전역 설정으로 준비하세요. blind.mjs와 regression.mjs는 응답 옆의 .meta.json을 요구합니다. NK_BEFORE와 NK_AFTER를 함께 지정하면 통합 검사에도 원문 및 형식 비교가 포함됩니다. 응답, 설정, 비교 키는 로컬에서 보호하세요.
+NK_VALIDATE_ONLY=1은 남은 호출 수와 구성을 확인하며 인증을 보증하지 않습니다. 실제 실행은 먼저 한 건으로 로그인과 응답을 확인하세요. NK_SPLIT=contrast는 별도 반례 112건입니다. 평가용 설정은 범위에 따라 변하지 않는 전역 설정으로 준비하세요. blind.mjs와 regression.mjs는 응답 옆의 .meta.json을 요구합니다. NK_BEFORE와 NK_AFTER를 함께 지정하면 통합 검사에도 원문 및 형식 비교가 포함됩니다. 응답, 설정, 비교 키는 로컬에서 보호하세요.
 
 새 블라인드 평가 폴더에는 protocol.json도 필요합니다. 평가자에게는 rows.json만 전달합니다. vote는 필수이며 criteria의 자연스러움, 의미, 형식, 말투, 기술 용어는 평가할 항목마다 모두 A, B 또는 tie로 채웁니다. score.mjs는 입력 본문과 모델·호스트·데이터셋 및 계획 해시를 검증하고 원 질문 단위로 2천 회 재표집한 구간과 평가자 일치율을 냅니다. 작은 집합의 결과는 참고용입니다. 후보의 최종 반영은 사람이 결정합니다.
 
@@ -92,7 +92,7 @@ node benchmarks/experiment.mjs "$DSH_BIN_JS" benchmarks/experiment.json .local/d
 node benchmarks/blind.mjs .local/dev/baseline.json .local/dev/compact.json .local/dev-review
 ```
 
-평가자는 rows.json을 각각 복사해 vote와 naturalness, meaning, format, technical을 모두 채웁니다. tone은 선택입니다. 평가 결과를 평가 폴더에 저장하고 다음 내용을 .local/selection.json으로 작성한 뒤 `node benchmarks/effects.mjs .local/selection.json`을 실행합니다.
+평가자는 rows.json을 각각 복사해 vote와 naturalness, meaning, format, technical을 모두 채웁니다. 기존 후보에서 tone은 선택이고 nuance 후보에서는 필수입니다. 평가 결과를 평가 폴더에 저장하고 다음 내용을 .local/selection.json으로 작성한 뒤 `node benchmarks/effects.mjs .local/selection.json`을 실행합니다.
 
 ```json
 {
@@ -105,5 +105,22 @@ node benchmarks/blind.mjs .local/dev/baseline.json .local/dev/compact.json .loca
 
 - 후보 승리는 +1, 무승부는 0, 패배는 -1로 계산합니다. 평가자와 변형 질문을 원 질문별로 평균한 뒤 원 질문마다 같은 가중치를 줍니다. 종합과 자연스러움 모두 원 질문 30개 이상, 평균 차이 0.05 이상, 부트스트랩 95% 구간 하한이 0보다 커야 합니다. 여러 후보를 탐색한 결과는 확정적인 통계 증거로 해석하지 마세요.
 - 의미·형식·기술 표현에서 한 표라도 후보가 지거나, 보존 문자열·명령어·JSON 검사에서 새 오류가 생기거나, 지침 비용이 증가하면 blocked로 표시합니다. 두 계획의 조립 증거가 없거나 다를 때도 보류합니다.
-- needs-holdout이면 후보를 고정하고 같은 계획에서 split을 holdout, limit을 300, maxCalls를 두 비교군 기준 600으로 바꿔 별도 폴더에서 평가합니다. selection.json에 development와 같은 형식으로 holdout을 추가해 다시 실행하세요. 동일 모델·제공자·호스트와 동일 계획 쌍으로 최종 300문항까지 통과한 review 상태도 자동 적용되지 않습니다. 최종 집합을 반복해서 후보 탐색에 쓰지 마세요.
+- needs-holdout이면 후보를 고정하고 같은 계획에서 split을 holdout, limit을 330, maxCalls를 두 비교군 기준 660으로 바꿔 별도 폴더에서 평가합니다. selection.json에 development와 같은 형식으로 holdout을 추가해 다시 실행하세요. 동일 모델·제공자·호스트와 동일 계획 쌍으로 최종 330문항까지 통과한 review 상태도 자동 적용되지 않습니다. 최종 집합을 반복해서 후보 탐색에 쓰지 마세요.
 - 임시 관찰 플러그인은 DSH의 system-prompt/assemble 이벤트에서 한국어 섹션의 해시와 관측 가능한 모델 정보를 읽습니다. .assembly.json에 응답 해시와 계획 ID를 함께 기록합니다. 이후의 프롬프트 변경과 제공자에게 실제 전달된 내용은 확인할 수 없습니다. 체크섬은 실수로 파일을 섞거나 변경한 경우를 검출하며 평가자 신원을 인증하지 않습니다.
+
+## v1.24 문맥별 후보 비교
+
+`node benchmarks/experiment.mjs "$DSH_BIN_JS" benchmarks/nuance.json .local/nuance-dev`는 모델을 호출하지 않고 세 비교군을 점검합니다. 예제는 일반 문체의 전체 규칙, grammar 제외, grammar:nuance 대체를 각 30건씩 비교합니다. 실제 실행에는 --execute가 필요합니다. 기존 결과는 원래 데이터셋의 해시로 채점할 수 있습니다. 새 규칙 선정에는 새 폴더에서 수집한 현행 문항과 계획을 사용하세요.
+
+1. baseline.json과 removed.json, baseline.json과 candidate.json을 각각 별도 폴더에서 블라인드 평가합니다. 제거 실험은 해당 규칙의 기여도를 살펴보는 용도입니다. 대체 실험은 다른 규칙의 선택이나 길이가 함께 바뀌면 실험 목록에서 제외됩니다.
+2. 대체 실험의 selection.json에서 style은 general, candidate는 grammar:nuance로 지정합니다. 각 평가자가 전체 선호와 다섯 기준을 모두 채웁니다. tone은 독자에게 맞는 높임 수준과 일관성을 평가합니다. 인용문이나 제목, 대화와 별도로 요청한 결과물은 각각 요청된 문체를 따르는지 확인하세요.
+3. needs-contrast가 나오면 같은 두 계획으로 split을 contrast, limit을 112로 지정합니다. 두 비교군이면 maxCalls는 224, 세 비교군을 유지하면 336입니다. 평가 후 selection.json에 `"counterexamples": {"dir": ".local/contrast-review", "files": ["one.json", "two.json"]}`을 추가합니다. 반례는 종합·자연스러움 평균 차이가 각각 0 이상이어야 합니다. 모든 집합에서 말투, 의미, 형식, 기술 표현 중 하나라도 후보가 지면 보류합니다.
+4. needs-holdout이면 앞 절의 330문항을 별도 평가합니다. 세 비교군이면 최대 990건입니다. 어느 단계에서도 기본 규칙을 자동으로 교체하지 않습니다.
+
+문구별 권장 실험은 general에서 grammar, translationese, discourse, formatting, detail이고 business, technical, error는 같은 이름의 문체에서 시험합니다. 실험 이름에 :nuance를 붙입니다. 문장 고치기와 원문 유지, 요청한 대조와 기계적인 반복, 대화 상대와 문서 독자를 구별해 평가하세요. 명령 반례는 한 줄 전체를 대조합니다. 범위와 확실성 반례의 반대 표현 검사는 지정된 문구의 일치만 판별합니다. 인용·반박 때문에 검출된 경우에도 사람이 원문을 확인하세요.
+
+### v1.24.0 로컬 검증 결과
+
+- Linux x64, Node.js 26.15.0에서 자동 테스트 81개가 통과했습니다. v1.23.0 패키지로 생성한 백업 10,368개를 복원했으며 기존 일반 설정의 프롬프트 본문과 실행 계획 ID가 모두 같았습니다.
+- 격리된 Cordis에서 DSH 0.2.2-rc.5, 0.3.0-rc.2, 0.3.0-rc.3에 후보 8개씩을 조립했습니다. 한국어 섹션 해시는 24건 모두 계획과 일치했습니다. 문체별 단독 대체 실험 41개를 Flash 토크나이저로 측정한 최댓값은 483토큰입니다.
+- 계정 시험은 ACCOUNT_SIGN_IN_REQUIRED로 중단됐습니다. 모델에 전달된 내용이나 응답 품질, 실제 평가자 선호도는 확인되지 않았습니다. 합성 투표는 평가 코드 검증에만 사용했습니다.
