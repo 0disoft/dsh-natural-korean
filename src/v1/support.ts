@@ -8,6 +8,7 @@ export const supports = {
   budget: 4,
   delegation: 6,
   experiment: 7,
+  contextual: 14,
 };
 export const priorVersions = [
   "0.10",

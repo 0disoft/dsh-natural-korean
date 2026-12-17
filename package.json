@@ -1,6 +1,6 @@
 {
   "name": "dsh-natural-korean",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "type": "module",
   "description": "DeepSeek Harness 한국어 문체 플러그인",
   "license": "MIT",
@@ -47,6 +47,7 @@
     "bench": "node benchmarks/performance.mjs",
     "preview": "node dist/diagnostics/cli.js",
     "matrix": "node scripts/matrix.mjs",
+    "audit-release": "node scripts/audit.mjs",
     "verify": "node scripts/release.mjs",
     "budget": "node benchmarks/combinations.mjs",
     "web": "node scripts/web.mjs",

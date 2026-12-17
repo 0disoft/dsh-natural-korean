@@ -7,7 +7,7 @@ const npm = (...args) =>
   execFileSync(process.execPath, [process.env.npm_execpath, ...args], {
     encoding: "utf8",
   });
-npm("test");
+console.log(npm("test").trim().split("\n").slice(-8).join("\n"));
 const [archive] = Object.values(
   JSON.parse(npm("pack", "--ignore-scripts", "--json")),
 );
@@ -20,13 +20,17 @@ for (const path of [
   "dist/index.js",
   "dist/client.js",
   "dist/schema.json",
-  "dist/schema.json",
   pkg.bin["natural-korean"],
   ...ids.map((id) => "rules/" + id + ".md"),
 ])
   assert.ok(paths.includes(path), path);
 assert.ok(
-  paths.every((p) => !p.includes(".local") && !p.includes("node_modules")),
+  paths.every(
+    (p) =>
+      !p.includes("dist/legacy/") &&
+      !p.includes(".local") &&
+      !p.includes("node_modules"),
+  ),
 );
 console.log(
   archive.filename,

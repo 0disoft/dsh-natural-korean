@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run transitions
+      - run: npm run bench
+      - run: node benchmarks/combinations.mjs --personal > budget.jsonl
   test:
     needs: versions
     strategy:
@@ -55,4 +57,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-      - run: npm run upstream
+      - run: npm run upstream -- --strict

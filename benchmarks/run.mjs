@@ -62,6 +62,17 @@ const dataset = (process.env.NK_SPLIT === "contrast" ? contrast : full).filter(
 );
 if (!dataset.length || Number(limit) > dataset.length)
   throw Error("평가 집합과 요청 개수를 확인하세요.");
+if (variant === "natural") {
+  const d = validateConfig(migrateConfig(options));
+  if (d.experiment && d.experiment.model !== model)
+    throw Error("실험과 실행 모델이 다릅니다.");
+  if (
+    Object.keys(d.projects).length ||
+    Object.keys(d.sessions).length ||
+    Object.keys(d.tasks ?? {}).length
+  )
+    throw Error("평가에는 고정된 전역 설정을 사용하세요.");
+}
 const main =
   variant === "natural"
     ? resolve("dist/index.js")

@@ -231,6 +231,16 @@ function Editor({ face, state }) {
             " 기본값 임시 사용",
           ),
           select(
+            "비용 기준",
+            doc.costModel ?? "",
+            {
+              "": "기본값",
+              "flash-v4": "DeepSeek V4 Flash",
+              utf8: "기타 모델 · UTF-8 바이트",
+            },
+            (v) => change({ costModel: v || undefined }),
+          ),
+          select(
             "하위 에이전트",
             doc.children ?? "light",
             {

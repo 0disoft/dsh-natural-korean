@@ -52,18 +52,50 @@ try {
   await page.getByRole("button", { name: "View dsh-natural-korean" }).click();
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
   await tone.selectOption("polite");
-  await page.getByText("프로젝트·세션·프로필 편집", { exact: true }).click();
+  await page
+    .locator("summary")
+    .filter({ hasText: "프로젝트·세션·프로필 편집" })
+    .click();
   await page.getByLabel("새 프로젝트 절대경로").fill("/sample");
   await page.getByRole("button", { name: "추가", exact: true }).click();
   await page
     .getByRole("combobox", { name: "범위 말투", exact: true })
     .selectOption("casual");
-  await page.getByText("적용 결과 미리보기", { exact: true }).click();
+  const box = (name) => page.getByRole("combobox", { name, exact: true });
+  await box("편집 범위").selectOption("profiles");
+  await page.getByLabel("새 이름").fill("review");
+  await page.getByRole("button", { name: "추가", exact: true }).click();
+  await box("범위 문서 유형").selectOption("review");
+  await page.locator("summary").filter({ hasText: "작업 프리셋 연결" }).click();
+  await page.getByLabel("작업 이름").fill("reviewer");
+  await box("연결할 프로필").selectOption("review");
+  await page
+    .locator("summary")
+    .filter({ hasText: "적용 결과 미리보기" })
+    .click();
   await page
     .getByRole("combobox", { name: "확인할 프로젝트" })
     .selectOption("/sample");
-  await page.locator("pre").filter({ hasText: "반말로" }).waitFor();
-  await page.getByText("프로젝트·세션·프로필 편집", { exact: true }).click();
+  await box("확인할 작업").selectOption("reviewer");
+  await page
+    .locator("fieldset pre")
+    .filter({ hasText: "반말로" })
+    .filter({ hasText: "코드 리뷰" })
+    .waitFor();
+  await page.locator("summary").filter({ hasText: "공유용 프로필" }).click();
+  const shared = JSON.parse(
+    await page.locator("fieldset textarea[readonly]").inputValue(),
+  );
+  if (
+    shared.tone !== "casual" ||
+    shared.style !== "review" ||
+    shared.instructions
+  )
+    throw Error("공유용 프로필 확인 실패");
+  await page
+    .locator("summary")
+    .filter({ hasText: "프로젝트·세션·프로필 편집" })
+    .click();
 
   await page
     .getByRole("textbox", { name: "개인 지침 (필수)" })

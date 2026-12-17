@@ -1,5 +1,6 @@
 import {
   compilePlan,
+  modelCost,
   resolveProfile,
   validateConfig,
   receipt,
@@ -12,6 +13,9 @@ export function experiments(style = "technical", model = "deepseek-flash") {
   const common = {
     schemaVersion: 1,
     adaptive: true,
+    ...(modelCost(model) === "utf8"
+      ? { costModel: "utf8", budget: { maxTokens: 1500 } }
+      : {}),
     children: "local",
     defaults: { style, mode: "detailed" },
   };

@@ -38,7 +38,7 @@ export function compatibleConfig(input: unknown, minor: number) {
   const doc = structuredClone(validateConfig(input)),
     reasons: string[] = [];
   if (
-    minor < 14 &&
+    minor < supports.contextual &&
     Object.values(doc.experiment?.variants ?? {}).includes("contextual")
   )
     reasons.push("contextual");

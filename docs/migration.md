@@ -41,3 +41,15 @@ const report = inspect(plan)
 ```
 
 parseConfig는 형식과 경로를 검사합니다. validateConfig는 알려진 범위 조합과 하위 설정을 검사합니다. 사용하지 않는 프로필은 참조와 충돌을 검사하고 구체적 비용은 해당 프로필을 사용하는 범위에서 확인합니다. inspect의 두 번째 인수로 실제 조립 결과를 제공하면 preview, assembled, mismatch, disabled, invalid를 구분합니다. delivery는 요청 전송을 관측할 근거가 없어 unknown으로 남습니다. 패키지의 ./schema.json은 입력 구조용이며 경로·예산·의존 관계는 런타임 검증도 필요합니다.
+
+## 작업 연결과 공유
+
+```sh
+natural-korean bind-task next.json --task reviewer --profile reviewer --out bound.json
+natural-korean preview bound.json --task reviewer --origin subagent
+natural-korean share-preview bound.json --task reviewer
+natural-korean unbind-task bound.json --task reviewer --out unbound.json
+natural-korean check-archive backup.json --with next.json
+```
+
+미리보기에는 실행 중인 부모의 메모리가 없으므로 현재 범위만 해석합니다. check-archive의 compatible과 reason을 확인한 뒤 restore를 실행하세요. contextual 실험 문구는 1.14 이상에서만 읽을 수 있습니다.

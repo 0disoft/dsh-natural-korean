@@ -18,8 +18,7 @@ import {
   receipt,
   replay,
 } from "../dist/index.js";
-const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-const history = git("log", "--format=%H %s").split("\n");
+import versions from "./versions.json" with { type: "json" };
 const fixture = {
   tone: "해요체",
   style: "개발",
@@ -42,12 +41,13 @@ mkdirSync(".local", { recursive: true });
 const dir = mkdtempSync(resolve(".local/transitions-"));
 try {
   for (const version of priorVersions) {
-    const entry = history.find((x) =>
-      x.slice(41).startsWith("v" + version + ".0 "),
+    const sha = versions[version];
+    assert.match(
+      sha ?? "",
+      /^[a-f0-9]{40}$/,
+      version + " 기준 커밋을 등록하세요.",
     );
-    assert.ok(entry, "전체 Git 기록이 필요합니다. " + version);
-    const sha = entry.slice(0, 40),
-      base = join(dir, version);
+    const base = join(dir, version);
     mkdirSync(base);
     execFileSync("tar", ["-xf", "-", "-C", base], {
       input: execFileSync("git", [
@@ -63,6 +63,10 @@ try {
       process.execPath,
       [resolve("node_modules/typescript/bin/tsc")],
       { cwd: base },
+    );
+    assert.equal(
+      JSON.parse(readFileSync(join(base, "package.json"), "utf8")).version,
+      version + ".0",
     );
     const api = await import(pathToFileURL(join(base, "dist/index.js")).href);
     if (version.startsWith("0")) {

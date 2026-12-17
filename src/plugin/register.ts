@@ -18,7 +18,10 @@ export function apply(ctx: Context, config: Input = {}) {
         interpolate: false,
         text: (c) =>
           renderPrompt(
-            current((c as { agent?: Agent }).agent?.session?.header).plan,
+            current(
+              (c as { agent?: Agent }).agent?.session?.header ??
+                (c as { session?: Agent["session"] }).session?.header,
+            ).plan,
           ),
       }),
     "한국어 문체",

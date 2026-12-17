@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { contrast } from "../../benchmarks/datasets/contrast.mjs";
+import { digest } from "../../benchmarks/session.mjs";
+import {
+  compilePlan,
+  resolveProfile,
+  validateConfig,
+  receipt,
+} from "../../dist/index.js";
+const run = (...args) =>
+  execFileSync(process.execPath, args, { encoding: "utf8", stdio: "pipe" });
+function temp(fn) {
+  const dir = mkdtempSync(join(tmpdir(), "nk-test-"));
+  try {
+    return fn((...parts) => join(dir, ...parts));
+  } finally {
+    rmSync(dir, { force: true, recursive: true });
+  }
+}
+const write = (p, x) => writeFileSync(p, JSON.stringify(x));
+const read = (p) => JSON.parse(readFileSync(p, "utf8"));
+test("모의 반례 평가에서 원문 회귀, 블라인드 투표 및 본문 변경 검출", () =>
+  temp((path) => {
+    const plan = receipt(
+      compilePlan(resolveProfile(validateConfig({ schemaVersion: 1 }))),
+    );
+    const a = path("base"),
+      b = path("new"),
+      dir = path("review");
+    const data = Object.fromEntries(contrast.map((r) => [r.id, r.prompt]));
+    const meta = {
+      host: "test",
+      model: "synthetic",
+      provider: "test",
+      dataset: digest(contrast),
+    };
+    write(a, data);
+    write(b, data);
+    write(a + ".meta.json", { ...meta, variant: "base", prompt: null });
+    write(b + ".meta.json", {
+      ...meta,
+      variant: "natural",
+      plan,
+      prompt: plan.contentHash,
+    });
+    run("benchmarks/regression.mjs", a, b);
+    run("benchmarks/blind.mjs", a, b, dir);
+    const rows = read(path("review", "rows.json"));
+    for (const row of rows) {
+      row.vote = "tie";
+      row.criteria.meaning = "tie";
+    }
+    const score = () => JSON.parse(run("benchmarks/score.mjs", dir));
+    write(path("review", "rows.json"), rows);
+    assert.equal(score().criteria.meaning[0].ties, 12);
+    rows[0].A = "변경";
+    write(path("review", "rows.json"), rows);
+    assert.throws(score);
+    data[contrast[0].id] = "변경";
+    write(b, data);
+    assert.throws(() => run("benchmarks/regression.mjs", a, b));
+  }));
+test("작업 연결, 공유용 출력, 복구 검사와 두 자리 버전 변환", () =>
+  temp((path) => {
+    const cli = (...args) =>
+      JSON.parse(run("dist/diagnostics/cli.js", ...args));
+    const doc = path("config"),
+      bound = path("bound");
+    write(doc, { schemaVersion: 1, profiles: { a: { tone: "casual" } } });
+    write(bound, cli("bind-task", doc, "--task", "t", "--profile", "a"));
+    assert.equal(
+      cli("share-preview", bound, "--task", "t").profile.tone,
+      "casual",
+    );
+    assert.equal(cli("compat", bound, "--target", "1.18").tasks.t, "a");
+    assert.deepEqual(cli("unbind-task", bound, "--task", "t").tasks, {});
+    write(path("b"), cli("archive", bound));
+    assert.equal(cli("check-archive", path("b")).compatible, true);
+  }));

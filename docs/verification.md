@@ -1,4 +1,6 @@
-# v1.9.0 검증 기록
+# 버전별 검증 기록
+
+## v1.9.0
 
 2026-12-17 Linux x64, Node.js 26.15.0, pnpm 12.29.0 기준입니다.
 
@@ -49,3 +51,11 @@ node benchmarks/regression.mjs 이전.json 이후.json은 새로 생긴 원문 �
 ## 규칙 변형 실험
 
 node benchmarks/ablation.mjs technical deepseek-flash로 단일·두 규칙 제외와 문구 길이 변형별 설정과 계획을 만듭니다. 각 항목의 config만 파일로 저장하고 NK_CONFIG에 지정하면 해당 설정으로 비교합니다. NK_SPLIT=development로 개발 집합을 사용하세요. benchmarks/effects.mjs는 style, model, results를 담은 JSON을 읽습니다. results의 각 키는 실험 이름이고 값은 planId와 ratings(문항 ID별 0~1 평가값)를 가집니다. 동일한 개발 입력과 계획 ID만 비교합니다. 후보는 원 질문 30개 이상이며 비용이 늘지 않고 평균 평가가 개선될 때만 제시합니다. 후보를 자동 적용하지 않습니다. 최종 반영 전에는 별도 holdout 집합의 검증과 검토가 필요합니다.
+
+## 1.19 통합 검사
+
+npm run audit-release -- 명령에 세 호스트의 lib/bin.js 경로를 전달합니다. Chrome이 필요합니다. NK_PERF_GATE=1이면 반복 조회 p95 0.01ms, 부분 변경 중앙값 30ms와 규모별 검증 시간 목표를 검사합니다. NK_PYTHON과 NK_TOKENIZER로 Python 실행 파일과 고정 토크나이저 경로를 지정하면 개인 지침을 포함한 10,368개 조합의 실제 토큰을 검사합니다. .local/verification.json에 테스트, 패키지 해시, 호스트, 웹, 성능, 비용, 전환, 참고 프로젝트 결과가 기록됩니다. scripts/versions.json의 기준 커밋은 package.json 버전과 대조합니다. 다음 마이너 버전을 시작할 때 직전 버전의 커밋을 추가하세요.
+
+NK_VALIDATE_ONLY=1은 남은 호출 수와 구성을 확인하며 인증을 보증하지 않습니다. 실제 실행은 먼저 한 건으로 로그인과 응답을 확인하세요. NK_SPLIT=contrast는 별도 반례 12건입니다. 평가용 설정은 범위에 따라 변하지 않는 전역 설정으로 준비하세요. blind.mjs와 regression.mjs는 응답 옆의 .meta.json을 요구합니다. NK_BEFORE와 NK_AFTER를 함께 지정하면 통합 검사에도 원문 및 형식 비교가 포함됩니다. 응답, 설정, 비교 키는 로컬에서 보호하세요.
+
+새 블라인드 평가 폴더에는 protocol.json도 필요합니다. 평가자에게는 rows.json만 전달합니다. vote는 필수이며 criteria의 자연스러움, 의미, 형식, 말투, 기술 용어는 평가할 항목마다 모두 A, B 또는 tie로 채웁니다. score.mjs는 입력 본문과 모델·호스트·데이터셋 및 계획 해시를 검증하고 원 질문 단위로 2천 회 재표집한 구간과 평가자 일치율을 냅니다. 작은 집합의 결과는 참고용입니다. effects.mjs의 proposal은 별도 최종 평가를 거쳐야 하는 후보입니다.

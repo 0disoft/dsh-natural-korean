@@ -27,7 +27,10 @@ for (const n of [0, 100, 500]) {
       )
         throw Error("캐시 불일치");
     }
-    console.log({ n, scenario, p95ms: samples.sort((a, b) => a - b)[1900] });
+    const p95ms = samples.sort((a, b) => a - b)[1900];
+    console.log({ n, scenario, p95ms });
+    if (process.env.NK_PERF_GATE === "1" && scenario === "same" && p95ms > 0.01)
+      throw Error("반복 계획 조회 지연");
   }
 }
 import { validator } from "../dist/v1/validation.js";
@@ -55,7 +58,13 @@ for (const n of [500, 2000, 10000, 20000]) {
     d.projects["/p0"].tone = i % 2 ? "formal" : "casual";
     times.push(measure(() => v(d)));
   }
-  console.log({ n, cold, full, editMedian: times.sort((a, b) => a - b)[7] });
+  const editMedian = times.sort((a, b) => a - b)[7];
+  console.log({ n, cold, full, editMedian });
+  if (
+    process.env.NK_PERF_GATE === "1" &&
+    (full > (n <= 500 ? 40 : n <= 2000 ? 80 : 250) || editMedian > 30)
+  )
+    throw Error("설정 검증 지연");
 }
 const diverse = {
   schemaVersion: 1,
