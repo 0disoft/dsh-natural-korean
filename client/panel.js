@@ -1,3 +1,4 @@
+import { Scopes } from "./scopes.js";
 import React from "react";
 import { labels, states, migrateConfig } from "../dist/v1/schema.js";
 import { optional, meta } from "../dist/rules/registry.js";
@@ -54,13 +55,23 @@ function Editor({ face, state }) {
       return null;
     }
   }, [draft, original]);
-  const { issue, plan, changes, valid } = React.useMemo(() => {
+  const { issue, plan, changes, valid, impactWarning } = React.useMemo(() => {
     try {
       const valid = validate(checked ? checked.text : original);
+      let changes = [],
+        impactWarning = "";
+      if (checked && original) {
+        try {
+          changes = impact(original, valid);
+        } catch (e) {
+          impactWarning = "영향 분석 생략 · " + e.message;
+        }
+      }
       return {
         issue: "",
         plan: compilePlan(resolveProfile(valid)),
-        changes: checked && original ? impact(original, valid) : [],
+        changes,
+        impactWarning,
         valid,
       };
     } catch (e) {
@@ -138,6 +149,7 @@ function Editor({ face, state }) {
     "section",
     { style: { maxWidth: 660, margin: "12px auto", lineHeight: 1.5 } },
     h("h3", null, "한국어 문체 설정"),
+    impactWarning && h("p", { role: "alert" }, impactWarning),
     !pending &&
       changes.length > 0 &&
       h(
@@ -232,7 +244,11 @@ function Editor({ face, state }) {
           h(
             "label",
             { style: { display: "block", marginBlock: 10 } },
-            "개인 지침 (필수)",
+            Array.isArray(doc.instructions) &&
+              doc.instructions.find((i) => i?.id === "personal")?.priority ===
+                "preferred"
+              ? "개인 지침 (선호)"
+              : "개인 지침 (필수)",
             h("textarea", {
               rows: 3,
               style: { ...field, width: "100%" },
@@ -252,6 +268,11 @@ function Editor({ face, state }) {
                           {
                             id: "personal",
                             priority: "required",
+                            ...(Array.isArray(doc.instructions)
+                              ? doc.instructions.find(
+                                  (i) => i?.id === "personal",
+                                )
+                              : {}),
                             text: e.target.value,
                           },
                         ]
@@ -286,6 +307,13 @@ function Editor({ face, state }) {
               ),
             ),
           ),
+          h(Scopes, {
+            doc,
+            change,
+            valid: pending ? null : valid,
+            select,
+            titles,
+          }),
           plan &&
             h(
               "p",

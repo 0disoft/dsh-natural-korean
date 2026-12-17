@@ -50,8 +50,21 @@ try {
 
   await page.getByText("Plugins", { exact: true }).first().click();
   await page.getByRole("button", { name: "View dsh-natural-korean" }).click();
-  const tone = page.getByRole("combobox", { name: "말투" });
+  const tone = page.getByRole("combobox", { name: "말투", exact: true });
   await tone.selectOption("polite");
+  await page.getByText("프로젝트·세션·프로필 편집", { exact: true }).click();
+  await page.getByLabel("새 프로젝트 절대경로").fill("/sample");
+  await page.getByRole("button", { name: "추가", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "범위 말투", exact: true })
+    .selectOption("casual");
+  await page.getByText("적용 결과 미리보기", { exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "확인할 프로젝트" })
+    .selectOption("/sample");
+  await page.locator("pre").filter({ hasText: "반말로" }).waitFor();
+  await page.getByText("프로젝트·세션·프로필 편집", { exact: true }).click();
+
   await page
     .getByRole("textbox", { name: "개인 지침 (필수)" })
     .fill("간결하게");

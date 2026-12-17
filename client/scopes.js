@@ -1,0 +1,264 @@
+import React from "react";
+import { labels, pathKey } from "../dist/v1/schema.js";
+import { meta, optional } from "../dist/rules/registry.js";
+import { compilePlan, resolveProfile } from "../dist/v1/engine.js";
+const h = React.createElement;
+const groups = {
+  defaults: "기본 설정",
+  projects: "프로젝트",
+  sessions: "세션",
+  profiles: "프로필",
+};
+const choices = (obj = {}) =>
+  Object.fromEntries(Object.keys(obj).map((k) => [k, k]));
+const btn = (text, onClick, disabled = false) =>
+  h(
+    "button",
+    { type: "button", onClick, disabled, style: { margin: 4, padding: 5 } },
+    text,
+  );
+const textField = (name, value, set) =>
+  h(
+    "label",
+    { style: { display: "block", marginBlock: 6 } },
+    name,
+    " ",
+    h("input", { value, onChange: (e) => set(e.target.value) }),
+  );
+const section = (title, ...children) =>
+  h(
+    "details",
+    { style: { marginBlock: 10 } },
+    h("summary", null, title),
+    ...children,
+  );
+export function Scopes({ doc, change, valid, select, titles }) {
+  const [group, setGroup] = React.useState("projects"),
+    [id, pick] = React.useState(""),
+    [name, rename] = React.useState(""),
+    [error, warn] = React.useState(""),
+    [header, context] = React.useState({});
+  const table = doc[group] ?? {};
+  const defaults = group === "defaults";
+  const layer = defaults ? table : Object.hasOwn(table, id) ? table[id] : null;
+  const update = (patch) =>
+    change({
+      [group]: defaults
+        ? { ...table, ...patch }
+        : { ...table, [id]: { ...layer, ...patch } },
+    });
+  const create = (source = {}) => {
+    try {
+      const key = group === "projects" ? pathKey(name) : name.trim();
+      if (
+        !key ||
+        Object.hasOwn(table, key) ||
+        ["__proto__", "constructor", "prototype"].includes(key)
+      )
+        throw Error("다른 이름을 입력하세요.");
+      change({ [group]: { ...table, [key]: source } });
+      pick(key);
+      rename("");
+      warn("");
+    } catch (e) {
+      warn(e.message);
+    }
+  };
+  const uses = Array.isArray(layer?.use) ? layer.use : [];
+  const instructions = defaults ? doc.instructions : layer?.instructions;
+  const list = Array.isArray(instructions) ? instructions : [];
+  const write = (items) =>
+    (defaults ? change : update)({ instructions: items });
+  const replace = (i, patch) =>
+    write(list.map((row, j) => (i === j ? { ...row, ...patch } : row)));
+  const bind = (title, key, options) =>
+    select(
+      title,
+      header[key] ?? "",
+      { "": "선택 안 함", ...options },
+      (value) => context({ ...header, [key]: value || undefined }),
+    );
+  let preview;
+  try {
+    if (valid) preview = compilePlan(resolveProfile(valid, header));
+  } catch {}
+  return h(
+    React.Fragment,
+    null,
+    section(
+      "프로젝트·세션·프로필 편집",
+      select("편집 범위", group, groups, (value) => {
+        setGroup(value);
+        pick("");
+        rename("");
+        warn("");
+      }),
+      !defaults &&
+        h(
+          React.Fragment,
+          null,
+          select(
+            "편집 대상",
+            id,
+            { "": "선택하세요", ...choices(table) },
+            pick,
+          ),
+          textField(
+            group === "projects" ? "새 프로젝트 절대경로" : "새 이름",
+            name,
+            rename,
+          ),
+          btn("추가", () => create(), !name),
+          layer && btn("복제", () => create(layer), !name),
+          layer &&
+            btn("초안에서 삭제", () => {
+              change({ [group]: { ...table, [id]: undefined } });
+              pick("");
+            }),
+          error && h("p", { role: "alert" }, error),
+        ),
+      layer &&
+        h(
+          React.Fragment,
+          null,
+          ["projects", "sessions"].includes(group) &&
+            select(
+              "상속 방식",
+              layer.inheritance ?? "merge",
+              { merge: "병합", replace: "상위 범위 대체" },
+              (inheritance) => update({ inheritance }),
+            ),
+          ...Object.entries(labels).map(([key, options]) =>
+            select(
+              "범위 " + titles[key],
+              layer[key] ?? "",
+              { "": "상속", ...options },
+              (v) => update({ [key]: v || undefined }),
+            ),
+          ),
+          h("p", null, "프로필 적용 순서"),
+          ...uses.map((item, i) =>
+            h(
+              "div",
+              { key: i },
+              String(item),
+              btn("연결 해제", () =>
+                update({ use: uses.filter((_, j) => i !== j) }),
+              ),
+            ),
+          ),
+          select(
+            "프로필 연결",
+            "",
+            { "": "추가할 프로필", ...choices(doc.profiles) },
+            (key) => {
+              if (key && !uses.includes(key)) update({ use: [...uses, key] });
+            },
+          ),
+          section(
+            "범위별 규칙",
+            ...optional.map((key) =>
+              select(
+                meta[key].label,
+                layer.rules?.[key] ?? "inherit",
+                {
+                  inherit: "상속",
+                  prefer: "선호",
+                  require: "필수",
+                  off: "끄기",
+                },
+                (state) => update({ rules: { ...layer.rules, [key]: state } }),
+              ),
+            ),
+          ),
+          h("p", null, defaults ? "전역 개인 지침" : "범위별 개인 지침"),
+          ...list.map((row, i) =>
+            h(
+              "fieldset",
+              { key: i },
+              textField("지침 이름", row?.id ?? "", (id) => replace(i, { id })),
+              h(
+                "label",
+                null,
+                "지침 내용",
+                h("textarea", {
+                  value: row?.text ?? "",
+                  onChange: (e) => replace(i, { text: e.target.value }),
+                }),
+              ),
+              select(
+                "지침 우선순위",
+                row?.priority ?? "required",
+                { required: "필수", preferred: "선호" },
+                (priority) => replace(i, { priority }),
+              ),
+              h(
+                "label",
+                null,
+                h("input", {
+                  type: "checkbox",
+                  checked: !!row?.delegate,
+                  onChange: (e) => replace(i, { delegate: e.target.checked }),
+                }),
+                " 하위 에이전트 위임 허용",
+              ),
+              btn("지침 삭제", () => write(list.filter((_, j) => i !== j))),
+            ),
+          ),
+          btn("지침 추가", () =>
+            write([...list, { id: "", text: "", priority: "preferred" }]),
+          ),
+          !defaults && btn("상위 지침 상속", () => write(undefined)),
+          !defaults && btn("상위 지침 비우기", () => write([])),
+        ),
+    ),
+    section(
+      "적용 결과 미리보기",
+      bind("확인할 프로젝트", "cwd", choices(valid?.projects)),
+      bind("확인할 세션", "id", choices(valid?.sessions)),
+      bind("확인할 작업", "agentPreset", choices(valid?.tasks)),
+      bind("에이전트 유형", "origin", { subagent: "하위 에이전트" }),
+      header.origin &&
+        valid?.children === "delegate" &&
+        h("p", null, "부모 세션 정보가 없어 현재 범위만 표시합니다."),
+      preview &&
+        h(
+          React.Fragment,
+          null,
+          h(
+            "p",
+            null,
+            preview.used +
+              " / " +
+              preview.budget +
+              " · " +
+              preview.chain.join(" → "),
+          ),
+          h(
+            "pre",
+            { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } },
+            preview.text || "꺼짐",
+          ),
+          ...preview.decisions.map((d, i) =>
+            h(
+              "div",
+              { key: i },
+              (meta[d.id]?.label ?? d.id) +
+                " · " +
+                ({
+                  selected: "적용",
+                  off: "해제",
+                  budget: "예산 부족",
+                  style: "문서 유형",
+                  mode: "분량",
+                  dependency: "선행 규칙",
+                  conflict: "충돌",
+                }[d.reason] ?? d.reason) +
+                " · " +
+                d.cost,
+            ),
+          ),
+        ),
+    ),
+  );
+}
