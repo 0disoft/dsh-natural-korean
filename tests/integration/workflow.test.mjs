@@ -56,7 +56,21 @@ test("모의 반례 평가에서 원문 회귀, 블라인드 투표 및 본문 �
       prompt: plan.contentHash,
     });
     run("benchmarks/regression.mjs", a, b);
-    run("benchmarks/blind.mjs", a, b, dir);
+    const blind = ["benchmarks/blind.mjs", a, b, dir];
+    for (const name of ["rows.json", "protocol.json"]) {
+      failWrite(join(dir, name), ...blind);
+      assert.equal(existsSync(dir), false);
+      assert.deepEqual(read(a), data);
+      assert.deepEqual(read(b), data);
+    }
+    run(...blind);
+    const snapshot = () =>
+      ["key.json", "rows.json", "protocol.json"].map((name) =>
+        readFileSync(join(dir, name), "utf8"),
+      );
+    const completed = snapshot();
+    assert.throws(() => run(...blind), /EEXIST/);
+    assert.deepEqual(snapshot(), completed);
     const rows = read(path("review", "rows.json"));
     for (const row of rows) {
       row.vote = "tie";
