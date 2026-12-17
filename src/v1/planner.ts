@@ -12,7 +12,7 @@ import { SECTION } from "../plugin/section.js";
 import { freeze, type Profile } from "./profile.js";
 type Decision = { variant?: string; id: string; reason: string; cost: number };
 const ordered = [...ids].sort((a, b) => meta[b].priority - meta[a].priority);
-export function compilePlan(profile: Profile) {
+function select(profile: Profile, details: boolean) {
   const { settings, policy, budget, enabled } = profile;
   const local = (key: keyof typeof labels) =>
     (labels[key] as Record<string, string>)[settings[key]];
@@ -55,19 +55,22 @@ export function compilePlan(profile: Profile) {
           : price(text, variant);
     if (used + n > budget) {
       if (must) errors.push("budget:" + id);
-      decisions.push({ id, reason: "budget", cost: n });
-      return;
+      if (details) decisions.push({ id, reason: "budget", cost: n });
+      return false;
     }
-    spans.push({
-      decision: decisions.length,
-      start: dest === blocks ? blockSize : tailSize,
-      length: text.length,
-    });
-    if (dest === blocks) blockSize += text.length + 1;
-    else tailSize += text.length + 1;
+    if (details) {
+      spans.push({
+        decision: decisions.length,
+        start: dest === blocks ? blockSize : tailSize,
+        length: text.length,
+      });
+      if (dest === blocks) blockSize += text.length + 1;
+      else tailSize += text.length + 1;
+      decisions.push({ id, reason: "selected", cost: n });
+    }
     dest.push(text);
     used += n;
-    decisions.push({ id, reason: "selected", cost: n });
+    return true;
   }
   if (enabled) {
     for (const text of choices) add("profile", text, true, tail);
@@ -118,7 +121,7 @@ export function compilePlan(profile: Profile) {
                   ? "dependency"
                   : "";
       if (reason) {
-        decisions.push({ id, reason, cost: 0 });
+        if (details) decisions.push({ id, reason, cost: 0 });
         if (must && reason !== "dependency")
           errors.push(
             reason +
@@ -157,12 +160,40 @@ export function compilePlan(profile: Profile) {
         variants.find(
           ([kind, text]) => text && price(text, kind) <= available,
         ) ?? variants.at(-1)!;
-      add(id, body!, must, blocks, variant);
-      decisions.at(-1)!.variant = variant;
-      if (decisions.at(-1)?.reason === "selected") active.push(id);
+      if (add(id, body!, must, blocks, variant)) active.push(id);
+      if (details) decisions.at(-1)!.variant = variant;
     }
     if (boundary === sequence.length) personal();
   }
+  const text = errors.length ? "" : [...blocks, ...tail].join("\n");
+  return {
+    text,
+    spans,
+    blockSize,
+    decisions,
+    errors,
+    brief,
+    prefKeys,
+    used,
+    active,
+  };
+}
+export function compileText(profile: Profile) {
+  return select(profile, false).text;
+}
+export function compilePlan(profile: Profile) {
+  const { enabled, budget } = profile;
+  const {
+    text,
+    spans,
+    blockSize,
+    decisions,
+    errors,
+    brief,
+    prefKeys,
+    used,
+    active,
+  } = select(profile, true);
   for (const span of spans) {
     const id = decisions[span.decision].id;
     if (id === "profile" || id === "glossary" || id.startsWith("instruction:"))
@@ -201,7 +232,7 @@ export function compilePlan(profile: Profile) {
     sources: profile.sources,
     trace: profile.trace,
     chain: profile.chain,
-    text: errors.length ? "" : [...blocks, ...tail].join("\n"),
+    text,
   });
 }
 export type Plan = ReturnType<typeof compilePlan>;

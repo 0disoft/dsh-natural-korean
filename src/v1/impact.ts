@@ -1,5 +1,5 @@
 import { contexts, type Member } from "./contexts.js";
-import { compilePlan } from "./planner.js";
+import { compileText } from "./planner.js";
 import { fields, type ConfigV1 } from "./schema.js";
 import { resolveProfile, type Profile } from "./profile.js";
 import { ids } from "../rules/registry.js";
@@ -38,7 +38,7 @@ export function* impactSteps(
     ]);
     const hit = outputs.get(key);
     if (hit !== undefined) return hit;
-    const text = compilePlan(p).text;
+    const text = compileText(p);
     if (outputs.size < 128 && key.length < 16384) outputs.set(key, text);
     return text;
   }
