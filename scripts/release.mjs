@@ -8,7 +8,6 @@ const npm = (...args) =>
     encoding: "utf8",
   });
 npm("test");
-npm("run", "upstream");
 const [archive] = Object.values(
   JSON.parse(npm("pack", "--ignore-scripts", "--json")),
 );
@@ -19,6 +18,7 @@ for (const path of [
   "README.md",
   "cordis.patch.yml",
   "dist/index.js",
+  "dist/client.js",
   pkg.bin["natural-korean"],
   ...ids.map((id) => "rules/" + id + ".md"),
 ])

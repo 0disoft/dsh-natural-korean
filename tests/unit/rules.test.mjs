@@ -33,3 +33,13 @@ test("짧은 대화와 장문에서 보조 지침을 구분한다", () => {
   assert.ok(!resolve().includes("detail"));
   assert.ok(resolve([], "상세").includes("detail"));
 });
+import { category } from "../../scripts/check-upstream.mjs";
+test("외부 변경을 문서, 규칙, 검증, 라이선스로 분류", () => {
+  for (const [path, kind] of [
+    ["README.md", "문서"],
+    ["plugins/a/output-styles/b.md", "문체 규칙"],
+    ["skills/humanize-korean/references/empirical-validation.md", "검증"],
+    ["LICENSE", "라이선스"],
+  ])
+    assert.equal(category(path), kind);
+});

@@ -9,10 +9,10 @@ DeepSeek Harness가 한국어로 답할 때 참고할 문체 지침을 추가합
 Node.js 26.15.0에서 하네스 0.2.2-rc.5, 0.3.0-rc.2, 0.3.0-rc.3을 확인했습니다. 패키지를 받은 폴더에서 다음 명령을 실행하고 하네스를 다시 시작하세요.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-0.10.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-0.19.0.tgz
 ```
 
-설정의 플러그인 목록에서 natural-korean을 찾으세요. 처음에는 기본값을 권합니다. 제거할 때는 `dsh plugin --profile web remove dsh-natural-korean`을 실행하세요.
+웹의 Plugins에서 dsh-natural-korean을 여세요. 처음에는 기본값을 권합니다. 제거할 때는 `dsh plugin --profile web remove dsh-natural-korean`을 실행하세요.
 
 ## 설정
 
@@ -21,10 +21,10 @@ dsh plugin --profile web add ./dsh-natural-korean-0.10.0.tgz
 | enabled | 끄면 새로 조립하는 지침이 비어 있습니다. 기존 대화 기록까지 지우지는 않습니다. |
 | mode | 경량은 핵심과 원문 보존, 기본은 문장과 서식, 상세는 문단 구성까지 다룹니다. |
 | tone / length | 자동, 해요체, 합니다체, 반말 중에서 선택합니다. 길이는 자동, 간결하게, 자세하게 중에서 고릅니다. |
-| style | 일반, 개발, 업무, 글쓰기 중에서 고릅니다. 개발용은 API와 로그 원문을 보존하도록 안내합니다. |
+| style | 일반, 개발, 업무, 글쓰기, 리뷰, 커밋, 오류, 보고 중에서 고릅니다. 개발용은 API와 로그 원문을 보존하도록 안내합니다. |
 | format / emoji | 서식은 기본, 최소, 적극적 중에서 선택합니다. 이모지는 자동, 금지, 허용 중에서 고릅니다. |
 | extra | 추가 지침은 경량 60자, 기본 160자, 상세 500자까지 반영합니다. 모델에 전달되므로 비밀 정보는 넣지 마세요. |
-| disabled | grammar, translationese, discourse, formatting, technical, detail 중 제외할 규칙을 쉼표로 구분합니다. |
+| disabled | 기존 설정을 위한 제외 목록입니다. 체크박스를 켜도 이 목록에 있는 규칙은 제외됩니다. |
 | children | 하위 에이전트에 경량, 동일, 끄기 중 하나를 적용합니다. 기본은 경량입니다. |
 | reset | 켜면 활성화 여부만 유지하고 기본값을 사용합니다. 끄면 기존 설정으로 돌아갑니다. |
 
@@ -45,3 +45,18 @@ scopes 입력란에는 다음과 같은 JSON을 넣습니다. 경로와 대화 I
 미리보기는 하네스의 현재 대화에 접근하지 않습니다. 실제 조립 결과가 있으면 모듈의 inspect(settings, header, assembly)로 확인하세요. 다른 플러그인이 전체 시스템 지침을 대체하면 한국어 지침이 빠질 수 있습니다. 상세 내용은 [구조](docs/architecture.md)와 [검증 기록](docs/verification.md)에 정리했습니다.
 
 플러그인 자체는 추가 모델 요청이나 통신을 하지 않으며 대화를 저장하지 않습니다. 하네스는 설정과 대화를 자체 정책에 따라 기록할 수 있습니다.
+
+## v0.19 사용 팁
+
+- 문체가 적용되는지 확인하려면 명령을 지원하는 대화창에서 `/natural-korean`을 실행하세요. 현재 세션으로 지침을 다시 조립해 등록 여부와 설정 출처를 표시합니다. 직전 응답의 모델 입력을 읽지는 않습니다.
+- 세부 규칙은 한국어 이름 옆의 체크박스로 선택하세요. 선택한 문서 유형에 맞는 규칙이 적용됩니다. 추가 지침은 경량 60자, 기본 160자, 상세 500자까지이며 별도 토큰이 듭니다.
+- 잘못된 대화 설정 하나는 해당 항목만 무시합니다. JSON 전체가 손상된 경우에는 범위 설정을 사용할 수 없습니다.
+- 아래 명령은 내보낸 Natural Korean 전용 JSON 파일만 수정합니다. 기존 파일은 같은 폴더에 백업합니다. 변경한 내용을 하네스에 적용하려면 편집한 설정을 하네스에 옮기세요. 하네스 전체 설정 파일에는 사용하지 마세요.
+
+```sh
+natural-korean --migrate settings.json
+natural-korean --project settings.json 개발
+natural-korean --reset-file settings.json
+```
+
+첫 명령은 기존 제외 목록을 규칙별 스위치로 변환합니다. 두 번째 명령은 현재 폴더에 개발 유형을 지정하고 세 번째 명령은 파일을 초기화합니다. 필요한 명령만 골라 실행하세요.

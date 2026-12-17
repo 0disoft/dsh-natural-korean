@@ -25,7 +25,7 @@ for (const n of [0, 100, 500]) {
     scopes: JSON.stringify({
       projects: Object.fromEntries(
         Array.from({ length: n }, (_, i) => [
-          resolve("p" + i),
+          resolve("/p" + i),
           { tone: "해요체" },
         ]),
       ),
@@ -34,6 +34,7 @@ for (const n of [0, 100, 500]) {
   for (const changing of [false, true]) {
     const scope = createScope(),
       compile = createCompiler();
+    if (scope(c).warnings.length) throw Error("잘못된 성능 평가 설정");
     const times = Array.from({ length: 2000 }, (_, i) => {
       const header = { cwd: resolve("outside" + (changing ? i : 0)) };
       const start = performance.now();

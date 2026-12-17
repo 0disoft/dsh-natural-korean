@@ -1,0 +1,75 @@
+import { chromium } from "playwright-core";
+import { spawn, execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+const cwd = mkdtempSync(join(tmpdir(), "nk-browser-"));
+const env = {
+  ...process.env,
+  HOME: cwd,
+  USERPROFILE: cwd,
+  DSH_HOME: join(cwd, "dsh"),
+};
+const cli = resolve(process.argv[2]);
+let server, browser;
+try {
+  execFileSync(
+    process.execPath,
+    [cli, "plugin", "--profile", "web", "add", resolve(process.argv[3])],
+    { cwd, env, timeout: 90000 },
+  );
+  server = spawn(
+    process.execPath,
+    [cli, "web", "--no-open", "--host", "127.0.0.1", "--port", "0"],
+    { cwd, env },
+  );
+  let log = "";
+  for (const stream of [server.stdout, server.stderr])
+    stream.on("data", (chunk) => (log += chunk));
+  for (
+    let i = 0;
+    i < 350 && !log.includes("dsh web: http") && server.exitCode === null;
+    i++
+  )
+    await sleep(100);
+  const url = log.match(/dsh web: (http:\/\/127\.0\.0\.1:\d+\/\S+)/)?.[1];
+  if (!url) throw Error("DSH 시작 실패");
+  browser = await chromium.launch({ channel: "chrome", headless: true });
+  const page = await browser.newPage({
+    locale: "en-US",
+    viewport: { width: 1400, height: 1000 },
+  });
+  page.setDefaultTimeout(25000);
+  await page.goto(url);
+  await page.getByRole("button", { name: "Continue" }).first().click();
+  const start = page.getByRole("button", { name: "Add API Key", exact: true });
+  await start.waitFor();
+  await page.keyboard.press("Escape");
+  await start.waitFor({ state: "hidden" });
+
+  await page.getByText("Plugins", { exact: true }).first().click();
+  await page.getByRole("button", { name: "View dsh-natural-korean" }).click();
+  const tone = page.getByRole("combobox", { name: "말투" });
+  await tone.selectOption("해요체");
+  const saved = () =>
+    readFileSync(
+      join(env.DSH_HOME, "profiles", "web", "cordis.patch.yml"),
+      "utf8",
+    ).includes("해요체");
+  for (let i = 0; i < 150 && !saved(); i++) await sleep(100);
+  if (!saved()) throw Error("말투 변경이 프로필에 저장되지 않았습니다.");
+  await page.getByRole("button", { name: "Back to plugins" }).click();
+  await page.getByRole("button", { name: "View dsh-natural-korean" }).click();
+  await tone.waitFor();
+  for (let i = 0; i < 100 && (await tone.inputValue()) !== "해요체"; i++)
+    await sleep(100);
+  if ((await tone.inputValue()) !== "해요체") throw Error("설정 미반영");
+  console.log("문체 변경 확인");
+  await sleep(1000);
+} finally {
+  await browser?.close();
+  server?.kill();
+  if (server) await sleep(500);
+  rmSync(cwd, { recursive: true, force: true, maxRetries: 4 });
+}

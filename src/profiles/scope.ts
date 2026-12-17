@@ -1,4 +1,4 @@
-import { resolve, relative, isAbsolute, sep } from "node:path";
+import { resolve, dirname, isAbsolute } from "node:path";
 import { read, type Input } from "../config.js";
 import { keys, presets } from "./presets.js";
 export type Header = { id?: string; cwd?: string; origin?: string };
@@ -59,7 +59,6 @@ export function parseScopes(raw: string, strict = true) {
   return {
     projects,
     sessions,
-    paths: Object.keys(projects).sort((a, b) => b.length - a.length),
     warnings,
   };
 }
@@ -77,17 +76,19 @@ export function createScope() {
       maps = parseScopes(raw, false);
     }
     const cwd = h.cwd;
-    const project =
-      cwd === previousPath
-        ? previousProject
-        : cwd && isAbsolute(cwd)
-          ? maps.paths.find((p) => {
-              const rel = relative(p, cwd);
-              return (
-                rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel)
-              );
-            })
-          : undefined;
+    let project = cwd === previousPath ? previousProject : undefined;
+    if (cwd !== previousPath && cwd && isAbsolute(cwd)) {
+      let current = resolve(cwd);
+      while (true) {
+        if (Object.hasOwn(maps.projects, current)) {
+          project = current;
+          break;
+        }
+        const parent = dirname(current);
+        if (parent === current) break;
+        current = parent;
+      }
+    }
     previousPath = cwd;
     previousProject = project;
     const session = h.id ? maps.sessions[h.id] : undefined;

@@ -62,3 +62,21 @@ test("같은 경로라도 설정 교체 시 캐시를 비운다", () => {
     assert.equal(select({ scopes }, h).config.tone, tone);
   }
 });
+import { migrate } from "../../dist/profiles/migrate.js";
+test("v0.10 제외 목록을 스위치로 바꿔도 결과와 알 수 없는 ID 유지", () => {
+  const original = { disabled: "grammar,formatting,unknown", tone: "반말" };
+  const upgraded = migrate(original);
+  assert.equal(upgraded.disabled, "unknown");
+  assert.equal(upgraded.rule_grammar, false);
+  assert.deepEqual(migrate(upgraded), upgraded);
+  assert.equal(inspect(original).text, inspect(upgraded).text);
+});
+test("부모 경로 탐색은 정확한 디렉터리 경계를 따른다", () => {
+  const root = resolve("p"),
+    scopes = JSON.stringify({ projects: { [root]: { tone: "반말" } } });
+  assert.match(inspect({ scopes }, { cwd: resolve("p/sub") }).text, /반말/);
+  assert.doesNotMatch(
+    inspect({ scopes }, { cwd: resolve("p2/sub") }).text,
+    /반말/,
+  );
+});
