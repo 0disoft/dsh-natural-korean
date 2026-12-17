@@ -1,3 +1,9 @@
+import {
+  validateConfig,
+  compilePlan,
+  resolveProfile,
+  receipt,
+} from "../dist/index.js";
 import { readFileSync } from "node:fs";
 import { experiments } from "./ablation.mjs";
 import { full } from "./datasets/full.mjs";
@@ -49,7 +55,39 @@ export function effects({ style, model, results }) {
         candidates[id] = { variant, score };
     }
   }
-  return { model, style, questions: groups.length, scores, pairs, candidates };
+  const config = structuredClone(cases.all.config);
+  let proposal = null;
+  for (const [id, { variant }] of Object.entries(candidates).sort(
+    (a, b) => b[1].score - a[1].score,
+  )) {
+    config.experiment.variants[id] = variant;
+    const plan = compilePlan(resolveProfile(validateConfig(config)));
+    if (
+      plan.used > cases.all.receipt.used ||
+      !Object.entries(config.experiment.variants).every(([k, v]) =>
+        plan.decisions.some(
+          (d) => d.id === k && d.variant === v && d.reason === "selected",
+        ),
+      )
+    ) {
+      delete config.experiment.variants[id];
+      continue;
+    }
+    proposal = {
+      config: structuredClone(config),
+      receipt: receipt(plan),
+      needsHoldout: true,
+    };
+  }
+  return {
+    model,
+    style,
+    questions: groups.length,
+    scores,
+    pairs,
+    candidates,
+    proposal,
+  };
 }
 if (import.meta.main)
   console.log(

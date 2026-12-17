@@ -34,3 +34,4 @@ export {
   restoreConfig,
   compatibleConfig,
 } from "./v1/revisions.js";
+export { modelCost, tokenizerInfo } from "./v1/budget.js";

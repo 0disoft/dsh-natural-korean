@@ -108,3 +108,37 @@ test("한국어 반례와 검토 전용 문구는 기본 출력과 분리", () =
     contrast.map((x) => x.id),
   );
 });
+import { lightSamples } from "../../dist/v1/light.js";
+import { lightCosts } from "../../dist/v1/light-costs.js";
+import { modelCost } from "../../dist/index.js";
+test("경량 조합 864건 실측표와 미지원 모델의 비용 기준", () => {
+  assert.equal(lightCosts.length, 864);
+  assert.ok(
+    lightSamples().every(
+      ({ text, index }, i) => index === i && (!text || lightCosts[i] > 0),
+    ),
+  );
+  assert.equal(modelCost("other"), "utf8");
+  assert.match(
+    plan(doc({ instructions: [{ id: "a", text: "한글" }] })).costBasis,
+    /추정/,
+  );
+});
+test("선호 지침 검증을 공유해도 원문은 범위별로 유지", () => {
+  const v = validator(),
+    d = {
+      schemaVersion: 1,
+      projects: {
+        "/a": {
+          instructions: [{ id: "x", text: "첫째", priority: "preferred" }],
+        },
+        "/b": {
+          instructions: [{ id: "x", text: "둘째", priority: "preferred" }],
+        },
+      },
+    };
+  assert.match(plan(v(d), { cwd: "/a" }).text, /첫째/);
+  assert.match(plan(v(d), { cwd: "/b" }).text, /둘째/);
+  d.projects["/a"].instructions = [{ id: "x", text: "긴 지침".repeat(50) }];
+  assert.throws(() => v(d));
+});

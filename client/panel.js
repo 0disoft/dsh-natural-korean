@@ -322,7 +322,9 @@ function Editor({ face, state }) {
                 plan.used +
                 " / " +
                 plan.budget +
-                " 비용 단위 · " +
+                " · " +
+                plan.costBasis +
+                " · " +
                 plan.active.length +
                 "개 규칙",
             ),

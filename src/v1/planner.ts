@@ -1,3 +1,7 @@
+import { costs } from "../prompt/costs.js";
+import { light } from "./light.js";
+import { lightCosts } from "./light-costs.js";
+import { tokenizerInfo } from "./budget.js";
 import { compact, extended, contextual } from "./variants.js";
 import { labels } from "./schema.js";
 import { ids, meta, rules, type Id } from "../rules/registry.js";
@@ -14,26 +18,8 @@ export function compilePlan(profile: Profile) {
   const mode = local("mode"),
     style = local("style");
   const prefs = keys.map((k) => preference(k, local(k))).filter(Boolean);
-  const choices =
-    mode === "경량" && prefs.length
-      ? [
-          keys
-            .filter((k) => preference(k, local(k)))
-            .map(
-              (k) =>
-                ({
-                  tone: "말투",
-                  style: "유형",
-                  length: "길이",
-                  format: "서식",
-                  emoji: "이모지",
-                })[k] +
-                " " +
-                local(k),
-            )
-            .join(" · "),
-        ]
-      : prefs;
+  const brief = mode === "경량" && prefs.length ? light(settings) : undefined;
+  const choices = brief ? [brief.text] : prefs;
   const price = (text: string) =>
     profile.costModel === "utf8"
       ? new TextEncoder().encode(text).length + 1
@@ -46,8 +32,8 @@ export function compilePlan(profile: Profile) {
   let used = 0;
   function add(id: string, text: string, must: boolean, dest: string[]) {
     const n =
-      profile.costModel === "flash-v4" && id === "profile" && mode === "경량"
-        ? Math.min(31, Math.ceil([...text].length * 1.2) + 1)
+      profile.costModel === "flash-v4" && id === "profile" && brief
+        ? lightCosts[brief.index] + 1
         : price(text);
     if (used + n > budget) {
       if (must) errors.push("budget:" + id);
@@ -152,6 +138,13 @@ export function compilePlan(profile: Profile) {
     if (boundary === sequence.length) personal();
   }
   return freeze({
+    costBasis:
+      profile.costModel === "utf8"
+        ? "UTF-8 바이트 상한"
+        : profile.instructions.some((i) => !Object.hasOwn(costs, i.text))
+          ? "Flash 문구 실측 + 개인 지침 바이트 추정"
+          : "Flash 문구 실측 + 구분자 여유분",
+    tokenizer: profile.costModel === "utf8" ? undefined : tokenizerInfo,
     costModel: profile.costModel,
     revision: profile.revision,
     enabled,

@@ -57,3 +57,26 @@ for (const n of [500, 2000, 10000, 20000]) {
   }
   console.log({ n, cold, full, editMedian: times.sort((a, b) => a - b)[7] });
 }
+const diverse = {
+  schemaVersion: 1,
+  projects: Object.fromEntries(
+    Array.from({ length: 499 }, (_, i) => [
+      "/p" + i,
+      { instructions: [{ id: "x", text: "코드" + i, priority: "preferred" }] },
+    ]),
+  ),
+  sessions: Object.fromEntries(
+    Array.from({ length: 39 }, (_, i) => [
+      "s" + i,
+      { instructions: [{ id: "s", text: "출력" + i, priority: "preferred" }] },
+    ]),
+  ),
+};
+const check = validator(),
+  start = performance.now();
+check(diverse);
+console.log({ distinctPreferredFull: performance.now() - start });
+diverse.projects["/p1"].tone = "casual";
+const t = performance.now();
+check(diverse);
+console.log({ distinctPreferredEdit: performance.now() - t });

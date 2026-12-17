@@ -1,3 +1,4 @@
+import { lightCosts } from "./light-costs.js";
 import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import {
@@ -23,6 +24,7 @@ export const bundleId = fingerprint({
   contextual,
   costs,
   presets,
+  lightCosts,
 });
 export function receipt(p: Plan) {
   if (p.errors.length) throw Error("실패한 계획은 기록할 수 없습니다.");
