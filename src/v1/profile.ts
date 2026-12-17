@@ -35,32 +35,41 @@ export function projectLayers(doc: ConfigV1, cwd?: string) {
 export function defaultBudget(mode: string) {
   return mode === "light" ? 120 : mode === "detailed" ? 500 : 280;
 }
-export function resolveProfile(doc: ConfigV1, h: Header = {}) {
-  const { sources, trace, record } = provenance();
-  const chain: [string, Layer][] = [
+type LayerChain = [string, Layer][];
+
+function scopeLayers(doc: ConfigV1, h: Header): LayerChain {
+  const chain: LayerChain = [
     [
       "global",
       { rules: doc.rules, instructions: doc.instructions, budget: doc.budget },
     ],
     ["defaults", doc.defaults],
   ];
+  const baseLength = chain.length;
   chain.push(...projectLayers(doc, h.cwd));
   if (h.agentPreset && doc.tasks && Object.hasOwn(doc.tasks, h.agentPreset))
     chain.push(["task:" + h.agentPreset, { use: [doc.tasks[h.agentPreset]] }]);
   if (h.id && Object.hasOwn(doc.sessions, h.id)) {
     const layer = doc.sessions[h.id];
-    if (layer.inheritance === "replace") chain.splice(2);
+    if (layer.inheritance === "replace") chain.splice(baseLength);
     chain.push(["session:" + h.id, layer]);
   }
-  const expanded: [string, Layer][] = [];
+  return chain;
+}
+
+function expandProfiles(
+  profiles: ConfigV1["profiles"],
+  chain: LayerChain,
+): LayerChain {
+  const expanded: LayerChain = [];
   for (const [source, layer] of chain) {
     const seen = new Set<string>(),
       stack = new Set<string>(),
       fixed = new Map<string, string>();
     function include(id: string) {
-      const def = doc.profiles?.[id];
-      if (!def || !Object.hasOwn(doc.profiles!, id))
-        throw Error("프로필 없음 " + id);
+      const def =
+        profiles && Object.hasOwn(profiles, id) ? profiles[id] : undefined;
+      if (!def) throw Error("프로필 없음 " + id);
       if (stack.has(id) || stack.size >= 32)
         throw Error("프로필 순환 또는 깊이 초과 " + id);
       if (seen.has(id)) return;
@@ -83,6 +92,12 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     for (const id of layer.use ?? []) include(id);
     expanded.push([source, layer]);
   }
+  return expanded;
+}
+
+export function resolveProfile(doc: ConfigV1, h: Header = {}) {
+  const { sources, trace, record } = provenance();
+  const expanded = expandProfiles(doc.profiles, scopeLayers(doc, h));
   const settings: Record<string, string> = {
     tone: "auto",
     length: "auto",
@@ -146,7 +161,9 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
   const budget = max ?? defaultBudget(settings.mode);
   return freeze({
     experiment:
-      !doc.reset && doc.experiment ? structuredClone(doc.experiment) : undefined,
+      !doc.reset && doc.experiment
+        ? structuredClone(doc.experiment)
+        : undefined,
     adaptive: !doc.reset && (doc.adaptive ?? false),
     costModel: doc.reset ? "flash-v4" : (doc.costModel ?? "flash-v4"),
     revision: doc.revision,
