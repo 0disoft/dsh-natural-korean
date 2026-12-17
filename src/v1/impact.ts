@@ -1,6 +1,6 @@
 import { contexts, type Member } from "./contexts.js";
 import { compileText } from "./planner.js";
-import { fields, type ConfigV1 } from "./schema.js";
+import { fields, type ConfigV1, type Header } from "./schema.js";
 import { resolveProfile, type Profile } from "./profile.js";
 import { ids } from "../rules/registry.js";
 type Effect = "output" | "settings" | "conditional" | "potential";
@@ -18,10 +18,17 @@ export type ImpactGroup = {
   count: number;
   detail: Detail;
 };
-export function* impactSteps(
-  before: ConfigV1,
-  after: ConfigV1,
-): Generator<ImpactGroup | undefined> {
+
+type RoleChange = {
+  a: Profile;
+  b: Profile;
+  child: boolean;
+  limit: boolean;
+  reset: boolean;
+  effect: Effect;
+};
+
+function compareRoles(before: ConfigV1, after: ConfigV1) {
   // Compare rendered text once per repeated input. Retain only a small local cache.
   const outputs = new Map<string, string>();
   function textOf(p: Profile) {
@@ -45,6 +52,92 @@ export function* impactSteps(
   const suspended = before.reset && after.reset;
   const activeBefore = suspended ? { ...before, reset: false } : before;
   const activeAfter = suspended ? { ...after, reset: false } : after;
+
+  return (h: Header): RoleChange | undefined => {
+    const { origin } = h;
+    const a = resolveProfile(activeBefore, h),
+      b = resolveProfile(activeAfter, h);
+    const child = !!origin && before.children !== after.children;
+    const limit = !!origin && before.childBudget !== after.childBudget;
+    const delegated =
+      !!origin &&
+      ((before.children === "delegate" && a.enabled && !before.reset) ||
+        (after.children === "delegate" && b.enabled && !after.reset));
+    const same =
+      JSON.stringify({ ...a, revision: 0 }) ===
+      JSON.stringify({ ...b, revision: 0 });
+    const reset = before.reset !== after.reset;
+    if (!child && !limit && same && !reset) return;
+
+    let effect: Effect;
+    if ((!a.enabled && !b.enabled) || (same && limit && !child && !delegated))
+      effect = "potential";
+    else if (suspended) {
+      const actualA = resolveProfile(before, h),
+        actualB = resolveProfile(after, h);
+      effect =
+        textOf(actualA) !== textOf(actualB)
+          ? "output"
+          : child ||
+              actualA.costModel !== actualB.costModel ||
+              actualA.adaptive !== actualB.adaptive ||
+              JSON.stringify(actualA.experiment) !==
+                JSON.stringify(actualB.experiment)
+            ? "settings"
+            : "potential";
+    } else if (delegated) effect = "conditional";
+    else effect = !same && textOf(a) !== textOf(b) ? "output" : "settings";
+
+    return { a, b, child, limit, reset, effect };
+  };
+}
+
+function collectChanges(
+  change: RoleChange,
+  fieldsChanged: Set<string>,
+  rulesChanged: Set<string>,
+) {
+  const { a, b, child, limit, reset } = change;
+  if (reset) fieldsChanged.add("reset");
+  for (const key of fields)
+    if (
+      a.settings[key] !== b.settings[key] ||
+      a.sources[key] !== b.sources[key]
+    )
+      fieldsChanged.add(key);
+  for (const key of ids)
+    if (
+      a.policy[key] !== b.policy[key] ||
+      a.sources["rule:" + key] !== b.sources["rule:" + key]
+    )
+      rulesChanged.add(key);
+  if (child) fieldsChanged.add("children");
+  if (limit) fieldsChanged.add("childBudget");
+  if (
+    JSON.stringify(a.sources) !== JSON.stringify(b.sources) ||
+    JSON.stringify(a.trace) !== JSON.stringify(b.trace)
+  )
+    fieldsChanged.add("sources");
+  if (JSON.stringify(a.chain) !== JSON.stringify(b.chain))
+    fieldsChanged.add("chain");
+  for (const key of [
+    "instructions",
+    "glossary",
+    "budget",
+    "enabled",
+    "costModel",
+    "adaptive",
+    "experiment",
+  ] as const)
+    if (JSON.stringify(a[key]) !== JSON.stringify(b[key]))
+      fieldsChanged.add(key);
+}
+
+export function* impactSteps(
+  before: ConfigV1,
+  after: ConfigV1,
+): Generator<ImpactGroup | undefined> {
+  const compare = compareRoles(before, after);
   const sharedLocal =
     before.children === "local" &&
     after.children === "local" &&
@@ -61,73 +154,11 @@ export function* impactSteps(
       origins: Origin[] = [],
       effects: Partial<Record<Origin, Effect>> = {};
     for (const origin of roles) {
-      const h = { cwd, id, agentPreset, origin },
-        a = resolveProfile(activeBefore, h),
-        b = resolveProfile(activeAfter, h);
-      const child = !!origin && before.children !== after.children;
-      const limit = !!origin && before.childBudget !== after.childBudget;
-      const delegated =
-        !!origin &&
-        ((before.children === "delegate" && a.enabled && !before.reset) ||
-          (after.children === "delegate" && b.enabled && !after.reset));
-      const same =
-        JSON.stringify({ ...a, revision: 0 }) ===
-        JSON.stringify({ ...b, revision: 0 });
-      const reset = before.reset !== after.reset;
-      if (!child && !limit && same && !reset) continue;
-      if (reset) fieldsChanged.add("reset");
+      const change = compare({ cwd, id, agentPreset, origin });
+      if (!change) continue;
       const role = origin ? "subagent" : "main";
-      if ((!a.enabled && !b.enabled) || (same && limit && !child && !delegated))
-        effects[role] = "potential";
-      else if (suspended) {
-        const actualA = resolveProfile(before, h),
-          actualB = resolveProfile(after, h);
-        effects[role] =
-          textOf(actualA) !== textOf(actualB)
-            ? "output"
-            : child ||
-                actualA.costModel !== actualB.costModel ||
-                actualA.adaptive !== actualB.adaptive ||
-                JSON.stringify(actualA.experiment) !==
-                  JSON.stringify(actualB.experiment)
-              ? "settings"
-              : "potential";
-      } else if (delegated) effects[role] = "conditional";
-      else
-        effects[role] =
-          !same && textOf(a) !== textOf(b) ? "output" : "settings";
-      for (const key of fields)
-        if (
-          a.settings[key] !== b.settings[key] ||
-          a.sources[key] !== b.sources[key]
-        )
-          fieldsChanged.add(key);
-      for (const key of ids)
-        if (
-          a.policy[key] !== b.policy[key] ||
-          a.sources["rule:" + key] !== b.sources["rule:" + key]
-        )
-          rulesChanged.add(key);
-      if (child) fieldsChanged.add("children");
-      if (limit) fieldsChanged.add("childBudget");
-      if (
-        JSON.stringify(a.sources) !== JSON.stringify(b.sources) ||
-        JSON.stringify(a.trace) !== JSON.stringify(b.trace)
-      )
-        fieldsChanged.add("sources");
-      if (JSON.stringify(a.chain) !== JSON.stringify(b.chain))
-        fieldsChanged.add("chain");
-      for (const key of [
-        "instructions",
-        "glossary",
-        "budget",
-        "enabled",
-        "costModel",
-        "adaptive",
-        "experiment",
-      ] as const)
-        if (JSON.stringify(a[key]) !== JSON.stringify(b[key]))
-          fieldsChanged.add(key);
+      effects[role] = change.effect;
+      collectChanges(change, fieldsChanged, rulesChanged);
       origins.push(role);
     }
     if (!origins.length) {
