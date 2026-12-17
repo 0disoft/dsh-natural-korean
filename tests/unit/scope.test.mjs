@@ -35,3 +35,22 @@ test("기본값으로 되돌린 뒤 이전 대화 설정이 남지 않는다", (
   assert.equal(scope(settings, h).config.tone, "반말");
   assert.equal(scope({}, h).scope, "전역");
 });
+import { inspect } from "../../dist/index.js";
+test("다른 항목의 설정 오류는 정상 대화에 영향을 주지 않는다", () => {
+  const settings = {
+    rule_grammar: false,
+    scopes: JSON.stringify({
+      sessions: {
+        a: { tone: "해요체" },
+        b: { tone: "잘못된말투", style: "업무" },
+      },
+    }),
+  };
+  const a = inspect(settings, { id: "a" });
+  assert.match(a.text, /해요체/);
+  assert.equal(a.sources.tone, "대화");
+  assert.ok(!a.active.includes("grammar"));
+  assert.match(a.warnings.join(""), /sessions\[2\] tone/);
+  assert.match(inspect(settings, { id: "b" }).text, /업무 목적/);
+  assert.equal(inspect({ tone: "틀림" }).warnings.length, 1);
+});

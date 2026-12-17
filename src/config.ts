@@ -4,7 +4,14 @@ function choice(key: Key, label: string) {
   return z.union(values).default(values[0]).description(label).volatile();
 }
 import z from "@deepseek-ai/schemastery";
+import { optional, meta } from "./rules/registry.js";
 export const Config = z.object({
+  ...Object.fromEntries(
+    optional.map((id) => [
+      "rule_" + id,
+      z.boolean().default(true).description(meta[id].label).volatile(),
+    ]),
+  ),
   reset: z
     .boolean()
     .default(false)

@@ -1,13 +1,17 @@
 import { keys, preference } from "../profiles/presets.js";
 import { resolve } from "../rules/resolver.js";
-import { rules } from "../rules/registry.js";
+import { rules, optional } from "../rules/registry.js";
 import { read, type Input } from "../config.js";
 export function snapshot(config: Input) {
   return Object.fromEntries(
-    ["enabled", "disabled", "extra", "mode", ...keys].map((k) => [
-      k,
-      read(config, k),
-    ]),
+    [
+      ...optional.map((id) => "rule_" + id),
+      "enabled",
+      "disabled",
+      "extra",
+      "mode",
+      ...keys,
+    ].map((k) => [k, read(config, k)]),
   );
 }
 export function build(s: Input) {
@@ -17,6 +21,7 @@ export function build(s: Input) {
     typeof s.disabled === "string"
       ? s.disabled.split(",").map((x) => x.trim())
       : [];
+  for (const id of optional) if (s["rule_" + id] === false) disabled.push(id);
   const preferences = keys.map((k) => preference(k, s[k])).filter(Boolean);
   const extra = typeof s.extra === "string" ? s.extra.trim() : "";
   const limit = light ? 60 : detailed ? 500 : 160;

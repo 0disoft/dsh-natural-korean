@@ -75,6 +75,10 @@ try {
       await ctx.plugin(service.default ?? service.SessionDataService, {});
     }
   }
+  const { default: Commands } = await load(
+    req.resolve("@deepseek-ai/dsh-commands"),
+  );
+  await ctx.plugin(Commands, {});
   const host = ctx.plugin(SystemPrompt, {});
   await host;
   const baseline = renderPrompt(await ctx.systemPrompt.assemble());
@@ -82,12 +86,20 @@ try {
     const config = { enabled, tone: "해요체", style: "개발" };
     const fork = ctx.plugin(plugin, config);
     await fork;
+    const agent = { session: { header: { id: "test" } } };
+    const entry = ctx.commands.view(agent).get("natural-korean");
+    assert.ok(entry);
+    const result = await entry.definition.handler({ agent });
+    assert.match(result.text, enabled ? /조립 확인/ : /꺼짐/);
     const assembled = await ctx.systemPrompt.assemble();
     const report = inspect(config, {}, assembled);
     assert.equal(report.status, enabled ? "조립 확인" : "꺼짐");
     if (enabled) assert.match(renderPrompt(assembled), /해요체/);
     else assert.equal(renderPrompt(assembled), baseline);
     await fork.dispose();
+    assert.ok(
+      !ctx.commands.list(agent).some((item) => item.name === "natural-korean"),
+    );
     assert.equal(renderPrompt(await ctx.systemPrompt.assemble()), baseline);
   }
   await host.dispose();

@@ -6,38 +6,51 @@ type MapOfSettings = Record<string, Input>;
 function object(x: unknown): x is Input {
   return !!x && typeof x === "object" && !Array.isArray(x);
 }
-export function parseScopes(raw: string) {
-  if (raw.length > 32768) throw Error("범위 설정은 32768자까지 가능합니다.");
-  const root = JSON.parse(raw || "{}");
-  if (
-    !object(root) ||
-    Object.keys(root).some((k) => !["projects", "sessions"].includes(k))
-  )
-    throw Error("projects 또는 sessions가 필요합니다.");
+function valid(k: string, v: unknown) {
+  return (
+    typeof v === "string" &&
+    (k === "extra" ||
+      (k === "mode" && ["기본", "경량", "상세"].includes(v)) ||
+      keys.some((key) => key === k && Object.hasOwn(presets[key], v)))
+  );
+}
+export function parseScopes(raw: string, strict = true) {
+  const warnings: string[] = [];
+  function warn(message: string) {
+    if (strict) throw Error(message);
+    warnings.push(message);
+  }
+  let root: Input = {};
+  try {
+    if (raw.length > 32768) throw Error();
+    const parsed = JSON.parse(raw || "{}");
+    if (!object(parsed)) throw Error();
+    root = parsed;
+  } catch {
+    warn("범위 설정 JSON과 길이(32768자)를 확인하세요.");
+  }
+  if (Object.keys(root).some((k) => !["projects", "sessions"].includes(k)))
+    warn("projects와 sessions만 지원합니다.");
   function group(key: string) {
-    const data = root[key] ?? {};
-    if (!object(data)) throw Error(key);
     const out: MapOfSettings = Object.create(null);
-    for (const [id, settings] of Object.entries(data)) {
-      if (!id || !object(settings) || (key === "projects" && !isAbsolute(id)))
-        throw Error("절대 경로나 대화 ID를 확인하세요.");
-      for (const [k, v] of Object.entries(settings)) {
-        if (
-          (k === "extra" && typeof v === "string") ||
-          (k === "mode" &&
-            typeof v === "string" &&
-            ["경량", "기본", "상세"].includes(v)) ||
-          keys.some(
-            (field) =>
-              k === field &&
-              typeof v === "string" &&
-              Object.hasOwn(presets[field], v),
-          )
-        )
-          continue;
-        throw Error("허용되지 않는 범위 설정: " + k);
+    const data = root[key] ?? {};
+    if (!object(data)) {
+      warn(key + " 객체를 확인하세요.");
+      return out;
+    }
+    for (const [i, [id, settings]] of Object.entries(data).entries()) {
+      const location = key + "[" + (i + 1) + "]";
+      if (!id || !object(settings) || (key === "projects" && !isAbsolute(id))) {
+        warn(location + " 경로나 설정 오류");
+        continue;
       }
-      out[key === "projects" ? resolve(id) : id] = settings;
+      const values: Input = {};
+      for (const [k, v] of Object.entries(settings)) {
+        if (valid(k, v)) values[k] = v;
+        else warn(location + " " + k + " 설정 오류");
+      }
+      if (Object.keys(values).length)
+        out[key === "projects" ? resolve(id) : id] = values;
     }
     return out;
   }
@@ -47,6 +60,7 @@ export function parseScopes(raw: string) {
     projects,
     sessions,
     paths: Object.keys(projects).sort((a, b) => b.length - a.length),
+    warnings,
   };
 }
 export function createScope() {
@@ -57,11 +71,7 @@ export function createScope() {
     const raw = read(base, "scopes") ?? "";
     if (typeof raw === "string" && last !== raw) {
       last = raw;
-      try {
-        maps = parseScopes(raw);
-      } catch {
-        maps = parseScopes("");
-      }
+      maps = parseScopes(raw, false);
     }
     const cwd = h.cwd;
     const project =
@@ -74,19 +84,41 @@ export function createScope() {
           })
         : undefined;
     const session = h.id ? maps.sessions[h.id] : undefined;
-    const result = {
-      ...base,
-      ...(project ? maps.projects[project] : {}),
-      ...session,
-    };
-    const child = read(base, "children");
+    const local = project ? maps.projects[project] : {};
+    const config = { ...base, ...local, ...session };
+    const sources: Record<string, string> = Object.fromEntries(
+      [...keys, "mode", "extra"].map((k) => [
+        k,
+        session && Object.hasOwn(session, k)
+          ? "대화"
+          : Object.hasOwn(local, k)
+            ? "프로젝트"
+            : "전역",
+      ]),
+    );
     if (h.origin === "subagent") {
-      if (child === "끄기") result.enabled = false;
-      else if (child !== "동일") result.mode = "경량";
+      const child = read(base, "children");
+      if (child === "끄기") {
+        config.enabled = false;
+        sources.enabled = "하위 에이전트";
+      } else if (child !== "동일") {
+        config.mode = "경량";
+        sources.mode = "하위 에이전트";
+      }
+    }
+    const warnings = [...maps.warnings];
+    for (const k of [...keys, "mode", "extra"]) {
+      const value = read(config, k);
+      if (value !== undefined && !valid(k, value)) {
+        warnings.push(k + " 기본값 적용");
+        delete config[k];
+      }
     }
     return {
-      config: result,
+      config,
       scope: session ? "대화" : project ? "프로젝트" : "전역",
+      sources,
+      warnings,
     };
   };
 }

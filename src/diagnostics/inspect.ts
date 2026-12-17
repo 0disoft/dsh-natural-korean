@@ -1,7 +1,7 @@
 import { type Input, read } from "../config.js";
-import { type Header, createScope, parseScopes } from "../profiles/scope.js";
+import { type Header, createScope } from "../profiles/scope.js";
 import { build, snapshot } from "../prompt/compiler.js";
-import { SECTION } from "../plugin/register.js";
+import { SECTION } from "../plugin/section.js";
 import { optional } from "../rules/registry.js";
 export type Assembly = { sections: readonly { name: string; text: string }[] };
 export function inspect(
@@ -9,16 +9,8 @@ export function inspect(
   header: Header = {},
   assembly?: Assembly,
 ) {
-  const { config, scope } = createScope()(settings, header);
+  const { config, scope, sources, warnings } = createScope()(settings, header);
   const plan = build(snapshot(config));
-  const warnings: string[] = [];
-  const raw = read(config, "scopes");
-  if (typeof raw === "string")
-    try {
-      parseScopes(raw);
-    } catch {
-      warnings.push("범위 설정 오류로 전역 설정만 적용");
-    }
   const disabled = read(config, "disabled");
   if (
     typeof disabled === "string" &&
@@ -45,6 +37,7 @@ export function inspect(
   return {
     ...plan,
     scope,
+    sources,
     status,
     warnings,
     chars: [...plan.text].length,
