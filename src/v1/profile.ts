@@ -145,9 +145,10 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
   }
   const budget = max ?? defaultBudget(settings.mode);
   return freeze({
-    experiment: doc.experiment ? structuredClone(doc.experiment) : undefined,
-    adaptive: doc.adaptive ?? false,
-    costModel: doc.costModel ?? "flash-v4",
+    experiment:
+      !doc.reset && doc.experiment ? structuredClone(doc.experiment) : undefined,
+    adaptive: !doc.reset && (doc.adaptive ?? false),
+    costModel: doc.reset ? "flash-v4" : (doc.costModel ?? "flash-v4"),
     revision: doc.revision,
     enabled,
     settings,

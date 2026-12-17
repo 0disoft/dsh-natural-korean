@@ -108,3 +108,23 @@ test("실제 문구 순서와 위임 상태를 구분한다", () => {
     subagent: "conditional",
   });
 });
+test("기본값 임시 사용은 비용 모델과 적응형 실험을 함께 중단하고 해제 시 복구한다", () => {
+  const saved = doc({
+    costModel: "utf8",
+    budget: { maxTokens: 1500 },
+    adaptive: true,
+    experiment: {
+      model: "x",
+      dataset: "a".repeat(64),
+      variants: { grammar: "nuance" },
+    },
+  });
+  const paused = doc({ ...saved, reset: true });
+  for (const header of [{}, { origin: "subagent" }]) {
+    assert.deepEqual(
+      api.resolveProfile(paused, header),
+      { ...api.resolveProfile(doc(), header), chain: [] },
+    );
+  }
+  assert.deepEqual(doc({ ...paused, reset: false }), saved);
+});
