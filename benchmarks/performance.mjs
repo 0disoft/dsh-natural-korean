@@ -1,46 +1,32 @@
-import { createCompiler, build } from "../dist/prompt/compiler.js";
-const f = createCompiler();
-for (const mode of ["경량", "기본", "상세"]) {
-  const s = { mode },
-    text = f(s);
-  const times = Array.from({ length: 10000 }, () => {
-    const t = performance.now();
-    f(s);
-    return performance.now() - t;
-  }).sort((a, b) => a - b);
-  console.log(
-    JSON.stringify({
-      mode,
-      budget: build(s).budget,
-      chars: text.length,
-      p95ms: times[9500],
-      text,
-    }),
-  );
-}
-import { createScope } from "../dist/profiles/scope.js";
-import { resolve } from "node:path";
+import { runtime } from "../dist/v1/runtime.js";
+import { compilePlan, resolveProfile, validateConfig } from "../dist/index.js";
 for (const n of [0, 100, 500]) {
-  const c = {
-    scopes: JSON.stringify({
-      projects: Object.fromEntries(
-        Array.from({ length: n }, (_, i) => [
-          resolve("/p" + i),
-          { tone: "해요체" },
-        ]),
-      ),
-    }),
-  };
-  for (const changing of [false, true]) {
-    const scope = createScope(),
-      compile = createCompiler();
-    if (scope(c).warnings.length) throw Error("잘못된 성능 평가 설정");
-    const times = Array.from({ length: 2000 }, (_, i) => {
-      const header = { cwd: resolve("outside" + (changing ? i : 0)) };
+  const doc = validateConfig({
+    schemaVersion: 1,
+    projects: Object.fromEntries(
+      Array.from({ length: n }, (_, i) => ["/p" + i, { tone: "polite" }]),
+    ),
+  });
+  const run = runtime({ document: JSON.stringify(doc) });
+  if (run().error) throw Error("설정 유효성 실패");
+  for (const scenario of ["same", "alternating", "new"]) {
+    const samples = [];
+    for (let i = 0; i < 2000; i++) {
+      const header = {
+        id: "s" + i,
+        cwd:
+          "/p" +
+          (scenario === "same" ? 0 : scenario === "alternating" ? i % 2 : i),
+      };
       const start = performance.now();
-      compile(scope(c, header).config);
-      return performance.now() - start;
-    }).sort((a, b) => a - b);
-    console.error({ projects: n, changing, p95ms: times[1900] });
+      const { plan } = run(header);
+      samples.push(performance.now() - start);
+      if (
+        i % 50 === 0 &&
+        plan.text !== compilePlan(resolveProfile(doc, header)).text
+      )
+        throw Error("캐시 불일치");
+    }
+    console.log({ n, scenario, p95ms: samples.sort((a, b) => a - b)[1900] });
   }
 }

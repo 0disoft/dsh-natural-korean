@@ -216,3 +216,22 @@ test("실험 조합은 계획이 일치하는 개발 문항만 사용하고 작�
   results.all.planId = "bad";
   assert.throws(() => effects({ results }));
 });
+test("공유와 선택 무효화, 새 대화 설정 분리", async () => {
+  const { runtime } = await import("../../dist/v1/runtime.js");
+  const doc = { schemaVersion: 1, projects: { "/work": { tone: "formal" } } };
+  const input = { document: JSON.stringify(doc) },
+    run = runtime(input);
+  const a = run({ id: "a" }).plan;
+  assert.equal(a, run({ id: "b" }).plan);
+  const b = run({ cwd: "/work" }).plan;
+  input.document = JSON.stringify({
+    ...doc,
+    revision: 2,
+    sessions: { a: { tone: "casual" } },
+  });
+  assert.match(run({ id: "a" }).plan.text, /반말/);
+  assert.equal(run({ cwd: "/work" }).plan.decisions, b.decisions);
+  assert.equal(run({ id: "b" }).plan.revision, 2);
+  assert.equal(run({ id: "b" }).plan.text, a.text);
+  assert.notEqual(runtime(input)().plan, run().plan);
+});

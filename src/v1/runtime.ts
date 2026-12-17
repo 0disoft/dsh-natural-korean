@@ -1,9 +1,11 @@
+import { planCache } from "./cache.js";
 import { delegation } from "./delegate.js";
 import { read, type Input } from "../config.js";
 import { migrateConfig, type Header, type ConfigV1 } from "./schema.js";
 import { validateConfig, compilePlan, resolveProfile } from "./engine.js";
 export function runtime(config: Input) {
   const parents = delegation();
+  const cache = planCache();
   let accepted: ConfigV1 | undefined,
     last: string | undefined,
     error = "";
@@ -16,18 +18,24 @@ export function runtime(config: Input) {
           .filter((k) => k !== "document")
           .map((k) => [k, read(config, k)]),
       );
-    const signature = JSON.stringify(source);
+    const signature =
+      typeof raw === "string" && raw
+        ? "v1" + raw
+        : "legacy" + JSON.stringify(source);
     if (signature !== last) {
       last = signature;
       try {
         const next = validateConfig(raw ? raw : migrateConfig(source));
         parents.clear();
+        cache.refresh(next);
         accepted = next;
         error = "";
       } catch (e) {
         error = "설정 거부: " + (e instanceof Error ? e.message : "invalid");
       }
     }
+    if (accepted && accepted.children !== "delegate")
+      return { plan: cache.get(accepted, h), error };
     const profile = resolveProfile(
       accepted ?? migrateConfig({ enabled: false }),
       h,
