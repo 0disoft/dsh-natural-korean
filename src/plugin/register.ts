@@ -1,11 +1,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-system-prompt";
-import { read, type Input } from "../config.js";
-import { resolve } from "../rules/resolver.js";
-import { rules } from "../rules/registry.js";
-const core = resolve()
-  .map((id) => rules[id])
-  .join("\n");
+import type { Input } from "../config.js";
+import { compile } from "../prompt/compiler.js";
 export const SECTION = "natural-korean:style";
 export function apply(ctx: Context, config: Input = {}) {
   ctx.effect(
@@ -15,7 +11,7 @@ export function apply(ctx: Context, config: Input = {}) {
         order:
           ctx.systemPrompt.getSectionOrder("DEPLOYMENT_PERSONA_PREFIX") + 20,
         interpolate: false,
-        text: () => (read(config, "enabled") === false ? "" : core),
+        text: () => compile(config),
       }),
     "한국어 문체",
   );

@@ -1,5 +1,20 @@
+import { presets, type Key } from "./profiles/presets.js";
+function choice(key: Key, label: string) {
+  const values = Object.keys(presets[key]);
+  return z.union(values).default(values[0]).description(label).volatile();
+}
 import z from "@deepseek-ai/schemastery";
 export const Config = z.object({
+  tone: choice("tone", "말투"),
+  length: choice("length", "답변 길이"),
+  style: choice("style", "문서 유형"),
+  format: choice("format", "서식"),
+  emoji: choice("emoji", "이모지"),
+  extra: z
+    .string()
+    .default("")
+    .description("추가 문체 지침 (최대 500자)")
+    .volatile(),
   enabled: z
     .boolean()
     .default(true)
