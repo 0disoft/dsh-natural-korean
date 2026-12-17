@@ -1,3 +1,4 @@
+import { hostSchema } from "./host-schema.mjs";
 import { contrast } from "./datasets/contrast.mjs";
 // Opt-in only. The host may persist benchmark sessions in its own history.
 import { execFileSync } from "node:child_process";
@@ -12,14 +13,10 @@ import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { full } from "./datasets/full.mjs";
 import { resume, digest } from "./session.mjs";
-import {
-  compilePlan,
-  resolveProfile,
-  migrateConfig,
-  renderPrompt,
-  validateConfig,
-  receipt,
-} from "../dist/index.js";
+import { pathToFileURL } from "node:url";
+const entry = resolve(process.env.NK_ENTRY || "dist/index.js");
+const { compilePlan, resolveProfile, migrateConfig, validateConfig, receipt } =
+  await import(pathToFileURL(entry));
 import { optional } from "../dist/rules/registry.js";
 const [
   cli,
@@ -75,7 +72,7 @@ if (variant === "natural") {
 }
 const main =
   variant === "natural"
-    ? resolve("dist/index.js")
+    ? entry
     : variant === "fluent"
       ? process.env.FLUENT_ENTRY
       : null;
@@ -95,12 +92,24 @@ try {
     overlay.push({
       insert: [{ id: "nk-evaluation", name: resolve(main), config: options }],
     });
+  const observations = join(cwd, "observations");
+  if (variant === "natural")
+    overlay[1].insert.push({
+      id: "nk-observer",
+      name: resolve(import.meta.dirname, "observer.mjs"),
+    });
   writeFileSync(patch, JSON.stringify(overlay));
   const run = (...args) =>
     execFileSync(
       process.execPath,
       [resolve(cli), "headless", "--patch", patch, ...args],
-      { cwd, timeout: 120000, encoding: "utf8", maxBuffer: 32e6 },
+      {
+        cwd,
+        env: { ...process.env, NK_OBSERVATIONS: observations },
+        timeout: 120000,
+        encoding: "utf8",
+        maxBuffer: 32e6,
+      },
     );
   const config = run("--dump-config");
   if (main && !config.includes(resolve(main)))
@@ -113,56 +122,66 @@ try {
     throw Error("비교에 영향을 주는 문체 플러그인이 이미 활성화돼 있습니다.");
   if (
     variant === "natural" &&
-    !run("--dump-config-schema").includes("한국어 문체 지침 사용")
+    !hostSchema(run).includes("한국어 문체 지침 사용")
   )
     throw Error("설정 검증 실패");
-  const prior = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : {};
-  const remaining = dataset
-    .slice(0, +limit)
-    .filter(
-      (r) => typeof prior[r.id] !== "string" || !prior[r.id].trim(),
-    ).length;
+  const preview = process.env.NK_VALIDATE_ONLY === "1";
+  const plan =
+    variant === "natural"
+      ? receipt(compilePlan(resolveProfile(migrateConfig(options))))
+      : null;
+  const rows = (process.env.NK_EXPERIMENT ? balanced(dataset) : dataset).slice(
+    0,
+    +limit,
+  );
+  const settings = {
+    provider,
+    model,
+    variant,
+    options,
+    dataset: digest(dataset),
+    plan,
+    prompt:
+      plan?.contentHash ?? (main ? digest(readFileSync(main, "utf8")) : null),
+    host: execFileSync(process.execPath, [resolve(cli), "--version"], {
+      encoding: "utf8",
+    }).trim(),
+    ...(process.env.NK_EXPERIMENT
+      ? {
+          experiment: process.env.NK_EXPERIMENT,
+          questions: digest(rows.map((r) => r.id).sort()),
+        }
+      : {}),
+  };
+  const { answers, save } = resume(resolve(out), settings, preview);
+
+  if (
+    process.env.NK_EXPERIMENT &&
+    Object.keys(answers).some((id) => !rows.some((r) => r.id === id))
+  )
+    throw Error("실험 범위 밖의 응답");
+  const remaining = rows.filter((r) => !answers[r.id]).length;
+  if (!preview && remaining > Number(process.env.NK_MAX_CALLS ?? Infinity))
+    throw Error("실행 한도 초과");
   console.log(
     JSON.stringify({
       variant,
       provider,
       model,
+      host: settings.host,
+      planId: plan?.planId,
       split: process.env.NK_SPLIT || "all",
       requested: +limit,
       remaining,
-      plannedCalls: process.env.NK_VALIDATE_ONLY === "1" ? 0 : remaining,
+      plannedCalls: preview ? 0 : remaining,
       auth: "unverified",
     }),
   );
-  if (process.env.NK_VALIDATE_ONLY === "1")
-    console.log("모델 호출 없이 설정 확인");
-  else {
-    const file = resolve(out);
-    const { answers, save } = resume(file, {
-      provider,
-      model,
-      variant,
-      options,
-      dataset: digest(dataset),
-      plan:
-        variant === "natural"
-          ? receipt(compilePlan(resolveProfile(migrateConfig(options))))
-          : null,
-      prompt:
-        variant === "natural"
-          ? digest(
-              renderPrompt(compilePlan(resolveProfile(migrateConfig(options)))),
-            )
-          : main
-            ? digest(readFileSync(main, "utf8"))
-            : null,
-      host: execFileSync(process.execPath, [resolve(cli), "--version"], {
-        encoding: "utf8",
-      }).trim(),
-    });
-    for (const row of dataset.slice(0, +limit)) {
+  if (!preview) {
+    for (const row of rows) {
       if (typeof answers[row.id] === "string" && answers[row.id].trim())
         continue;
+      rmSync(observations, { force: true });
       let text;
       try {
         text = run(
@@ -180,9 +199,34 @@ try {
         throw error;
       }
       if (!text) throw Error(row.id);
-      save(row.id, text);
+      save(
+        row.id,
+        text,
+        existsSync(observations)
+          ? readFileSync(observations, "utf8")
+              .trim()
+              .split("\n")
+              .map((line) => JSON.parse(line))
+          : [],
+      );
     }
   }
 } finally {
   rmSync(cwd, { recursive: true, force: true });
+}
+
+// Interleave groups while keeping original questions ahead of paraphrases.
+function balanced(dataset) {
+  return [true, false].flatMap((original) => {
+    const groups = Object.values(
+      Object.groupBy(
+        dataset.filter((r) => (!r.source || r.id === r.source) === original),
+        (r) => r.group,
+      ),
+    );
+    const result = [];
+    for (let i = 0; groups.some((group) => i < group.length); i++)
+      for (const group of groups) if (group[i]) result.push(group[i]);
+    return result;
+  });
 }

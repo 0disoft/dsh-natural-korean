@@ -50,7 +50,7 @@ node benchmarks/regression.mjs 이전.json 이후.json은 새로 생긴 원문 �
 
 ## 규칙 변형 실험
 
-node benchmarks/ablation.mjs technical deepseek-flash로 단일·두 규칙 제외와 문구 길이 변형별 설정과 계획을 만듭니다. 각 항목의 config만 파일로 저장하고 NK_CONFIG에 지정하면 해당 설정으로 비교합니다. NK_SPLIT=development로 개발 집합을 사용하세요. benchmarks/effects.mjs는 style, model, results를 담은 JSON을 읽습니다. results의 각 키는 실험 이름이고 값은 planId와 ratings(문항 ID별 0~1 평가값)를 가집니다. 동일한 개발 입력과 계획 ID만 비교합니다. 후보는 원 질문 30개 이상이며 비용이 늘지 않고 평균 평가가 개선될 때만 제시합니다. 후보를 자동 적용하지 않습니다. 최종 반영 전에는 별도 holdout 집합의 검증과 검토가 필요합니다.
+node benchmarks/ablation.mjs technical deepseek-flash로 단일·두 규칙 제외와 문구 길이 변형별 설정과 계획을 만듭니다. 각 항목의 config만 파일로 저장하고 NK_CONFIG에 지정하면 해당 설정으로 비교합니다. NK_SPLIT=development로 개발 집합을 사용하세요. benchmarks/effects.mjs는 style, model, results를 담은 JSON을 읽습니다. results의 각 키는 실험 이름이고 값은 planId와 ratings(문항 ID별 0~1 평가값)를 가집니다. 동일한 개발 입력과 계획 ID만 비교합니다. v1.23부터 수동 점수는 평균과 규칙 간 상호작용을 탐색하는 용도로만 사용합니다. 후보 선정에는 아래 블라인드 평가 기록이 필요합니다.
 
 ## 1.19 통합 검사
 
@@ -58,8 +58,52 @@ npm run audit-release -- 명령에 세 호스트의 lib/bin.js 경로를 전달�
 
 NK_VALIDATE_ONLY=1은 남은 호출 수와 구성을 확인하며 인증을 보증하지 않습니다. 실제 실행은 먼저 한 건으로 로그인과 응답을 확인하세요. NK_SPLIT=contrast는 별도 반례 12건입니다. 평가용 설정은 범위에 따라 변하지 않는 전역 설정으로 준비하세요. blind.mjs와 regression.mjs는 응답 옆의 .meta.json을 요구합니다. NK_BEFORE와 NK_AFTER를 함께 지정하면 통합 검사에도 원문 및 형식 비교가 포함됩니다. 응답, 설정, 비교 키는 로컬에서 보호하세요.
 
-새 블라인드 평가 폴더에는 protocol.json도 필요합니다. 평가자에게는 rows.json만 전달합니다. vote는 필수이며 criteria의 자연스러움, 의미, 형식, 말투, 기술 용어는 평가할 항목마다 모두 A, B 또는 tie로 채웁니다. score.mjs는 입력 본문과 모델·호스트·데이터셋 및 계획 해시를 검증하고 원 질문 단위로 2천 회 재표집한 구간과 평가자 일치율을 냅니다. 작은 집합의 결과는 참고용입니다. effects.mjs의 proposal은 별도 최종 평가를 거쳐야 하는 후보입니다.
+새 블라인드 평가 폴더에는 protocol.json도 필요합니다. 평가자에게는 rows.json만 전달합니다. vote는 필수이며 criteria의 자연스러움, 의미, 형식, 말투, 기술 용어는 평가할 항목마다 모두 A, B 또는 tie로 채웁니다. score.mjs는 입력 본문과 모델·호스트·데이터셋 및 계획 해시를 검증하고 원 질문 단위로 2천 회 재표집한 구간과 평가자 일치율을 냅니다. 작은 집합의 결과는 참고용입니다. 후보의 최종 반영은 사람이 결정합니다.
 
 ## v1.21 변경 분석 성능
 
 npm run bench는 전역 설정, 상위 경로, 단일 세션을 변경하고 첫 50개 및 전체 결과의 계산 시간을 다섯 번 측정해 중앙값을 출력합니다. NK_PERF_GATE=1이면 첫 페이지 100ms, 전역 및 상위 변경 250ms, 세션 변경 30ms 기준을 적용합니다. 웹 검사는 1만 조합 문서를 입력해 요약이 표시되는 프레임까지의 시간과 50ms 이상 장기 작업을 기록하고 101번째 이후 범위로 이동합니다. 브라우저 측정에는 렌더링과 기기 부하가 포함됩니다.
+
+## v1.23 비교 실험과 규칙 선정
+
+저장소에서 npm run build 후 실행합니다. benchmarks/experiment.json은 개발 집합의 원 질문 30개를 분야별로 돌아가며 고릅니다. 모든 비교군이 같은 제공자와 모델, 문항을 사용합니다. 원 질문을 소진한 뒤에만 변형을 추가합니다.
+
+```sh
+DSH_BIN_JS="$(readlink -f "$(which dsh)")"
+node benchmarks/experiment.mjs "$DSH_BIN_JS" benchmarks/experiment.json .local/dev
+```
+
+기본 동작은 사전 검사입니다. 로그인과 과금을 확인한 뒤에만 명령 끝에 --execute를 추가하세요. maxCalls는 이번 실행에서 새로 시작할 문항별 DSH 요청 수를 제한합니다. 내부 재시도나 과금액은 제한하지 않습니다. 같은 명령을 다시 실행하면 저장된 답변을 건너뜁니다. 기존 결과의 설정, 호스트, 계획, 문항이 달라지면 새 폴더가 필요합니다. 한 폴더에서 여러 실행을 동시에 시작하지 마세요.
+
+제품 간 비교는 arms를 다음처럼 바꿀 수 있습니다. entry와 config는 실행 디렉터리 기준이며 신뢰하는 로컬 코드만 지정합니다. 이전 패키지는 해당 버전의 API로 계획을 만듭니다. 외부 비교군에는 score.mjs를 사용합니다.
+
+```json
+[
+  { "id": "base", "variant": "base" },
+  { "id": "fluent", "variant": "fluent", "entry": ".local/fluent/dist/index.js" },
+  { "id": "v1193", "variant": "natural", "entry": ".local/v1193/package/dist/index.js" },
+  { "id": "current", "variant": "natural" }
+]
+```
+
+규칙을 비교할 때는 예제 계획의 all과 후보 하나를 사용합니다. 두 응답 파일이 완성되면 다음 명령으로 평가표를 만듭니다.
+
+```sh
+node benchmarks/blind.mjs .local/dev/baseline.json .local/dev/compact.json .local/dev-review
+```
+
+평가자는 rows.json을 각각 복사해 vote와 naturalness, meaning, format, technical을 모두 채웁니다. tone은 선택입니다. 평가 결과를 평가 폴더에 저장하고 다음 내용을 .local/selection.json으로 작성한 뒤 `node benchmarks/effects.mjs .local/selection.json`을 실행합니다.
+
+```json
+{
+  "candidate": "grammar:compact",
+  "style": "technical",
+  "model": "deepseek-flash",
+  "development": { "dir": ".local/dev-review", "files": ["one.json", "two.json"] }
+}
+```
+
+- 후보 승리는 +1, 무승부는 0, 패배는 -1로 계산합니다. 평가자와 변형 질문을 원 질문별로 평균한 뒤 원 질문마다 같은 가중치를 줍니다. 종합과 자연스러움 모두 원 질문 30개 이상, 평균 차이 0.05 이상, 부트스트랩 95% 구간 하한이 0보다 커야 합니다. 여러 후보를 탐색한 결과는 확정적인 통계 증거로 해석하지 마세요.
+- 의미·형식·기술 표현에서 한 표라도 후보가 지거나, 보존 문자열·명령어·JSON 검사에서 새 오류가 생기거나, 지침 비용이 증가하면 blocked로 표시합니다. 두 계획의 조립 증거가 없거나 다를 때도 보류합니다.
+- needs-holdout이면 후보를 고정하고 같은 계획에서 split을 holdout, limit을 300, maxCalls를 두 비교군 기준 600으로 바꿔 별도 폴더에서 평가합니다. selection.json에 development와 같은 형식으로 holdout을 추가해 다시 실행하세요. 동일 모델·제공자·호스트와 동일 계획 쌍으로 최종 300문항까지 통과한 review 상태도 자동 적용되지 않습니다. 최종 집합을 반복해서 후보 탐색에 쓰지 마세요.
+- 임시 관찰 플러그인은 DSH의 system-prompt/assemble 이벤트에서 한국어 섹션의 해시와 관측 가능한 모델 정보를 읽습니다. .assembly.json에 응답 해시와 계획 ID를 함께 기록합니다. 이후의 프롬프트 변경과 제공자에게 실제 전달된 내용은 확인할 수 없습니다. 체크섬은 실수로 파일을 섞거나 변경한 경우를 검출하며 평가자 신원을 인증하지 않습니다.

@@ -1,0 +1,12 @@
+{
+  "provider": "deepseek-account",
+  "model": "deepseek-flash",
+  "split": "development",
+  "style": "technical",
+  "limit": 30,
+  "maxCalls": 60,
+  "arms": [
+    { "id": "baseline", "variant": "natural", "case": "all" },
+    { "id": "compact", "variant": "natural", "case": "grammar:compact" }
+  ]
+}

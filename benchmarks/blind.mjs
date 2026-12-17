@@ -1,3 +1,5 @@
+import { assemblyStatus, digest } from "./session.mjs";
+import { existsSync } from "node:fs";
 import { contrast } from "./datasets/contrast.mjs";
 import { axes, identity, verifyPair } from "./protocol.mjs";
 import { randomInt } from "node:crypto";
@@ -35,14 +37,26 @@ const rows = subset.map(({ id, prompt }) => {
     criteria: Object.fromEntries(axes.map((k) => [k, ""])),
   };
 });
+const assembly = [first, second].map((file, index) => {
+  const path = file + ".assembly.json";
+  const records = existsSync(path) ? read(path) : {};
+  return Object.fromEntries(
+    subset.map(({ id }) => [
+      id,
+      assemblyStatus(records[id], metadata[index], sources[index][id]),
+    ]),
+  );
+});
+const protocol = {
+  metadata: metadata.map(({ options, ...rest }) => rest),
+  assembly,
+  identities: Object.fromEntries(rows.map((r) => [r.id, identity(r)])),
+};
 mkdirSync(dir, { mode: 0o700 });
 for (const [name, data] of Object.entries({
   key,
   rows,
-  protocol: {
-    metadata: metadata.map(({ options, ...rest }) => rest),
-    identities: Object.fromEntries(rows.map((r) => [r.id, identity(r)])),
-  },
+  protocol: { ...protocol, checksum: digest({ key, protocol }) },
 }))
   writeFileSync(join(dir, name + ".json"), JSON.stringify(data, null, 2), {
     flag: "wx",

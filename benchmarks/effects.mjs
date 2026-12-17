@@ -1,9 +1,8 @@
-import {
-  validateConfig,
-  compilePlan,
-  resolveProfile,
-  receipt,
-} from "../dist/index.js";
+import { readReview } from "./score.mjs";
+import { interval } from "./protocol.mjs";
+import { digest } from "./session.mjs";
+import { evaluate } from "./evaluate.mjs";
+
 import { readFileSync } from "node:fs";
 import { experiments } from "./ablation.mjs";
 import { full } from "./datasets/full.mjs";
@@ -44,41 +43,9 @@ export function effects({ style, model, results }) {
       if (scores[x] !== undefined && scores[y] !== undefined)
         pairs[key] = scores.all - scores[x] - scores[y] + score;
     }
-    if (
-      key.includes(":") &&
-      groups.length >= 30 &&
-      score > scores.all &&
-      cases[key].receipt.used <= cases.all.receipt.used
-    ) {
-      const [id, variant] = key.split(":");
-      if (!candidates[id] || score > candidates[id].score)
-        candidates[id] = { variant, score };
-    }
   }
-  const config = structuredClone(cases.all.config);
-  let proposal = null;
-  for (const [id, { variant }] of Object.entries(candidates).sort(
-    (a, b) => b[1].score - a[1].score,
-  )) {
-    config.experiment.variants[id] = variant;
-    const plan = compilePlan(resolveProfile(validateConfig(config)));
-    if (
-      plan.used > cases.all.receipt.used ||
-      !Object.entries(config.experiment.variants).every(([k, v]) =>
-        plan.decisions.some(
-          (d) => d.id === k && d.variant === v && d.reason === "selected",
-        ),
-      )
-    ) {
-      delete config.experiment.variants[id];
-      continue;
-    }
-    proposal = {
-      config: structuredClone(config),
-      receipt: receipt(plan),
-      needsHoldout: true,
-    };
-  }
+  // Manual ratings are descriptive only. Promotion needs paired evidence.
+  const proposal = null;
   return {
     model,
     style,
@@ -89,11 +56,145 @@ export function effects({ style, model, results }) {
     proposal,
   };
 }
-if (import.meta.main)
-  console.log(
-    JSON.stringify(
-      effects(JSON.parse(readFileSync(process.argv[2], "utf8"))),
-      null,
-      2,
+function paired(votes, win) {
+  const clusters = Object.values(Object.groupBy(votes.flat(), (r) => r.source));
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const means = clusters.map((group) =>
+    mean(
+      group.map((r) => (r.result === "tie" ? 0 : r.result === win ? 1 : -1)),
     ),
   );
+  return {
+    questions: means.length,
+    delta: mean(means),
+    bootstrap95: interval(means),
+  };
+}
+
+export function assess({
+  style = "technical",
+  model = "deepseek-flash",
+  candidate,
+  development,
+  holdout,
+}) {
+  const cases = experiments(style, model);
+  if (!Object.hasOwn(cases, candidate) || candidate === "all")
+    throw Error("후보 이름 오류");
+  const baseline = cases.all.receipt,
+    target = cases[candidate].receipt;
+  function compare({ dir, files }, split) {
+    const { key, protocol, raters, axesVotes, rows, checksum } = readReview(
+      dir,
+      files,
+    );
+    const meta = protocol.metadata;
+    const index = meta.findIndex((m) => m.plan?.planId === target.planId);
+    const dataset = full.filter((r) => r.split === split);
+    if (
+      index < 0 ||
+      meta[1 - index].plan?.planId !== baseline.planId ||
+      meta[0].model !== model ||
+      meta[0].dataset !== digest(dataset) ||
+      meta.some(
+        (m) => m.variant !== "natural" || m.experiment !== meta[0].experiment,
+      )
+    )
+      throw Error("실험 조건 불일치 " + split);
+    if (
+      meta.some(
+        (m) => m.experiment && m.questions !== digest(Object.keys(key).sort()),
+      )
+    )
+      throw Error("실험 문항 미완료");
+    const win = index ? "second" : "first";
+    const reasons = [];
+    if (
+      !checksum ||
+      !protocol.assembly?.length ||
+      protocol.assembly.length !== 2 ||
+      protocol.assembly.some((a) => rows.some((r) => a[r.id] !== "matched"))
+    )
+      reasons.push("assembly");
+    if (split === "holdout" && rows.length !== dataset.length)
+      reasons.push("incomplete-holdout");
+    if (
+      target.used > baseline.used ||
+      target.used > target.budget ||
+      target.costModel !== baseline.costModel
+    )
+      reasons.push("budget");
+    const overall = paired(raters, win);
+    const naturalness = axesVotes.naturalness
+      ? paired(axesVotes.naturalness, win)
+      : null;
+    if (overall.questions < 30) reasons.push("sample");
+    for (const [name, data] of Object.entries({ overall, naturalness })) {
+      if (!data || data.delta < 0.05 || !(data.bootstrap95?.[0] > 0))
+        reasons.push(name);
+    }
+    for (const axis of ["meaning", "technical", "format"]) {
+      if (
+        !axesVotes[axis] ||
+        axesVotes[axis]
+          .flat()
+          .some((r) => r.result !== "tie" && r.result !== win)
+      )
+        reasons.push(axis);
+    }
+    const byId = new Map(dataset.map((r) => [r.id, r]));
+    const regressions = [];
+    for (const r of rows) {
+      const row = byId.get(r.id);
+      if (row.prompt !== r.prompt) throw Error("질문 변경");
+      const first = key[r.id],
+        second = first === "A" ? "B" : "A";
+      const a = evaluate(row, r[index === 1 ? first : second]),
+        b = evaluate(row, r[index === 1 ? second : first]);
+      if (
+        (a.valid && !b.valid) ||
+        b.missing.some((x) => !a.missing.includes(x))
+      )
+        regressions.push(row.id);
+    }
+    if (regressions.length) reasons.push("regression");
+    return {
+      host: meta[0].host,
+      provider: meta[0].provider,
+      raters: raters.length,
+      overall,
+      naturalness,
+      reasons,
+      regressions,
+    };
+  }
+  const dev = compare(development, "development");
+  const final = holdout ? compare(holdout, "holdout") : null;
+  if (final && (dev.host !== final.host || dev.provider !== final.provider))
+    throw Error("최종 평가 환경 불일치");
+  const status =
+    dev.reasons.length || final?.reasons.length
+      ? "blocked"
+      : final
+        ? "review"
+        : "needs-holdout";
+  return {
+    model,
+    style,
+    candidate,
+    status,
+    development: dev,
+    holdout: final,
+    delivery: "unknown",
+    proposal:
+      status === "blocked"
+        ? null
+        : { ...cases[candidate], needsHoldout: !final },
+  };
+}
+if (import.meta.main) {
+  const input = JSON.parse(readFileSync(process.argv[2], "utf8"));
+  console.log(
+    JSON.stringify(input.development ? assess(input) : effects(input), null, 2),
+  );
+}

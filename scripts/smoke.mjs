@@ -1,3 +1,4 @@
+import { hostSchema } from "../benchmarks/host-schema.mjs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -28,26 +29,7 @@ try {
     run("--profile", "probe", "--dump-config"),
     /dsh-natural-korean/,
   );
-  let schema;
-  try {
-    schema = run("--profile", "probe", "--dump-config-schema");
-  } catch (e) {
-    if (
-      e.status !== 1 ||
-      !e.stderr.trim() ||
-      !e.stderr
-        .trim()
-        .split(/\r?\n/)
-        .every((line) =>
-          /^dsh: warning: \[\/\d+\] config\/skillsUrls\/items: transform callback validation and normalization are not executed or projected$/.test(
-            line,
-          ),
-        )
-    )
-      throw e;
-    schema = e.stdout;
-    assert.ok(JSON.parse(schema).type);
-  }
+  const schema = hostSchema((arg) => run("--profile", "probe", arg));
   assert.match(schema, /한국어 문체 지침 사용/);
   console.log("설치 및 설정 확인");
   const req = createRequire(cli);

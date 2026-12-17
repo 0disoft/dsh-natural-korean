@@ -1,6 +1,7 @@
+import { digest } from "./session.mjs";
 import { contrast } from "./datasets/contrast.mjs";
 import { axes, identity, verifyPair, interval } from "./protocol.mjs";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { full } from "./datasets/full.mjs";
 export function summarize(rows) {
@@ -44,12 +45,18 @@ export function summarize(rows) {
     ),
   };
 }
-if (import.meta.main) {
-  const [dir, ...files] = process.argv.slice(2);
+export function readReview(dir, files = []) {
   const read = (file) => JSON.parse(readFileSync(join(dir, file), "utf8"));
   const key = read("key.json");
-  const protocol = read("protocol.json");
+  const { checksum, ...protocol } = read("protocol.json");
+  if (checksum !== undefined && checksum !== digest({ key, protocol }))
+    throw Error("평가 키 또는 기록 변경");
   verifyPair(protocol.metadata, Object.keys(key));
+  if (
+    new Set(files.map((file) => realpathSync(join(dir, file)))).size !==
+    files.length
+  )
+    throw Error("평가 파일 중복");
   const ratings = (files.length ? files : ["rows.json"]).map(read);
   function decode(rows, axis) {
     if (rows.some((row) => identity(row) !== protocol.identities[row.id]))
@@ -76,12 +83,23 @@ if (import.meta.main) {
       });
   }
   const raters = ratings.map((rows) => decode(rows));
-  const criteria = Object.fromEntries(
+  const axesVotes = Object.fromEntries(
     axes.map((axis) => [
       axis,
       ratings.some((rows) => rows.some((r) => r.criteria?.[axis]))
-        ? ratings.map((rows) => summarize(decode(rows, axis)).overall)
+        ? ratings.map((rows) => decode(rows, axis))
         : null,
+    ]),
+  );
+  return { raters, axesVotes, key, protocol, checksum, rows: ratings[0] };
+}
+if (import.meta.main) {
+  const [dir, ...files] = process.argv.slice(2);
+  const { raters, axesVotes } = readReview(dir, files);
+  const criteria = Object.fromEntries(
+    axes.map((axis) => [
+      axis,
+      axesVotes[axis]?.map((data) => summarize(data).overall) ?? null,
     ]),
   );
   console.log(
