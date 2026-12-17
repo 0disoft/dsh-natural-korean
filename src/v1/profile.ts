@@ -32,6 +32,9 @@ export function projectLayers(doc: ConfigV1, cwd?: string) {
   }
   return chain;
 }
+export function defaultBudget(mode: string) {
+  return mode === "light" ? 120 : mode === "detailed" ? 500 : 280;
+}
 export function resolveProfile(doc: ConfigV1, h: Header = {}) {
   const { sources, trace, record } = provenance();
   const chain: [string, Layer][] = [
@@ -140,13 +143,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
       record("mode", "child");
     }
   }
-  const budget =
-    max ??
-    (settings.mode === "light"
-      ? 120
-      : settings.mode === "detailed"
-        ? 500
-        : 280);
+  const budget = max ?? defaultBudget(settings.mode);
   return freeze({
     experiment: doc.experiment ? structuredClone(doc.experiment) : undefined,
     adaptive: doc.adaptive ?? false,

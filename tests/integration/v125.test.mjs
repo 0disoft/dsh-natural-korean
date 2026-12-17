@@ -259,3 +259,37 @@ test("하위 세션이 지운 전역 지침은 부모 위임으로 되살리지 
   assert.match(run({ ...header, id: "own" }).plan.text, /직접 지정/);
   assert.match(run({ ...header, id: "other" }).plan.text, /지워진 문구/);
 });
+test("위임 후 모드의 기본 예산과 명시한 자식 한도를 구분한다", () => {
+  const text = "x".repeat(220);
+  const detailed = {
+    mode: "detailed",
+    instructions: [{ id: "x", text, delegate: true }],
+  };
+  const doc = api.validateConfig({
+    schemaVersion: 1,
+    children: "delegate",
+    sessions: { main: detailed, brief: { mode: "light" } },
+  });
+  const run = runtime({ document: JSON.stringify(doc) });
+  run(parent);
+  const { plan, error } = run(header);
+  assert.equal(error, "");
+  assert.equal(plan.budget, 500);
+  assert.ok(plan.text.includes(text));
+  assert.deepEqual(plan, api.previewContext(doc, header, parent).plan);
+  run({ ...parent, id: "brief" });
+  assert.equal(run({ ...header, parentSession: "brief" }).plan.budget, 120);
+
+  const capped = api.previewContext(
+    { ...doc, childBudget: 350 },
+    header,
+    parent,
+  );
+  assert.equal(capped.plan.budget, 350);
+  assert.equal(capped.plan.sources.budget, "childBudget");
+  const explicit = api.validateConfig({
+    ...doc,
+    sessions: { main: detailed, child: { budget: { maxTokens: 330 } } },
+  });
+  assert.equal(api.previewContext(explicit, header, parent).plan.budget, 330);
+});

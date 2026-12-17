@@ -1,5 +1,5 @@
 import { provenance } from "./provenance.js";
-import { freeze, type Profile } from "./engine.js";
+import { defaultBudget, freeze, type Profile } from "./profile.js";
 import { pathKey, type Header } from "./schema.js";
 type Entry = {
   cwd: string;
@@ -54,7 +54,10 @@ export function delegation(capacity = 128) {
             instructions.push(instruction);
             record(key, "parent");
           }
-          if (limit !== undefined && limit < profile.budget) {
+          const budget = sources.budget
+            ? profile.budget
+            : defaultBudget(settings.mode);
+          if (limit !== undefined && limit < budget) {
             record("budget", "childBudget");
           }
           chosen = freeze({
@@ -64,7 +67,7 @@ export function delegation(capacity = 128) {
             sources,
             policy,
             instructions,
-            budget: Math.min(profile.budget, limit ?? profile.budget),
+            budget: Math.min(budget, limit ?? budget),
           });
         }
       }
