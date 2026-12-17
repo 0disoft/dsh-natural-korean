@@ -58,6 +58,9 @@ export function apply(ctx: Context, config: Input = {}) {
                     plan.used +
                     "/" +
                     plan.budget,
+                  ...Object.entries(plan.trace).map(
+                    ([k, steps]) => k + " · " + steps.join(" → "),
+                  ),
                   ...plan.decisions.map((d) => d.id + " — " + d.reason),
                 ]
                   .filter(Boolean)

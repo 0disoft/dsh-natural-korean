@@ -3,6 +3,7 @@ import { labels, states, migrateConfig } from "../dist/v1/schema.js";
 import { optional, meta } from "../dist/rules/registry.js";
 import {
   validateConfig,
+  impact,
   resolveProfile,
   compilePlan,
 } from "../dist/v1/engine.js";
@@ -29,11 +30,13 @@ function Editor({ face, state }) {
     [saving, busy] = React.useState(false);
   let doc,
     issue = "",
-    plan;
+    plan,
+    changes = [];
   try {
     doc = draft ? JSON.parse(draft.text) : migrateConfig(state.value ?? {});
     const valid = validateConfig(doc);
     plan = compilePlan(resolveProfile(valid));
+    if (draft) changes = impact(migrateConfig(state.value ?? {}), valid);
   } catch (e) {
     issue = e.message;
   }
@@ -85,6 +88,23 @@ function Editor({ face, state }) {
     "section",
     { style: { maxWidth: 660, margin: "12px auto", lineHeight: 1.5 } },
     h("h3", null, "한국어 문체 설정"),
+    changes.length > 0 &&
+      h(
+        "details",
+        null,
+        h(
+          "summary",
+          null,
+          "변경되는 전역·프로젝트 설정 " + changes.length + "곳",
+        ),
+        ...changes.map((c) =>
+          h(
+            "p",
+            { key: c.scope },
+            [c.scope, ...c.fields, ...c.rules].join(" · "),
+          ),
+        ),
+      ),
     h(
       "fieldset",
       { style: { border: 0, padding: 0 }, disabled: saving || !state.writable },

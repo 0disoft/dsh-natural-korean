@@ -20,3 +20,4 @@ export {
   type Plan,
   type Profile,
 } from "./v1/engine.js";
+export { impact } from "./v1/engine.js";

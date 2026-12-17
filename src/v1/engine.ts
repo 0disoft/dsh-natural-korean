@@ -19,6 +19,10 @@ export function freeze<T>(value: T): T {
   return value;
 }
 export function resolveProfile(doc: ConfigV1, h: Header = {}) {
+  const trace: Record<string, string[]> = Object.create(null);
+  const record = (key: string, source: string) => {
+    (trace[key] ??= []).push(source);
+  };
   const chain: [string, Layer][] = [
     [
       "global",
@@ -66,15 +70,18 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
       if (layer[key] !== undefined) {
         settings[key] = layer[key]!;
         sources[key] = source;
+        record(key, source);
       }
     for (const [id, state] of Object.entries(layer.rules ?? {}))
       if (state && state !== "inherit") {
         policy[id] = state;
         sources["rule:" + id] = source;
+        record("rule:" + id, source);
       }
     if (layer.budget) {
       max = layer.budget.maxTokens;
       sources.budget = source;
+      record("budget", source);
     }
     if (layer.instructions) {
       const seen = new Set<string>();
@@ -84,6 +91,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
         seen.add(item.id);
         instructions.set(item.id, item);
         sources["instruction:" + item.id] = source;
+        record("instruction:" + item.id, source);
       }
     }
   }
@@ -108,6 +116,8 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     settings,
     policy,
     sources,
+    trace,
+    chain: doc.reset ? [] : chain.map(([k]) => k),
     instructions: [...instructions.values()].map((x) => ({ ...x })),
     budget,
   });
@@ -233,6 +243,8 @@ export function compilePlan(profile: Profile) {
             : "서식을 자동으로 바꾸거나 필수 규칙을 조정하세요.",
     ),
     sources: profile.sources,
+    trace: profile.trace,
+    chain: profile.chain,
     text: errors.length ? "" : [...blocks, ...tail].join("\n"),
   });
 }
@@ -279,4 +291,25 @@ export function validateConfig(input: unknown) {
           );
       }
   return freeze(doc);
+}
+export function impact(before: ConfigV1, after: ConfigV1) {
+  const changes = [];
+  for (const cwd of new Set([
+    undefined,
+    ...Object.keys(before.projects),
+    ...Object.keys(after.projects),
+  ])) {
+    const a = resolveProfile(before, { cwd }),
+      b = resolveProfile(after, { cwd });
+    const keys = fields.filter((k) => a.settings[k] !== b.settings[k]);
+    const updated = ids.filter((id) => a.policy[id] !== b.policy[id]);
+    if (
+      keys.length ||
+      updated.length ||
+      compilePlan(a).text !== compilePlan(b).text ||
+      a.budget !== b.budget
+    )
+      changes.push({ scope: cwd ?? "global", fields: keys, rules: updated });
+  }
+  return changes;
 }

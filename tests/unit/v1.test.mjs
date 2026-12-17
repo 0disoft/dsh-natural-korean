@@ -84,3 +84,28 @@ test("적용 불가 설정을 받으면 기존 버전 유지", async () => {
   assert.match(get().error, /budget/);
   assert.equal(get().plan.revision, 2);
 });
+import { impact } from "../../dist/index.js";
+test("경로별 상속과 규칙별 차단, 리비전 영향 확인", () => {
+  const doc = parseConfig({
+    schemaVersion: 1,
+    projects: {
+      "/p": { tone: "formal", rules: { grammar: "prefer" } },
+      "/p/a": { rules: { grammar: "off" } },
+      "/p/b": { inheritance: "replace", style: "review" },
+    },
+  });
+  const plan = resolveProfile(doc, { cwd: "/p/a/src" });
+  assert.equal(plan.settings.tone, "formal");
+  assert.equal(plan.policy.grammar, "off");
+  assert.deepEqual(plan.trace["rule:grammar"], ["project:/p", "project:/p/a"]);
+  assert.deepEqual(
+    impact(
+      parseConfig({
+        schemaVersion: 1,
+        projects: { "/p/b": doc.projects["/p/b"] },
+      }),
+      doc,
+    ).map((x) => x.scope),
+    ["/p", "/p/a"],
+  );
+});
