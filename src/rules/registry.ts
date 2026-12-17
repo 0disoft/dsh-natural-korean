@@ -4,6 +4,8 @@ export const ids = [
   "preservation",
   "grammar",
   "translationese",
+  "discourse",
+  "formatting",
 ] as const;
 export type Id = (typeof ids)[number];
 export const rules = Object.freeze(
