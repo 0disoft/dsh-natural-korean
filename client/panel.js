@@ -28,6 +28,12 @@ function Editor({ face, state }) {
   const [draft, setDraft] = React.useState(null),
     [notice, setNotice] = React.useState(""),
     [saving, busy] = React.useState(false);
+  let original;
+  try {
+    original = migrateConfig(state.value ?? {});
+  } catch {
+    original = null;
+  }
   let doc,
     issue = "",
     plan,
@@ -36,7 +42,7 @@ function Editor({ face, state }) {
     doc = draft ? JSON.parse(draft.text) : migrateConfig(state.value ?? {});
     const valid = validateConfig(doc);
     plan = compilePlan(resolveProfile(valid));
-    if (draft) changes = impact(migrateConfig(state.value ?? {}), valid);
+    if (draft && original) changes = impact(original, valid);
   } catch (e) {
     issue = e.message;
   }
@@ -65,6 +71,17 @@ function Editor({ face, state }) {
         ),
       ),
     );
+  function restore() {
+    try {
+      const prev = JSON.parse(state.value.previousDocument);
+      if (prev.bundleId !== __BUNDLE_ID__)
+        throw Error("이전 버전 패키지를 먼저 복구하세요.");
+      edit(JSON.stringify(validateConfig(prev.document), null, 2));
+      setNotice("이전 설정을 불러왔습니다. 적용하려면 설정 적용을 누르세요.");
+    } catch (e) {
+      setNotice(e.message);
+    }
+  }
   async function save() {
     busy(true);
     try {
@@ -72,9 +89,21 @@ function Editor({ face, state }) {
         throw Error("다른 변경이 있습니다. 다시 불러오세요.");
       const next = validateConfig({
         ...doc,
-        revision: (migrateConfig(state.value ?? {}).revision ?? 0) + 1,
+        revision: Math.max(original?.revision ?? 0, doc.revision ?? 0) + 1,
       });
-      if (!(await face.set("document", JSON.stringify(next))))
+      const previousDocument = JSON.stringify({
+        bundleId: __BUNDLE_ID__,
+        document: original ?? state.value,
+      });
+      if (
+        !(await face.mutate(
+          [
+            { op: "set", path: ["previousDocument"], value: previousDocument },
+            { op: "set", path: ["document"], value: JSON.stringify(next) },
+          ],
+          draft.base,
+        ))
+      )
         throw Error("저장 실패");
       setDraft(null);
       setNotice("저장했습니다.");
@@ -108,7 +137,30 @@ function Editor({ face, state }) {
     h(
       "fieldset",
       { style: { border: 0, padding: 0 }, disabled: saving || !state.writable },
-      plan &&
+      doc &&
+        typeof doc === "object" &&
+        h(
+          "label",
+          { style: { display: "block", marginBottom: 10 } },
+          "전체 지침 예산 ",
+          h("input", {
+            type: "number",
+            min: 1,
+            max: 65536,
+            placeholder: "모드 기본값",
+            style: field,
+            value:
+              doc.defaults?.budget?.maxTokens ?? doc.budget?.maxTokens ?? "",
+            onChange: (e) =>
+              change({
+                defaults: { ...doc.defaults, budget: undefined },
+                budget: e.target.value
+                  ? { maxTokens: Number(e.target.value) }
+                  : undefined,
+              }),
+          }),
+        ),
+      doc?.schemaVersion === 1 &&
         h(
           React.Fragment,
           null,
@@ -121,6 +173,68 @@ function Editor({ face, state }) {
               onChange: (e) => change({ enabled: e.target.checked }),
             }),
             " 한국어 지침 사용",
+          ),
+          h(
+            "label",
+            { style: { display: "block" } },
+            h("input", {
+              type: "checkbox",
+              checked: !!doc.adaptive,
+              onChange: (e) => change({ adaptive: e.target.checked }),
+            }),
+            " 예산에 맞춰 지침 길이 조절",
+          ),
+          h(
+            "label",
+            { style: { display: "block" } },
+            h("input", {
+              type: "checkbox",
+              checked: !!doc.reset,
+              onChange: (e) => change({ reset: e.target.checked }),
+            }),
+            " 기본값 임시 사용",
+          ),
+          select(
+            "하위 에이전트",
+            doc.children ?? "light",
+            {
+              local: "자체 설정",
+              light: "경량",
+              delegate: "부모 위임",
+              off: "끄기",
+            },
+            (v) => change({ children: v }),
+          ),
+          h(
+            "label",
+            { style: { display: "block", marginBlock: 10 } },
+            "개인 지침 (필수)",
+            h("textarea", {
+              rows: 3,
+              style: { ...field, width: "100%" },
+              value:
+                (Array.isArray(doc.instructions) ? doc.instructions : []).find(
+                  (i) => i?.id === "personal",
+                )?.text ?? "",
+              onChange: (e) =>
+                change({
+                  instructions: [
+                    ...(Array.isArray(doc.instructions)
+                      ? doc.instructions
+                      : []
+                    ).filter((i) => i?.id !== "personal"),
+                    ...(e.target.value.trim()
+                      ? [
+                          {
+                            id: "personal",
+                            priority: "required",
+                            text: e.target.value,
+                          },
+                        ]
+                      : []),
+                  ],
+                }),
+            }),
           ),
           ...Object.entries(labels).map(([k, opts]) =>
             select(
@@ -148,17 +262,18 @@ function Editor({ face, state }) {
               ),
             ),
           ),
-          h(
-            "p",
-            null,
-            "전역 계획 · " +
-              plan.used +
-              " / " +
-              plan.budget +
-              " 비용 단위 · " +
-              plan.active.length +
-              "개 규칙",
-          ),
+          plan &&
+            h(
+              "p",
+              null,
+              "전역 계획 · " +
+                plan.used +
+                " / " +
+                plan.budget +
+                " 비용 단위 · " +
+                plan.active.length +
+                "개 규칙",
+            ),
         ),
       h(
         "details",
@@ -194,6 +309,12 @@ function Editor({ face, state }) {
         },
         "다시 불러오기",
       ),
+      state.value?.previousDocument &&
+        h(
+          "button",
+          { type: "button", style: field, onClick: restore },
+          "이전 설정 불러오기",
+        ),
       h("p", { role: "status" }, notice),
     ),
   );

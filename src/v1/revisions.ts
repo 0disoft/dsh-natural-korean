@@ -1,0 +1,64 @@
+import { bundleId, fingerprint } from "./history.js";
+import { parseConfig, type ConfigV1 } from "./schema.js";
+import { validateConfig, freeze } from "./engine.js";
+export function archiveConfig(input: unknown) {
+  const document = validateConfig(input);
+  return freeze({
+    kind: "natural-korean/archive-v1",
+    bundleId,
+    document,
+    checksum: fingerprint([bundleId, document]),
+  });
+}
+export function restoreConfig(
+  saved: ReturnType<typeof archiveConfig>,
+  current?: ConfigV1,
+) {
+  if (
+    saved.kind !== "natural-korean/archive-v1" ||
+    saved.checksum !== fingerprint([saved.bundleId, saved.document])
+  )
+    throw Error("설정 백업 손상");
+  if (saved.bundleId !== bundleId)
+    throw Error(
+      "일치하는 규칙 묶음이 필요합니다. 저장 당시 패키지를 복구하세요.",
+    );
+  const doc = validateConfig(saved.document);
+  return current
+    ? validateConfig({
+        ...doc,
+        revision: Math.max(doc.revision, current.revision) + 1,
+      })
+    : doc;
+}
+export function compatibleConfig(input: unknown, minor: number) {
+  if (!Number.isInteger(minor) || minor < 0 || minor > 9)
+    throw Error("지원 대상 1.0 ~ 1.9");
+  const doc = structuredClone(validateConfig(input)),
+    reasons: string[] = [];
+  if (minor < 7 && doc.experiment) reasons.push("experiment");
+  if (
+    minor < 6 &&
+    (doc.tasks || doc.childBudget || doc.children === "delegate")
+  )
+    reasons.push("delegation");
+  if (minor < 4) {
+    if (doc.adaptive || doc.costModel === "utf8")
+      reasons.push("adaptive/budget");
+    delete doc.adaptive;
+    delete doc.costModel;
+  }
+  if (
+    minor < 3 &&
+    (doc.profiles ||
+      [
+        doc.defaults,
+        ...Object.values(doc.projects),
+        ...Object.values(doc.sessions),
+      ].some((layer) => layer.use))
+  )
+    reasons.push("profiles");
+  if (reasons.length)
+    throw Error("손실 없이 내보낼 수 없습니다. " + reasons.join(", "));
+  return parseConfig(doc);
+}

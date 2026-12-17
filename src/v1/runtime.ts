@@ -15,7 +15,7 @@ export function runtime(config: Input) {
       raw ||
       Object.fromEntries(
         Object.keys(config)
-          .filter((k) => k !== "document")
+          .filter((k) => k !== "document" && k !== "previousDocument")
           .map((k) => [k, read(config, k)]),
       );
     const signature =

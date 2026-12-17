@@ -10,6 +10,11 @@ function choice(key: Key, label: string) {
 import z from "@deepseek-ai/schemastery";
 import { optional, meta } from "./rules/registry.js";
 export const Config = z.object({
+  previousDocument: z
+    .string()
+    .default("")
+    .description("직전 설정 백업")
+    .volatile(),
   document: z
     .string()
     .default("")

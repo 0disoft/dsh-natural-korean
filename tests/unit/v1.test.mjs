@@ -235,3 +235,64 @@ test("공유와 선택 무효화, 새 대화 설정 분리", async () => {
   assert.equal(run({ id: "b" }).plan.text, a.text);
   assert.notEqual(runtime(input)().plan, run().plan);
 });
+import {
+  archiveConfig,
+  restoreConfig,
+  compatibleConfig,
+} from "../../dist/index.js";
+test("설정 백업과 복구 시 리비전 증가, 변조 및 손실 변환 거부", () => {
+  const d = validateConfig({
+    schemaVersion: 1,
+    revision: 3,
+    defaults: { tone: "formal" },
+  });
+  const backup = archiveConfig(d);
+  assert.deepEqual(restoreConfig(backup), d);
+  assert.equal(restoreConfig(backup, d).revision, 4);
+  assert.throws(() =>
+    restoreConfig({ ...backup, document: { ...d, revision: 4 } }),
+  );
+  assert.deepEqual(compatibleConfig(d, 0), d);
+  assert.throws(() => compatibleConfig({ ...d, adaptive: true }, 3));
+  assert.throws(() => compatibleConfig({ ...d, children: "delegate" }, 5));
+});
+test("CLI 이전, 백업, 복원, 호환 내보내기는 원본을 변경하지 않는다", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, writeFileSync, readFileSync, rmSync } =
+    await import("node:fs");
+  const { join, resolve } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "nk-cli-"));
+  const run = (...args) =>
+    execFileSync(
+      process.execPath,
+      [resolve("dist/diagnostics/cli.js"), ...args],
+      { cwd: dir, stdio: "pipe", encoding: "utf8" },
+    );
+  try {
+    const old = JSON.stringify({ disabled: "grammar", tone: "반말" });
+    writeFileSync(join(dir, "old"), old);
+    run("migrate", "old", "--out", "new");
+    assert.throws(() => run("migrate", "old", "--out", "old"));
+    assert.equal(readFileSync(join(dir, "old"), "utf8"), old);
+    run("archive", "new", "--out", "backup");
+    assert.deepEqual(
+      JSON.parse(run("restore", "backup")),
+      JSON.parse(run("compat", "new", "--target", "1.0")),
+    );
+    run("receipt", "new", "--out", "receipt");
+    assert.equal(
+      JSON.parse(run("replay", "new", "--with", "receipt")).planId,
+      JSON.parse(run("receipt", "new")).planId,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+test("빈 구형 추가 지침이 새 개인 지침을 지우지 않는다", () => {
+  const doc = migrateConfig({ extra: "", tone: "자동" });
+  doc.instructions = [
+    { id: "personal", text: "존댓말", priority: "required", delegate: false },
+  ];
+  assert.match(compilePlan(resolveProfile(doc)).text, /존댓말/);
+});

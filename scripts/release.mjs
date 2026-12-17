@@ -20,6 +20,7 @@ for (const path of [
   "dist/index.js",
   "dist/client.js",
   "dist/schema.json",
+  "dist/schema.json",
   pkg.bin["natural-korean"],
   ...ids.map((id) => "rules/" + id + ".md"),
 ])

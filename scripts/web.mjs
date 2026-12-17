@@ -52,6 +52,9 @@ try {
   await page.getByRole("button", { name: "View dsh-natural-korean" }).click();
   const tone = page.getByRole("combobox", { name: "말투" });
   await tone.selectOption("polite");
+  await page
+    .getByRole("textbox", { name: "개인 지침 (필수)" })
+    .fill("간결하게");
   await page.getByRole("button", { name: "설정 적용", exact: true }).click();
   const saved = () =>
     readFileSync(
@@ -66,7 +69,18 @@ try {
   for (let i = 0; i < 100 && (await tone.inputValue()) !== "polite"; i++)
     await sleep(100);
   if ((await tone.inputValue()) !== "polite") throw Error("설정 미반영");
+  if (
+    (await page
+      .getByRole("textbox", { name: "개인 지침 (필수)" })
+      .inputValue()) !== "간결하게"
+  )
+    throw Error("개인 지침 저장 실패");
   console.log("문체 변경 확인");
+  await page.getByRole("button", { name: "이전 설정 불러오기" }).click();
+  if ((await tone.inputValue()) !== "auto") throw Error("복귀 미리보기 실패");
+  await page.getByRole("button", { name: "설정 적용", exact: true }).click();
+  await page.getByText("저장했습니다.", { exact: true }).waitFor();
+  console.log("이전 설정 복귀 확인");
   await sleep(1000);
 } finally {
   await browser?.close();

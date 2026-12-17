@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+import {
+  archiveConfig,
+  restoreConfig,
+  compatibleConfig,
+} from "../v1/revisions.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { migrateConfig } from "../v1/schema.js";
 import {
@@ -14,14 +19,16 @@ const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 function main() {
   if (!command || command === "--help") {
     console.log(
-      "natural-korean migrate|validate|preview|export-profile|receipt|diff|replay FILE [--with FILE] [--out NEW] [--cwd PATH] [--session ID]",
+      "natural-korean migrate|validate|preview|export-profile|receipt|diff|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID]",
     );
     return;
   }
   const flags = new Map<string, string>();
   for (let i = 0; i < args.length; i += 2) {
     if (
-      !["--cwd", "--session", "--out", "--with"].includes(args[i]) ||
+      !["--cwd", "--session", "--out", "--with", "--target"].includes(
+        args[i],
+      ) ||
       !args[i + 1] ||
       flags.has(args[i])
     )
@@ -35,11 +42,26 @@ function main() {
     return read(path);
   };
   const raw = read(file);
-  const doc = validateConfig(command === "migrate" ? migrateConfig(raw) : raw);
+  const doc =
+    command === "restore"
+      ? restoreConfig(
+          raw,
+          flags.has("--with") ? validateConfig(other()) : undefined,
+        )
+      : validateConfig(command === "migrate" ? migrateConfig(raw) : raw);
   const profile = resolveProfile(doc, ctx),
     plan = compilePlan(profile);
   function run() {
     switch (command) {
+      case "archive":
+        return archiveConfig(doc);
+      case "restore":
+        return doc;
+      case "compat": {
+        const target = flags.get("--target") ?? "";
+        if (!/^1\.[0-9]$/.test(target)) throw Error("--target 1.x 필요");
+        return compatibleConfig(doc, Number(target.slice(2)));
+      }
       case "validate":
         return { valid: true, revision: doc.revision };
       case "migrate":

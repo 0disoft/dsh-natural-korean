@@ -1,0 +1,43 @@
+# v1 이전과 복구
+
+## 안전하게 옮기기
+
+1. 사용하던 패키지와 전체 하네스 프로필의 백업을 보관합니다. 아래 도구에는 플러그인 설정만 담은 JSON을 전달합니다. 하네스 전체 YAML은 입력할 수 없습니다.
+2. 패키지의 natural-korean 명령 또는 소스 빌드 뒤 node dist/diagnostics/cli.js를 사용합니다. --out 파일이 있으면 덮어쓰지 않습니다. 생략하면 표준 출력에 표시합니다.
+3. 새 문서의 프로젝트별 결과와 미인식 ID(unmapped)를 확인하세요. 실제 프로필에는 웹 고급 설정 문서에 붙여 넣고 적용해야 합니다. CLI가 실행 중인 하네스를 수정하지 않습니다.
+
+```sh
+natural-korean migrate old.json --out next.json
+natural-korean validate next.json
+natural-korean preview next.json --cwd /work/example --session sample
+natural-korean export-profile next.json --cwd /work/example --out profile.json
+natural-korean archive next.json --out backup.json
+natural-korean receipt next.json --out plan.json
+natural-korean replay next.json --with plan.json
+natural-korean diff next.json --with edited.json
+natural-korean restore backup.json --with edited.json --out restored.json
+natural-korean compat next.json --target 1.0 --out compatible.json
+```
+
+preview는 개인 지침을 포함할 수 있습니다. export-profile은 개인 지침과 경로를 기본 제외하고 고급 설정의 profiles 안에 넣을 단일 항목을 출력합니다. receipt는 본문을 포함하지 않지만 해시와 일부 메타데이터를 포함합니다. replay에는 같은 설정과 같은 범위, 같은 규칙 묶음이 필요합니다.
+
+v0의 rule_*가 true이면 prefer, false이면 off입니다. disabled 목록이 우선합니다. children의 동일은 local이며 부모 위임으로 자동 변경되지 않습니다. extra는 필수 지침으로 변환됩니다. 예산 초과 시 원본을 그대로 보존하고 별도 사본에서 지침을 정리하거나 v1 문서의 budget.maxTokens를 조정하세요. 구문이 잘못된 scopes와 잘못된 필드는 먼저 고쳐야 합니다.
+
+## 복귀
+
+- 직전 설정은 웹에서 불러올 수 있습니다. 이전 문서가 없거나 다른 규칙 묶음이면 해당 백업과 이전 패키지를 사용하세요.
+- archive는 설정 전체와 규칙 묶음의 식별자 및 체크섬을 보관합니다. 실행 파일은 포함하지 않습니다. restore는 같은 묶음에서만 작동하며 --with 현재.json을 지정하면 두 리비전보다 큰 번호로 복구합니다. 체크섬은 우발적인 변경을 확인하며 전자서명이 아닙니다.
+- compat는 대상 버전이 읽지 못하는 새 기능을 발견하면 중단합니다. 과거 버전의 실행 결과가 완전히 같다고 보장하지 않습니다. 0.x로 돌아가려면 v1에서 새로 지정한 옵션을 억지로 변환하지 않고 원래 패키지와 원본 설정을 함께 복원하세요.
+
+## 공개 API
+
+```js
+import { validateConfig, resolveProfile, compilePlan, renderPrompt, inspect } from 'dsh-natural-korean'
+const config = validateConfig({schemaVersion: 1})
+const profile = resolveProfile(config, {cwd: '/work', id: 'sample'})
+const plan = compilePlan(profile)
+const text = renderPrompt(plan)
+const report = inspect(plan)
+```
+
+parseConfig는 형식과 경로를 검사합니다. validateConfig는 알려진 범위 조합과 하위 설정을 검사합니다. 사용하지 않는 프로필은 참조와 충돌을 검사하고 구체적 비용은 해당 프로필을 사용하는 범위에서 확인합니다. inspect의 두 번째 인수로 실제 조립 결과를 제공하면 preview, assembled, mismatch, disabled, invalid를 구분합니다. delivery는 요청 전송을 관측할 근거가 없어 unknown으로 남습니다. 패키지의 ./schema.json은 입력 구조용이며 경로·예산·의존 관계는 런타임 검증도 필요합니다.

@@ -162,6 +162,7 @@ export function migrateConfig(raw: unknown) {
         "scopes",
         "children",
         "document",
+        "previousDocument",
       ].includes(k)
     )
       throw Error("알 수 없는 설정 " + k);
@@ -208,12 +209,16 @@ export function migrateConfig(raw: unknown) {
   )[old.children ?? "경량"];
   if (!["경량", "동일", "끄기"].includes(old.children ?? "경량"))
     throw Error("하위 설정 오류");
+  const defaults = convert(old);
+  const instructions = defaults.instructions;
+  delete defaults.instructions;
   return parseConfig({
     schemaVersion: 1,
     enabled: old.enabled,
     reset: old.reset,
     children,
-    defaults: convert(old),
+    defaults,
+    instructions,
     rules,
     projects: group("projects"),
     sessions: group("sessions"),

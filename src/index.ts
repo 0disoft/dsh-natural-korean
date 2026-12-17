@@ -29,3 +29,8 @@ export {
   diffPlans,
   type Receipt,
 } from "./v1/history.js";
+export {
+  archiveConfig,
+  restoreConfig,
+  compatibleConfig,
+} from "./v1/revisions.js";
