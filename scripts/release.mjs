@@ -17,6 +17,7 @@ const { ids } = await import("../dist/rules/registry.js");
 for (const path of [
   "LICENSE",
   "icon.svg",
+  ...["en", "ko", "zh"].map((lang) => "locale/" + lang + ".json"),
   "README.md",
   "cordis.patch.yml",
   "dist/index.js",

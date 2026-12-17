@@ -56,7 +56,9 @@ try {
   await image.waitFor({ state: "visible" });
   await image.evaluate((element) => element.decode());
   console.log("목록 아이콘 표시 확인");
-  await page.getByRole("button", { name: "View dsh-natural-korean" }).click();
+  await page.getByRole("button", { name: "View Natural Korean" }).click();
+  await page.getByText("Natural Korean", { exact: true }).first().waitFor();
+  console.log("Natural Korean 목록 및 상세 제목 확인");
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
   await tone.selectOption("polite");
   await page
@@ -116,7 +118,7 @@ try {
   for (let i = 0; i < 150 && !saved(); i++) await sleep(100);
   if (!saved()) throw Error("말투 변경이 프로필에 저장되지 않았습니다.");
   await page.getByRole("button", { name: "Back to plugins" }).click();
-  await page.getByRole("button", { name: "View dsh-natural-korean" }).click();
+  await page.getByRole("button", { name: "View Natural Korean" }).click();
   await tone.waitFor();
   for (let i = 0; i < 100 && (await tone.inputValue()) !== "polite"; i++)
     await sleep(100);
