@@ -293,3 +293,39 @@ test("위임 후 모드의 기본 예산과 명시한 자식 한도를 구분한
   });
   assert.equal(api.previewContext(explicit, header, parent).plan.budget, 330);
 });
+test("진단 실패는 호스트 조립과 계획 조회를 구분하고 원문을 제외한다", async () => {
+  let handler;
+  const ctx = {
+    effect: (fn) => fn(),
+    inject: (_, fn) => fn(ctx),
+    get: () => ({
+      register: (def) => {
+        handler = def.handler;
+      },
+    }),
+    systemPrompt: {
+      section: () => {},
+      getSectionOrder: () => 0,
+      async assemble() {
+        throw Object.assign(new Error("호스트 원문"), { code: "ETIMEDOUT" });
+      },
+    },
+  };
+  api.apply(ctx, {
+    document: {
+      get() {
+        throw new TypeError("설정 원문");
+      },
+    },
+  });
+  const invoke = () => handler({ agent: { session: { header } } });
+  const assembly = await invoke();
+  assert.equal(assembly.kind, "error");
+  assert.match(assembly.text, /조립 · ETIMEDOUT/);
+  assert.doesNotMatch(assembly.text, /원문/);
+  ctx.systemPrompt.assemble = async () => ({ sections: [] });
+  const lookup = await invoke();
+  assert.equal(lookup.kind, "error");
+  assert.match(lookup.text, /계획 조회 · TypeError/);
+  assert.doesNotMatch(lookup.text, /원문/);
+});

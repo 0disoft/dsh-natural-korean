@@ -1,3 +1,4 @@
+import { constants } from "node:os";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { receipt } from "../v1/history.js";
 import type { Context } from "@deepseek-ai/cordis";
@@ -8,6 +9,25 @@ import { runtime } from "../v1/runtime.js";
 import type { Header } from "../v1/schema.js";
 import { inspect, renderPrompt } from "../v1/engine.js";
 type Agent = { session: { header: Header } };
+function failureKind(error: unknown) {
+  if (!(error instanceof Error)) return "오류 유형 미상";
+  const code = "code" in error && error.code;
+  if (typeof code === "string" && Object.hasOwn(constants.errno, code))
+    return code;
+  if (error.message.startsWith("multiple complete prompt sections are active:"))
+    return "전체 프롬프트 섹션 중복";
+  if (
+    [
+      "AbortError",
+      "TimeoutError",
+      "TypeError",
+      "RangeError",
+      "SyntaxError",
+    ].includes(error.name)
+  )
+    return error.name;
+  return "Error";
+}
 export function apply(ctx: Context, config: Input = {}) {
   const current = runtime(config);
   type Diagnostic = { agent: Agent; result?: ReturnType<typeof current> };
@@ -62,6 +82,7 @@ export function apply(ctx: Context, config: Input = {}) {
                 kind: "error",
                 text: "summary | detail | cost | sources",
               };
+            let stage = "시스템 프롬프트 조립";
             try {
               const request: Diagnostic = { agent };
               const assembly = await diagnostics.run(request, () =>
@@ -70,8 +91,10 @@ export function apply(ctx: Context, config: Input = {}) {
                   scope: agent,
                 } as Parameters<typeof ctx.systemPrompt.assemble>[0]),
               );
+              stage = "실행 계획 조회";
               const { plan, error } =
                 request.result ?? current(agent.session.header, false);
+              stage = "진단 결과 생성";
               const report = inspect(plan, assembly);
               return {
                 kind: "success",
@@ -138,8 +161,15 @@ export function apply(ctx: Context, config: Input = {}) {
                   .filter(Boolean)
                   .join("\n"),
               };
-            } catch {
-              return { kind: "error", text: "현재 지침을 확인할 수 없습니다." };
+            } catch (error) {
+              return {
+                kind: "error",
+                text:
+                  "현재 지침을 확인할 수 없습니다. " +
+                  stage +
+                  " · " +
+                  failureKind(error),
+              };
             }
           },
         }),
