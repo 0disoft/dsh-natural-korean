@@ -42,3 +42,17 @@ test("원 질문과 조건 변형을 합친 550개 평가 입력", () => {
     signals: 0,
   });
 });
+test("숫자 경계, 단위, 명령 인수와 코드 변경", () => {
+  for (const [key, value] of [
+    ["0.02%", "10.02%"],
+    ["401", "1401"],
+    ["1.0", "11.0"],
+    ["3.5°C", "-3.5°C"],
+    ["npm ci", "npm ci --force"],
+    ["git rebase", "git rebase main"],
+    ["useEffect()", "myuseEffect()"],
+  ]) {
+    assert.deepEqual(evaluate({ keep: [key] }, value).missing, [key]);
+    assert.deepEqual(evaluate({ keep: [key] }, key + "입니다.").missing, []);
+  }
+});

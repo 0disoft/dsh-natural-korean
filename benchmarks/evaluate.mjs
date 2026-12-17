@@ -1,7 +1,7 @@
 export function evaluate(row, text) {
   if (typeof text !== "string" || !text.trim())
     throw Error("빈 응답 " + row.id);
-  const missing = row.keep.filter((x) => !text.includes(x));
+  const missing = row.keep.filter((x) => !preserved(text, x));
   let valid = true;
   if (row.json) {
     try {
@@ -20,4 +20,29 @@ export function evaluate(row, text) {
       []
     ).length,
   };
+}
+function preserved(text, value) {
+  for (
+    let index = text.indexOf(value);
+    index >= 0;
+    index = text.indexOf(value, index + 1)
+  ) {
+    const left = text.slice(0, index),
+      right = text.slice(index + value.length);
+    if (/[a-zA-Z0-9_]$/.test(left) || /^[a-zA-Z0-9_]/.test(right)) continue;
+    if (
+      /\d/.test(value) &&
+      (/[+−-]$|\d[.,:]$/.test(left) ||
+        /^[.,:]\d/.test(right) ||
+        (/\d$/.test(value) && /^(?:[%°]|[+-]\d)/.test(right)))
+    )
+      continue;
+    if (
+      /^(npm|git|pnpm|node) /.test(value) &&
+      /^[ \t]*(?:[;&|<>]|--?|\w)/.test(right)
+    )
+      continue;
+    return true;
+  }
+  return false;
 }

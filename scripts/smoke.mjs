@@ -34,8 +34,15 @@ try {
   } catch (e) {
     if (
       e.status !== 1 ||
-      !e.stderr.includes("skillsUrls") ||
-      e.stderr.includes("error:")
+      !e.stderr.trim() ||
+      !e.stderr
+        .trim()
+        .split(/\r?\n/)
+        .every((line) =>
+          /^dsh: warning: \[\/\d+\] config\/skillsUrls\/items: transform callback validation and normalization are not executed or projected$/.test(
+            line,
+          ),
+        )
     )
       throw e;
     schema = e.stdout;
