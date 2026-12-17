@@ -190,7 +190,7 @@ try {
           "--approval-policy",
           "never",
           "도구를 사용하지 말고 답변만 작성하세요. " + row.prompt,
-        ).trim();
+        ).replace(/\r?\n$/, "");
       } catch (error) {
         if (String(error.stderr).includes("ACCOUNT_SIGN_IN_REQUIRED"))
           throw Error(
@@ -198,7 +198,7 @@ try {
           );
         throw error;
       }
-      if (!text) throw Error(row.id);
+      if (!text.trim()) throw Error(row.id);
       save(
         row.id,
         text,

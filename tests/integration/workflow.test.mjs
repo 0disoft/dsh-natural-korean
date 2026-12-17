@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { contrast } from "../../benchmarks/datasets/contrast.mjs";
+import { evaluate } from "../../benchmarks/evaluate.mjs";
 import { digest } from "../../benchmarks/session.mjs";
 import {
   compilePlan,
@@ -81,4 +82,33 @@ test("작업 연결, 공유용 출력, 복구 검사와 두 자리 버전 변환
     assert.deepEqual(cli("unbind-task", bound, "--task", "t").tasks, {});
     write(path("b"), cli("archive", bound));
     assert.equal(cli("check-archive", path("b")).compatible, true);
+  }));
+test("모의 호스트 응답을 저장할 때 첫 줄의 로그 들여쓰기를 유지한다", () =>
+  temp((path) => {
+    const cli = path("host.mjs");
+    const out = path("answers.json");
+    const i = contrast.findIndex((r) => r.keep[0]?.startsWith("  42"));
+    assert.ok(i > 0);
+    const row = contrast[i];
+    writeFileSync(
+      cli,
+      'console.log(process.argv.includes("--version") ? "test" : process.argv.includes("--dump-config") ? "{}" : process.argv.at(-1).split("\\n").at(-1))',
+    );
+    const collect = (limit) =>
+      execFileSync(
+        process.execPath,
+        ["benchmarks/run.mjs", cli, "base", String(limit), out],
+        {
+          env: { ...process.env, NK_SPLIT: "contrast", NK_VALIDATE_ONLY: "0" },
+        },
+      );
+    collect(1);
+    write(
+      out,
+      Object.fromEntries(contrast.slice(0, i).map((r) => [r.id, "완료"])),
+    );
+    collect(i + 1);
+    const text = read(out)[row.id];
+    assert.equal(text, row.keep[0]);
+    assert.deepEqual(evaluate(row, text).missing, []);
   }));
