@@ -15,8 +15,15 @@ function constraints(layer: Layer) {
 // Only keep successful combinations of the previous document. A changed shared
 // profile or global setting invalidates all proofs, including indirect uses.
 export function validationSteps() {
+  function proofs() {
+    return {
+      tasks: new Set<string>(),
+      paths: new Set<string>(),
+      sessions: new Set<string>(),
+    };
+  }
   let base: string | undefined,
-    proven = new Set<string>();
+    proven = proofs();
   return function* (input: unknown) {
     const doc = parseConfig(input);
     const { projects, sessions, tasks, revision, ...global } = doc;
@@ -30,17 +37,23 @@ export function validationSteps() {
     // emit no rules. Only light mode has independent local budget constraints.
     const origins =
       doc.children === "light" ? [undefined, "subagent"] : [undefined];
-    const next = new Set<string>();
+    // With no comparison document, contexts visits the full Cartesian product.
+    // Publish its three axes only after every combination has succeeded.
+    const next = proofs();
     for (const group of contexts(doc, undefined, constraints)) {
       yield;
       if (!group) continue;
-      const proof = JSON.stringify([
-        group.task.signature,
-        group.path.signature,
-        group.session.signature,
-      ]);
-      next.add(proof);
-      if (base === signature && proven.has(proof)) continue;
+      const { task, path, session } = group;
+      next.tasks.add(task.signature);
+      next.paths.add(path.signature);
+      next.sessions.add(session.signature);
+      if (
+        base === signature &&
+        proven.tasks.has(task.signature) &&
+        proven.paths.has(path.signature) &&
+        proven.sessions.has(session.signature)
+      )
+        continue;
       for (const origin of origins) {
         const header = { ...group.header, origin };
         try {
