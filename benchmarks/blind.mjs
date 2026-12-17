@@ -1,3 +1,4 @@
+import { axes, identity, verifyPair } from "./protocol.mjs";
 import { randomInt } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -13,14 +14,33 @@ if (
 )
   throw Error("동일한 평가 문항이 필요합니다.");
 for (const answers of sources) compare(subset, answers);
+const metadata = [first, second].map((f) => read(f + ".meta.json"));
+verifyPair(
+  metadata,
+  subset.map((r) => r.id),
+);
 const key = {};
 const rows = subset.map(({ id, prompt }) => {
   const a = randomInt(2);
   key[id] = a ? "B" : "A";
-  return { id, prompt, A: sources[a][id], B: sources[1 - a][id], vote: "" };
+  return {
+    id,
+    prompt,
+    A: sources[a][id],
+    B: sources[1 - a][id],
+    vote: "",
+    criteria: Object.fromEntries(axes.map((k) => [k, ""])),
+  };
 });
 mkdirSync(dir, { mode: 0o700 });
-for (const [name, data] of Object.entries({ key, rows }))
+for (const [name, data] of Object.entries({
+  key,
+  rows,
+  protocol: {
+    metadata: metadata.map(({ options, ...rest }) => rest),
+    identities: Object.fromEntries(rows.map((r) => [r.id, identity(r)])),
+  },
+}))
   writeFileSync(join(dir, name + ".json"), JSON.stringify(data, null, 2), {
     flag: "wx",
     mode: 0o600,

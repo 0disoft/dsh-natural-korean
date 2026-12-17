@@ -6,7 +6,6 @@ import {
   writeFileSync,
   existsSync,
   readFileSync,
-  renameSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
@@ -105,6 +104,24 @@ try {
     !run("--dump-config-schema").includes("한국어 문체 지침 사용")
   )
     throw Error("설정 검증 실패");
+  const prior = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : {};
+  const remaining = dataset
+    .slice(0, +limit)
+    .filter(
+      (r) => typeof prior[r.id] !== "string" || !prior[r.id].trim(),
+    ).length;
+  console.log(
+    JSON.stringify({
+      variant,
+      provider,
+      model,
+      split: process.env.NK_SPLIT || "all",
+      requested: +limit,
+      remaining,
+      plannedCalls: process.env.NK_VALIDATE_ONLY === "1" ? 0 : remaining,
+      auth: "unverified",
+    }),
+  );
   if (process.env.NK_VALIDATE_ONLY === "1")
     console.log("모델 호출 없이 설정 확인");
   else {
@@ -134,13 +151,22 @@ try {
     for (const row of dataset.slice(0, +limit)) {
       if (typeof answers[row.id] === "string" && answers[row.id].trim())
         continue;
-      const text = run(
-        "--permission-mode",
-        "read-only",
-        "--approval-policy",
-        "never",
-        "도구를 사용하지 말고 답변만 작성하세요. " + row.prompt,
-      ).trim();
+      let text;
+      try {
+        text = run(
+          "--permission-mode",
+          "read-only",
+          "--approval-policy",
+          "never",
+          "도구를 사용하지 말고 답변만 작성하세요. " + row.prompt,
+        ).trim();
+      } catch (error) {
+        if (String(error.stderr).includes("ACCOUNT_SIGN_IN_REQUIRED"))
+          throw Error(
+            "ACCOUNT_SIGN_IN_REQUIRED · DSH에서 로그인한 뒤 같은 명령으로 재개하세요.",
+          );
+        throw error;
+      }
       if (!text) throw Error(row.id);
       save(row.id, text);
     }

@@ -1,3 +1,4 @@
+import { axes, identity, verifyPair, interval } from "./protocol.mjs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { full } from "./datasets/full.mjs";
@@ -23,6 +24,14 @@ export function summarize(rows) {
       second: count("second"),
       ties: count("tie"),
       firstShare: mean,
+      secondShare:
+        clusters.reduce(
+          (sum, c) =>
+            sum + c.filter((r) => r.result === "second").length / c.length,
+          0,
+        ) / n,
+      bootstrap95: interval(means),
+      warning: n < 30 ? "원 질문 30개 미만" : null,
       approx95:
         n > 1 ? [Math.max(0, mean - half), Math.min(1, mean + half)] : null,
     };
@@ -38,9 +47,15 @@ if (import.meta.main) {
   const [dir, ...files] = process.argv.slice(2);
   const read = (file) => JSON.parse(readFileSync(join(dir, file), "utf8"));
   const key = read("key.json");
-  const raters = (files.length ? files : ["rows.json"]).map((file) => {
-    const rows = read(file),
-      votes = new Map(rows.map((r) => [r.id, r.vote]));
+  const protocol = read("protocol.json");
+  verifyPair(protocol.metadata, Object.keys(key));
+  const ratings = (files.length ? files : ["rows.json"]).map(read);
+  function decode(rows, axis) {
+    if (rows.some((row) => identity(row) !== protocol.identities[row.id]))
+      throw Error("평가 본문 변경");
+    const votes = new Map(
+      rows.map((r) => [r.id, axis ? r.criteria?.[axis] : r.vote]),
+    );
     if (votes.size !== rows.length || votes.size !== Object.keys(key).length)
       throw Error("평가 ID 중복 또는 누락");
     return full
@@ -58,11 +73,21 @@ if (import.meta.main) {
             vote === "tie" ? "tie" : key[r.id] === vote ? "first" : "second",
         };
       });
-  });
+  }
+  const raters = ratings.map((rows) => decode(rows));
+  const criteria = Object.fromEntries(
+    axes.map((axis) => [
+      axis,
+      ratings.some((rows) => rows.some((r) => r.criteria?.[axis]))
+        ? ratings.map((rows) => summarize(decode(rows, axis)).overall)
+        : null,
+    ]),
+  );
   console.log(
     JSON.stringify(
       {
         scores: raters.map(summarize),
+        criteria,
         unanimous:
           raters.length > 1
             ? raters[0].filter((r, i) =>

@@ -83,3 +83,33 @@ test("원문과 문맥 변형은 같은 집합에 속한다", () => {
   assert.equal(hold.length, 300);
   assert.ok(hold.every((r) => !dev.has(r.source)));
 });
+import { interval, verifyPair } from "../../benchmarks/protocol.mjs";
+import { digest as hashData } from "../../benchmarks/session.mjs";
+import {
+  receipt,
+  resolveProfile,
+  compilePlan,
+  parseConfig,
+} from "../../dist/index.js";
+test("평가 모델, 문항 및 계획의 무결성과 묶음 재표집", () => {
+  const common = {
+    provider: "d",
+    host: "v1",
+    model: "flash",
+    dataset: hashData(full),
+  };
+  const a = { ...common, variant: "base", prompt: null };
+  const p = receipt(
+    compilePlan(resolveProfile(parseConfig({ schemaVersion: 1 }))),
+  );
+  const b = { ...common, variant: "natural", plan: p, prompt: p.contentHash };
+  verifyPair([a, b], [full[0].id]);
+  for (const change of [
+    { plan: { ...p, used: 0 } },
+    { host: "v2" },
+    { model: "pro" },
+  ])
+    assert.throws(() => verifyPair([a, { ...b, ...change }], [full[0].id]));
+  assert.throws(() => verifyPair([a, b], ["unknown"]));
+  assert.deepEqual(interval([1, 1, 1]), [1, 1]);
+});
