@@ -201,3 +201,18 @@ test("부모 위임은 같은 작업 경로·명시된 지침만 허용", async 
   assert.doesNotMatch(f({ ...h, cwd: "/q" }).plan.text, /공유|반말/);
   assert.ok(f({ ...h, parentSession: undefined }).error);
 });
+test("실험 조합은 계획이 일치하는 개발 문항만 사용하고 작은 표본은 자동 추천하지 않는다", async () => {
+  const { experiments } = await import("../../benchmarks/ablation.mjs");
+  const { effects } = await import("../../benchmarks/effects.mjs");
+  const cases = experiments();
+  const results = Object.fromEntries(
+    Object.entries(cases).map(([k, v]) => [
+      k,
+      { planId: v.receipt.planId, ratings: { "ko-2": 0.5 } },
+    ]),
+  );
+  assert.deepEqual(effects({ results }).candidates, {});
+  assert.ok(Object.keys(effects({ results }).pairs).length);
+  results.all.planId = "bad";
+  assert.throws(() => effects({ results }));
+});

@@ -145,6 +145,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
         ? 500
         : 280);
   return freeze({
+    experiment: doc.experiment ? structuredClone(doc.experiment) : undefined,
     adaptive: doc.adaptive ?? false,
     costModel: doc.costModel ?? "flash-v4",
     revision: doc.revision,
@@ -276,6 +277,11 @@ export function compilePlan(profile: Profile) {
           variants.unshift(["detailed", extended[id]]);
         if (compact[id]) variants.push(["compact", compact[id]]);
       }
+      const candidate = profile.experiment?.variants[id];
+      if (profile.adaptive && !must && candidate)
+        variants.sort(
+          ([a], [b]) => Number(b === candidate) - Number(a === candidate),
+        );
       const [variant, body] =
         variants.find(([, text]) => text && price(text) <= available) ??
         variants.at(-1)!;

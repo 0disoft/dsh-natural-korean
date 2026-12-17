@@ -61,6 +61,16 @@ export const schema = z.strictObject({
   revision: z.int().min(0).default(0),
   enabled: z.boolean().default(true),
   reset: z.boolean().default(false),
+  experiment: z
+    .strictObject({
+      model: name,
+      dataset: z.string().regex(/^[0-9a-f]{64}$/),
+      variants: z.partialRecord(
+        z.enum(optional as [string, ...string[]]),
+        z.enum(["compact", "standard", "detailed"]),
+      ),
+    })
+    .optional(),
   adaptive: z.boolean().optional(),
   costModel: z.enum(["flash-v4", "utf8"]).optional(),
   children: z.enum(["light", "local", "off", "delegate"]).default("light"),

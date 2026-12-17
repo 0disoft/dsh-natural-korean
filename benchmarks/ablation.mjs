@@ -1,19 +1,52 @@
+import {
+  compilePlan,
+  resolveProfile,
+  validateConfig,
+  receipt,
+} from "../dist/index.js";
 import { optional } from "../dist/rules/registry.js";
-import { inspect } from "../dist/diagnostics/inspect.js";
-const config = { style: "개발", mode: "상세" };
-const plan = inspect(config);
-console.log(
-  JSON.stringify(
-    {
-      baseline: "",
-      all: plan.text,
-      ...Object.fromEntries(
-        plan.active
-          .filter((id) => optional.includes(id))
-          .map((disabled) => [disabled, inspect({ ...config, disabled }).text]),
-      ),
-    },
-    null,
-    2,
-  ),
-);
+import { full } from "./datasets/full.mjs";
+import { digest } from "./session.mjs";
+export function experiments(style = "technical", model = "deepseek-flash") {
+  const dataset = digest(full.filter((x) => x.split === "development"));
+  const common = {
+    schemaVersion: 1,
+    adaptive: true,
+    children: "local",
+    defaults: { style, mode: "detailed" },
+  };
+  function sample(disabled, variants = {}) {
+    const config = validateConfig({
+      ...common,
+      experiment: { model, dataset, variants },
+      rules: Object.fromEntries(disabled.map((id) => [id, "off"])),
+    });
+    const plan = compilePlan(resolveProfile(config));
+    return { config, receipt: receipt(plan) };
+  }
+  const all = sample([]),
+    selected = all.receipt.decisions
+      .filter((d) => optional.includes(d.id) && d.reason === "selected")
+      .map((d) => d.id);
+  const cases = { all };
+  for (const [i, id] of selected.entries()) {
+    cases[id] = sample([id]);
+    for (const other of selected.slice(i + 1))
+      cases[id + "+" + other] = sample([id, other]);
+    for (const variant of ["compact", "standard", "detailed"]) {
+      const result = sample([], { [id]: variant });
+      if (
+        result.receipt.contentHash !== all.receipt.contentHash &&
+        result.receipt.decisions.some(
+          (d) => d.id === id && d.variant === variant,
+        )
+      )
+        cases[id + ":" + variant] = result;
+    }
+  }
+  return cases;
+}
+if (import.meta.main)
+  console.log(
+    JSON.stringify(experiments(process.argv[2], process.argv[3]), null, 2),
+  );

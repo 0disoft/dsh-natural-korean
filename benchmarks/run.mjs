@@ -17,6 +17,8 @@ import {
   resolveProfile,
   migrateConfig,
   renderPrompt,
+  validateConfig,
+  receipt,
 } from "../dist/index.js";
 import { optional } from "../dist/rules/registry.js";
 const [
@@ -41,11 +43,20 @@ if (
   );
 if (disabled && (!optional.includes(disabled) || variant !== "natural"))
   throw Error("제외할 규칙 ID를 확인하세요.");
-const options = disabled
-  ? { style: "개발", mode: "상세", disabled }
-  : process.env.NK_DETAIL === "1"
-    ? { style: "개발", mode: "상세" }
-    : {};
+const options =
+  process.env.NK_CONFIG && variant === "natural"
+    ? {
+        document: JSON.stringify(
+          validateConfig(
+            JSON.parse(readFileSync(process.env.NK_CONFIG, "utf8")),
+          ),
+        ),
+      }
+    : disabled
+      ? { style: "개발", mode: "상세", disabled }
+      : process.env.NK_DETAIL === "1"
+        ? { style: "개발", mode: "상세" }
+        : {};
 const dataset = full.filter(
   (r) => !process.env.NK_SPLIT || r.split === process.env.NK_SPLIT,
 );
@@ -104,6 +115,10 @@ try {
       variant,
       options,
       dataset: digest(dataset),
+      plan:
+        variant === "natural"
+          ? receipt(compilePlan(resolveProfile(migrateConfig(options))))
+          : null,
       prompt:
         variant === "natural"
           ? digest(
