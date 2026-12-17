@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - id: hosts
         run: |
-          node -e "console.log('dsh='+JSON.stringify(require('./package.json').engines.dsh.split(' || ')))" >> "$GITHUB_OUTPUT"
+          node -e "console.log('dsh='+JSON.stringify(require('./scripts/test-hosts.json')))" >> "$GITHUB_OUTPUT"
   transitions:
     runs-on: ubuntu-latest
     steps:

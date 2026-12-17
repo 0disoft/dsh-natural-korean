@@ -4,10 +4,12 @@ DeepSeek Harness가 한국어 답변을 작성하기 전에 문체 지침을 전
 
 ## 설치와 첫 설정
 
+DSH 0.2.2-rc.5부터 설치할 수 있으며 버전 상한은 없습니다. 이후 RC와 정식 버전도 허용합니다. 실제 설치와 동작을 검사한 버전은 [검증 기록](docs/verification.md)에서 확인하세요.
+
 기존 사용자는 먼저 이전 설치 파일과 프로필의 cordis.patch.yml을 별도 보관하세요. 하네스에서 사용하는 Node.js와 pnpm이 PATH에 있어야 합니다. 패키지를 받은 폴더에서 실행합니다.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.19.2.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.19.3.tgz
 ```
 
 하네스를 다시 시작하고 Plugins에서 **Natural Korean**을 여세요. 말투와 문서 유형을 고른 뒤 **설정 적용**을 누르세요. 저장할 수 없으면 오류가 난 범위와 규칙을 확인하세요. 대화에서 `/natural-korean`을 실행하면 현재 설정으로 지침을 다시 조립해 봅니다. 실제 모델이 지침을 따랐는지는 이 명령으로 확인할 수 없습니다.

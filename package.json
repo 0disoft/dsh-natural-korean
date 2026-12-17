@@ -1,13 +1,13 @@
 {
   "name": "dsh-natural-korean",
-  "version": "1.19.2",
+  "version": "1.19.3",
   "type": "module",
   "description": "프로젝트별로 말투와 문체를 정하고, 코드와 명령어, 기술 용어를 유지하면서 자연스러운 한국어로 답변합니다.",
   "icon": "./icon.svg",
   "license": "MIT",
   "engines": {
     "node": ">=22.18",
-    "dsh": "0.2.2-rc.5 || 0.3.0-rc.2 || 0.3.0-rc.3"
+    "dsh": ">=0.2.2-rc.5"
   },
   "main": "./dist/index.js",
   "files": [

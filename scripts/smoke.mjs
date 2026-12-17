@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import assert from "node:assert/strict";
@@ -52,6 +52,38 @@ try {
   console.log("설치 및 설정 확인");
   const req = createRequire(cli);
   const load = (path) => import(pathToFileURL(path).href);
+  const { evaluatePluginCompatibility } = await load(
+    req.resolve("@deepseek-ai/dsh-app-boot"),
+  );
+  const manifest = JSON.parse(
+    readFileSync(
+      join(
+        cwd,
+        "dsh",
+        "profiles",
+        "probe",
+        "node_modules",
+        "dsh-natural-korean",
+        "package.json",
+      ),
+      "utf8",
+    ),
+  );
+  assert.ok(evaluatePluginCompatibility(manifest, {}, "0.2.2-rc.4"));
+  for (const version of [
+    "0.2.2-rc.5",
+    "0.3.0-rc.4",
+    "0.4.0",
+    "1.0.0",
+    "2.0.0-rc.1",
+  ]) {
+    assert.equal(
+      evaluatePluginCompatibility(manifest, {}, version),
+      undefined,
+      version,
+    );
+  }
+  console.log("최소 버전과 이후 RC·정식 버전의 허용 범위 확인");
   const { Context } = await load(req.resolve("@deepseek-ai/cordis"));
   const { default: SystemPrompt, renderPrompt } = await load(
     req.resolve("@deepseek-ai/dsh-system-prompt"),
