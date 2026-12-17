@@ -53,8 +53,13 @@ export const nuance: Partial<Record<Id, string>> = {
   error: "증상과 추정을 구분하세요. 미검증·부정·확률과 점검 순서를 보존하세요.",
 };
 
-export function usesNuance(doc: {
+type VariantDocument = {
   experiment?: { variants?: Partial<Record<Id, string>> };
-}) {
+};
+export function usesNuance(doc: VariantDocument) {
   return Object.values(doc.experiment?.variants ?? {}).includes("nuance");
+}
+
+export function createBundleSelector(standardId: string, nuanceId: string) {
+  return (doc: VariantDocument) => (usesNuance(doc) ? nuanceId : standardId);
 }

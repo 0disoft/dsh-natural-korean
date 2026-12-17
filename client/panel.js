@@ -5,8 +5,8 @@ import {
   LanguagePicker,
 } from "./language.js";
 import { previewContext } from "../dist/v1/execution.js";
-import { usesNuance } from "../dist/v1/variants.js";
-const bundleFor = (doc) => (usesNuance(doc) ? __NUANCE_ID__ : __BUNDLE_ID__);
+import { createBundleSelector } from "../dist/v1/variants.js";
+const bundleFor = createBundleSelector(__BUNDLE_ID__, __NUANCE_ID__);
 import { Instructions } from "./instructions.js";
 import {
   recommendations,

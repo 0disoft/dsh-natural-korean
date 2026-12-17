@@ -1,11 +1,13 @@
-import { usesNuance } from "./variants.js";
+import { createBundleSelector, usesNuance } from "./variants.js";
 import { minorVersion, supports } from "./support.js";
 import { bundleId, nuanceBundleId, fingerprint } from "./history.js";
 import { parseConfig, type ConfigV1 } from "./schema.js";
 import { validateConfig, freeze } from "./engine.js";
+const bundleFor = createBundleSelector(bundleId, nuanceBundleId);
+
 export function archiveConfig(input: unknown) {
   const document = validateConfig(input);
-  const id = usesNuance(document) ? nuanceBundleId : bundleId;
+  const id = bundleFor(document);
   return freeze({
     kind: "natural-korean/archive-v1",
     bundleId: id,
@@ -22,9 +24,7 @@ export function restoreConfig(
     saved.checksum !== fingerprint([saved.bundleId, saved.document])
   )
     throw Error("설정 백업 손상");
-  if (
-    saved.bundleId !== (usesNuance(saved.document) ? nuanceBundleId : bundleId)
-  )
+  if (saved.bundleId !== bundleFor(saved.document))
     throw Error(
       "일치하는 규칙 묶음이 필요합니다. 저장 당시 패키지를 복구하세요.",
     );
@@ -88,8 +88,7 @@ export function checkArchive(
   current?: ConfigV1,
 ) {
   const base = {
-    installedBundle:
-      saved?.document && usesNuance(saved.document) ? nuanceBundleId : bundleId,
+    installedBundle: saved?.document ? bundleFor(saved.document) : bundleId,
     savedBundle:
       typeof saved?.bundleId === "string" &&
       /^[a-f0-9]{64}$/.test(saved.bundleId)
