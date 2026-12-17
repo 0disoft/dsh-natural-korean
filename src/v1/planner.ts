@@ -12,7 +12,9 @@ import { SECTION } from "../plugin/section.js";
 import { freeze, type Profile } from "./profile.js";
 type Decision = { variant?: string; id: string; reason: string; cost: number };
 const ordered = [...ids].sort((a, b) => meta[b].priority - meta[a].priority);
-function select(profile: Profile, details: boolean) {
+function select(profile: Profile, purpose: "plan" | "text" | "validate") {
+  const details = purpose === "plan";
+  const validating = purpose === "validate";
   const { settings, policy, budget, enabled } = profile;
   const local = (key: keyof typeof labels) =>
     (labels[key] as Record<string, string>)[settings[key]];
@@ -68,7 +70,7 @@ function select(profile: Profile, details: boolean) {
       else tailSize += text.length + 1;
       decisions.push({ id, reason: "selected", cost: n });
     }
-    dest.push(text);
+    if (!validating) dest.push(text);
     used += n;
     return true;
   }
@@ -95,8 +97,11 @@ function select(profile: Profile, details: boolean) {
     }
     for (const id of ordered) if (required.has(id)) enqueue(id);
     const boundary = sequence.length;
-    for (const id of ordered) if (policy[id] === "prefer") enqueue(id);
-    for (const id of ordered) enqueue(id);
+    // Optional rules and preferred instructions follow all required dependencies.
+    if (!validating) {
+      for (const id of ordered) if (policy[id] === "prefer") enqueue(id);
+      for (const id of ordered) enqueue(id);
+    }
     function personal() {
       for (const instr of profile.instructions)
         if (instr.priority === "preferred")
@@ -163,9 +168,10 @@ function select(profile: Profile, details: boolean) {
       if (add(id, body!, must, blocks, variant)) active.push(id);
       if (details) decisions.at(-1)!.variant = variant;
     }
-    if (boundary === sequence.length) personal();
+    if (!validating && boundary === sequence.length) personal();
   }
-  const text = errors.length ? "" : [...blocks, ...tail].join("\n");
+  const text =
+    validating || errors.length ? "" : [...blocks, ...tail].join("\n");
   return {
     text,
     spans,
@@ -178,8 +184,23 @@ function select(profile: Profile, details: boolean) {
     active,
   };
 }
+function remedies(errors: string[]) {
+  return errors.map((e) =>
+    e.startsWith("budget:")
+      ? "예산을 늘리거나 필수 지침을 선호로 변경하세요."
+      : e.startsWith("off:")
+        ? "제외된 선행 규칙을 켜거나 종속 규칙의 필수 지정을 해제하세요."
+        : e.startsWith("style:")
+          ? "문서 유형을 확인하거나 해당 규칙을 선호로 바꾸세요."
+          : "서식을 자동으로 바꾸거나 필수 규칙을 조정하세요.",
+  );
+}
+export function checkPlan(profile: Profile) {
+  const { errors } = select(profile, "validate");
+  return { errors, remedies: remedies(errors) };
+}
 export function compileText(profile: Profile) {
-  return select(profile, false).text;
+  return select(profile, "text").text;
 }
 export function compilePlan(profile: Profile) {
   const { enabled, budget } = profile;
@@ -193,7 +214,7 @@ export function compilePlan(profile: Profile) {
     prefKeys,
     used,
     active,
-  } = select(profile, true);
+  } = select(profile, "plan");
   for (const span of spans) {
     const id = decisions[span.decision].id;
     if (id === "profile" || id === "glossary" || id.startsWith("instruction:"))
@@ -220,15 +241,7 @@ export function compilePlan(profile: Profile) {
     active,
     decisions,
     errors,
-    remedies: errors.map((e) =>
-      e.startsWith("budget:")
-        ? "예산을 늘리거나 필수 지침을 선호로 변경하세요."
-        : e.startsWith("off:")
-          ? "제외된 선행 규칙을 켜거나 종속 규칙의 필수 지정을 해제하세요."
-          : e.startsWith("style:")
-            ? "문서 유형을 확인하거나 해당 규칙을 선호로 바꾸세요."
-            : "서식을 자동으로 바꾸거나 필수 규칙을 조정하세요.",
-    ),
+    remedies: remedies(errors),
     sources: profile.sources,
     trace: profile.trace,
     chain: profile.chain,

@@ -1,7 +1,7 @@
 import { contexts } from "./contexts.js";
 import { parseConfig, type ConfigV1, type Layer } from "./schema.js";
 import { freeze, resolveProfile } from "./profile.js";
-import { compilePlan } from "./planner.js";
+import { checkPlan } from "./planner.js";
 // Preferred instructions cannot invalidate a plan. Keep IDs for duplicate
 // detection and shadowing, and never use this projection for rendering.
 function constraints(layer: Layer) {
@@ -45,7 +45,7 @@ export function validationSteps() {
         const header = { ...group.header, origin };
         try {
           const profile = resolveProfile(doc, header);
-          const plan = compilePlan(profile);
+          const plan = checkPlan(profile);
           if (plan.errors.length)
             throw Error(
               JSON.stringify({
