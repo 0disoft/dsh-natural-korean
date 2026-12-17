@@ -5,6 +5,16 @@ function choice(key: Key, label: string) {
 }
 import z from "@deepseek-ai/schemastery";
 export const Config = z.object({
+  scopes: z
+    .string()
+    .default("")
+    .description("프로젝트·대화별 설정 JSON (projects, sessions)")
+    .volatile(),
+  children: z
+    .union(["경량", "동일", "끄기"])
+    .default("경량")
+    .description("하위 에이전트")
+    .volatile(),
   mode: z
     .union(["기본", "경량", "상세"])
     .default("기본")
