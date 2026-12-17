@@ -9,6 +9,10 @@ jobs:
       dsh: ${{ steps.hosts.outputs.dsh }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: node scripts/check-hosts.mjs
       - id: hosts
         run: |
           node -e "console.log('dsh='+JSON.stringify(require('./scripts/test-hosts.json')))" >> "$GITHUB_OUTPUT"
@@ -23,6 +27,8 @@ jobs:
           node-version: 26
       - run: npm ci
       - run: npm run build
+      - run: npm pack --ignore-scripts
+      - run: npm run check-types
       - run: npm run transitions
       - run: npm run bench
       - run: node benchmarks/combinations.mjs --personal > budget.jsonl
@@ -58,3 +64,21 @@ jobs:
         with:
           node-version: 26
       - run: npm run upstream -- --strict
+
+  candidates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm install --global pnpm@12.29.0
+      - run: npm ci
+      - run: npm pack
+      - shell: bash
+        run: |
+          node scripts/check-hosts.mjs --registry | tee .hosts.json
+          for version in $(node -p "require('./.hosts.json').candidates.join(' ')"); do
+            npm install --prefix ".local/$version" --ignore-scripts "@deepseek-ai/dsh@$version"
+            node scripts/smoke.mjs ".local/$version/node_modules/@deepseek-ai/dsh/lib/bin.js" dsh-natural-korean-*.tgz
+          done

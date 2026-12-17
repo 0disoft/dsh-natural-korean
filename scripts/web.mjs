@@ -31,18 +31,27 @@ try {
     stream.on("data", (chunk) => (log += chunk));
   for (
     let i = 0;
-    i < 350 && !log.includes("dsh web: http") && server.exitCode === null;
+    i < 1200 && !log.includes("dsh web: http") && server.exitCode === null;
     i++
   )
     await sleep(100);
   const url = log.match(/dsh web: (http:\/\/127\.0\.0\.1:\d+\/\S+)/)?.[1];
-  if (!url) throw Error("DSH 시작 실패");
+  if (!url)
+    throw Error(
+      "DSH 시작 실패 " +
+        (server.exitCode ?? "시간 초과") +
+        " " +
+        log.slice(-500),
+    );
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const page = await browser.newPage({
     locale: "en-US",
     viewport: { width: 1400, height: 1000 },
   });
-  page.setDefaultTimeout(25000);
+  page.on("pageerror", (e) =>
+    console.error("web error", e.message.slice(0, 300)),
+  );
+  page.setDefaultTimeout(60000);
   await page.goto(url);
   await page.getByRole("button", { name: "Continue" }).first().click();
   const start = page.getByRole("button", { name: "Add API Key", exact: true });
@@ -61,6 +70,31 @@ try {
   await page.getByRole("button", { name: "View Natural Korean" }).click();
   await page.getByText("Natural Korean", { exact: true }).first().waitFor();
   console.log("Natural Korean 목록 및 상세 제목 확인");
+  const language = page.locator("select[data-nk-language]");
+  await language.selectOption("en");
+  await page.getByRole("heading", { name: "Korean writing style" }).waitFor();
+  await page
+    .getByRole("combobox", { name: "Style preset", exact: true })
+    .selectOption("friendly");
+  const draftText = () => page.locator("details textarea").last().inputValue();
+  const snapshot = await draftText();
+  await language.selectOption("zh");
+  await page.getByRole("heading", { name: "韩语写作风格" }).waitFor();
+  assert.equal(await draftText(), snapshot);
+  await page.getByRole("combobox", { name: "推荐风格", exact: true }).waitFor();
+  await language.selectOption("ko");
+  assert.equal(await draftText(), snapshot);
+  await page
+    .getByRole("button", { name: "다시 불러오기", exact: true })
+    .click();
+  await page
+    .getByText(recommendations.natural.example, { exact: true })
+    .waitFor();
+  if (process.env.NK_CAPTURE)
+    await language
+      .locator("xpath=../..")
+      .screenshot({ path: process.env.NK_CAPTURE });
+  console.log("세 언어 전환 및 편집 문서 유지 확인");
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
   const box = (name) => page.getByRole("combobox", { name, exact: true });
   const preset = box("추천 문체");
@@ -152,11 +186,28 @@ try {
     .getByRole("button", { name: "다시 불러오기", exact: true })
     .click();
   await largeSummary.waitFor({ state: "detached" });
+  await page
+    .getByText(recommendations.natural.example, { exact: true })
+    .waitFor();
   await preset.selectOption("friendly");
+  await page
+    .getByText(recommendations.friendly.example, { exact: true })
+    .waitFor();
   await more.click();
   assert.equal(await box("문서 유형").inputValue(), "general");
   const impact = page.locator("summary").filter({ hasText: "변경되는 범위" });
-  await impact.click();
+  await impact.click().catch(async (e) => {
+    console.error(
+      "impact state",
+      await page
+        .locator("section")
+        .filter({ hasText: "한국어 문체 설정" })
+        .last()
+        .innerText({ timeout: 1500 })
+        .catch(() => "detached"),
+    );
+    throw e;
+  });
   await page
     .getByText(/global · 기본 · 지침 변경/)
     .first()

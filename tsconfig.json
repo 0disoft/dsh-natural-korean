@@ -5,6 +5,7 @@
     "strict": true,
     "rootDir": "src",
     "outDir": "dist",
+    "declaration": true,
     "skipLibCheck": true,
     "types": ["node"]
   },

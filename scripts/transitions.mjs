@@ -1,3 +1,4 @@
+import { checkHosts } from "./check-hosts.mjs";
 import { priorVersions } from "../dist/v1/support.js";
 import { execFileSync } from "node:child_process";
 import {
@@ -19,6 +20,7 @@ import {
   replay,
 } from "../dist/index.js";
 import versions from "./versions.json" with { type: "json" };
+checkHosts();
 const fixture = {
   tone: "해요체",
   style: "개발",

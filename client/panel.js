@@ -1,3 +1,9 @@
+import {
+  useText,
+  localized,
+  optionLabels,
+  LanguagePicker,
+} from "./language.js";
 import { previewContext } from "../dist/v1/execution.js";
 import { usesNuance } from "../dist/v1/variants.js";
 const bundleFor = (doc) => (usesNuance(doc) ? __NUANCE_ID__ : __BUNDLE_ID__);
@@ -17,14 +23,14 @@ import { optional, meta } from "../dist/rules/registry.js";
 import { validationSteps } from "../dist/v1/engine.js";
 const h = React.createElement;
 export const inject = ["slots", "configForms"];
-const titles = {
-  tone: "말투",
-  style: "문서 유형",
-  length: "답변 길이",
-  format: "서식",
-  emoji: "이모지",
-  mode: "지침 분량",
-};
+const titlesFor = (t) => ({
+  tone: t("tone"),
+  style: t("style"),
+  length: t("length"),
+  format: t("format"),
+  emoji: t("emoji"),
+  mode: t("mode"),
+});
 const field = {
   color: "inherit",
   background: "transparent",
@@ -32,37 +38,35 @@ const field = {
   border: "1px solid #8887",
   borderRadius: 6,
 };
-const choices = Object.fromEntries(
-  Object.entries(recommendations).map(([id, item]) => [id, item.name]),
-);
+const choicesFor = (t) =>
+  Object.fromEntries(
+    Object.entries(recommendations).map(([id, item]) => [
+      id,
+      localized(t, item.name),
+    ]),
+  );
 function QuickStyle({ doc, settings, change, select }) {
+  const t = useText(),
+    titles = titlesFor(t),
+    choices = choicesFor(t);
   const defaults = doc.defaults ?? {};
   const current = matchRecommendation(settings);
   const sample = recommendations[current];
   return h(
     React.Fragment,
     null,
-    doc.reset &&
-      h(
-        "p",
-        { role: "status" },
-        "기본값 임시 사용 중입니다. 고급 설정에서 해제하면 선택한 문체가 적용됩니다.",
-      ),
+    doc.reset && h("p", { role: "status" }, t("resetHelp")),
     select(
-      "추천 문체",
+      t("preset"),
       current,
-      current ? choices : { "": "사용자 지정", ...choices },
+      current ? choices : { "": t("custom"), ...choices },
       (id) => {
         if (id) change({ defaults: applyRecommendation(defaults, id) });
       },
     ),
-    h(
-      "small",
-      null,
-      "추천 문체를 고르면 기본 말투, 길이, 문서 유형이 바뀝니다.",
-    ),
+    h("small", null, t("presetHelp")),
     ...["tone", "length"].map((k) =>
-      select(titles[k], settings[k], labels[k], (v) =>
+      select(titles[k], settings[k], optionLabels(t, labels[k]), (v) =>
         change({ defaults: { ...defaults, [k]: v } }),
       ),
     ),
@@ -78,7 +82,7 @@ function QuickStyle({ doc, settings, change, select }) {
             marginBlock: 12,
           },
         },
-        h("small", null, "문체 예시 · 미리 작성한 문장입니다."),
+        h("small", null, t("sample")),
         h(
           "p",
           { style: { marginBlock: 8, opacity: 0.78 } },
@@ -94,6 +98,8 @@ function QuickStyle({ doc, settings, change, select }) {
   );
 }
 function Editor({ face, state }) {
+  const t = useText(),
+    titles = titlesFor(t);
   const [draft, setDraft] = React.useState(null),
     [notice, setNotice] = React.useState(""),
     [saving, busy] = React.useState(false);
@@ -175,10 +181,9 @@ function Editor({ face, state }) {
   function restore() {
     try {
       const prev = JSON.parse(state.value.previousDocument);
-      if (prev.bundleId !== bundleFor(prev.document))
-        throw Error("이전 버전 패키지를 먼저 복구하세요.");
+      if (prev.bundleId !== bundleFor(prev.document)) throw Error(t("older"));
       edit(JSON.stringify(prev.document, null, 2));
-      setNotice("이전 설정을 불러왔습니다. 적용하려면 설정 적용을 누르세요.");
+      setNotice(t("restored"));
     } catch (e) {
       setNotice(e.message);
     }
@@ -187,10 +192,9 @@ function Editor({ face, state }) {
     if (!valid || pending || !draft) return;
     busy(true);
     try {
-      if (face.getSnapshot().revision !== draft.base)
-        throw Error("다른 변경이 있습니다. 다시 불러오세요.");
+      if (face.getSnapshot().revision !== draft.base) throw Error(t("changed"));
       const revision = Math.max(original?.revision ?? 0, valid.revision) + 1;
-      if (!Number.isSafeInteger(revision)) throw Error("설정 리비전 한도 초과");
+      if (!Number.isSafeInteger(revision)) throw Error(t("limit"));
       const next = { ...valid, revision };
       const previousDocument = JSON.stringify({
         bundleId: bundleFor(original ?? state.value),
@@ -205,9 +209,9 @@ function Editor({ face, state }) {
           draft.base,
         ))
       )
-        throw Error("저장 실패");
+        throw Error(t("failed"));
       setDraft(null);
-      setNotice("저장했습니다.");
+      setNotice(t("saved"));
     } catch (e) {
       setNotice(e.message);
     } finally {
@@ -217,7 +221,7 @@ function Editor({ face, state }) {
   return h(
     "section",
     { style: { maxWidth: 660, margin: "12px auto", lineHeight: 1.5 } },
-    h("h3", null, "한국어 문체 설정"),
+    h("h3", null, t("heading")),
     draft &&
       original &&
       valid &&
@@ -237,27 +241,27 @@ function Editor({ face, state }) {
               checked: doc.enabled !== false,
               onChange: (e) => change({ enabled: e.target.checked }),
             }),
-            " 한국어 지침 사용",
+            t("enable"),
           ),
           h(QuickStyle, { doc, settings, change, select }),
           h(
             "details",
             { style: { marginBlock: 12 } },
-            h("summary", null, "고급 설정"),
+            h("summary", null, t("advanced")),
             ...["style", "format", "emoji", "mode"].map((k) =>
-              select(titles[k], settings[k], labels[k], (v) =>
+              select(titles[k], settings[k], optionLabels(t, labels[k]), (v) =>
                 change({ defaults: { ...doc.defaults, [k]: v } }),
               ),
             ),
             h(
               "label",
               { style: { display: "block", marginBottom: 10 } },
-              "전체 지침 예산 ",
+              t("total"),
               h("input", {
                 type: "number",
                 min: 1,
                 max: 65536,
-                placeholder: "모드 기본값",
+                placeholder: t("modeDefault"),
                 style: field,
                 value:
                   doc.defaults?.budget?.maxTokens ??
@@ -280,7 +284,7 @@ function Editor({ face, state }) {
                 checked: !!doc.adaptive,
                 onChange: (e) => change({ adaptive: e.target.checked }),
               }),
-              " 예산에 맞춰 지침 길이 조절",
+              t("adaptive"),
             ),
             h(
               "label",
@@ -290,42 +294,42 @@ function Editor({ face, state }) {
                 checked: !!doc.reset,
                 onChange: (e) => change({ reset: e.target.checked }),
               }),
-              " 기본값 임시 사용",
+              t("reset"),
             ),
             select(
-              "비용 기준",
+              t("cost"),
               doc.costModel ?? "",
               {
-                "": "기본값",
+                "": t("defaultValue"),
                 "flash-v4": "DeepSeek V4 Flash",
-                utf8: "기타 모델 · UTF-8 바이트",
+                utf8: t("bytes"),
               },
               (v) => change({ costModel: v || undefined }),
             ),
             select(
-              "하위 에이전트",
+              t("child"),
               doc.children ?? "light",
               {
-                local: "자체 설정",
-                light: "경량",
-                delegate: "부모 위임",
-                off: "끄기",
+                local: t("local"),
+                light: t("light"),
+                delegate: t("delegate"),
+                off: t("off"),
               },
               (v) => change({ children: v }),
             ),
             h(
               "details",
               null,
-              h("summary", null, "규칙 우선순위"),
+              h("summary", null, t("priority")),
               ...optional.map((k) =>
                 select(
-                  meta[k].label,
+                  localized(t, meta[k].label),
                   doc.rules?.[k] ?? "inherit",
                   {
-                    inherit: "상속",
-                    require: "필수",
-                    prefer: "선호",
-                    off: "끄기",
+                    inherit: t("inherit"),
+                    require: t("required"),
+                    prefer: t("preferred"),
+                    off: t("off"),
                   },
                   (v) => change({ rules: { ...doc.rules, [k]: v } }),
                 ),
@@ -342,22 +346,22 @@ function Editor({ face, state }) {
               h(
                 "p",
                 null,
-                "전역 계획 · " +
+                t("globalPlan") +
                   plan.used +
                   " / " +
                   plan.budget +
                   " · " +
-                  plan.costBasis +
+                  localized(t, plan.costBasis) +
                   " · " +
                   plan.active.length +
-                  "개 규칙",
+                  t("rulesCount"),
               ),
           ),
         ),
       h(
         "details",
         { open: !!issue },
-        h("summary", null, "설정 문서 (JSON)"),
+        h("summary", null, t("json")),
         h("textarea", {
           style: { ...field, width: "100%" },
           rows: 14,
@@ -366,8 +370,13 @@ function Editor({ face, state }) {
         }),
       ),
       pending
-        ? "검사 중…"
-        : issue && h("pre", { style: { whiteSpace: "pre-wrap" } }, issue),
+        ? t("checking")
+        : issue &&
+            h(
+              "pre",
+              { style: { whiteSpace: "pre-wrap" } },
+              t("invalid") + " " + localized(t, issue),
+            ),
       h(
         "button",
         {
@@ -384,7 +393,7 @@ function Editor({ face, state }) {
           disabled: pending || !valid || !draft,
           onClick: save,
         },
-        "설정 적용",
+        t("apply"),
       ),
       h(
         "button",
@@ -396,7 +405,7 @@ function Editor({ face, state }) {
             setNotice("");
           },
         },
-        "다시 불러오기",
+        t("reload"),
       ),
       state.value?.previousDocument &&
         h(
@@ -406,7 +415,7 @@ function Editor({ face, state }) {
             style: { ...field, marginLeft: 8 },
             onClick: restore,
           },
-          "이전 설정 불러오기",
+          t("restore"),
         ),
       h("p", { role: "status" }, notice),
     ),
@@ -416,11 +425,15 @@ export function apply(ctx) {
   const face = ctx.configForms.get("natural-korean");
   const subscribe = (listener) => face.subscribe(listener),
     read = () => face.getSnapshot();
-  function Panel() {
+  function Content() {
+    const t = useText();
     const state = React.useSyncExternalStore(subscribe, read);
     return state.status === "ready"
       ? h(Editor, { face, state })
-      : h("p", null, "설정을 읽고 있습니다.");
+      : h("p", null, t("loading"));
+  }
+  function Panel() {
+    return h(LanguagePicker, null, h(Content));
   }
   ctx.slots.inject("plugins.bundle.config", () =>
     ctx.slots.register(

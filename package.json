@@ -1,6 +1,6 @@
 {
   "name": "dsh-natural-korean",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "type": "module",
   "description": "프로젝트별로 말투와 문체를 정하고, 코드와 명령어, 기술 용어를 유지하면서 자연스러운 한국어로 답변합니다.",
   "icon": "./icon.svg",
@@ -26,7 +26,11 @@
     "rules",
     "docs",
     "references",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "dist/*.d.ts",
+    "dist/profiles/*.d.ts",
+    "dist/rules/*.d.ts",
+    "dist/prompt/*.d.ts"
   ],
   "dsh": {
     "bundle": {
@@ -54,14 +58,17 @@
     "verify": "node scripts/release.mjs",
     "budget": "node benchmarks/combinations.mjs",
     "web": "node scripts/web.mjs",
-    "transitions": "node scripts/transitions.mjs"
+    "transitions": "node scripts/transitions.mjs",
+    "check-hosts": "node scripts/check-hosts.mjs",
+    "check-public": "node scripts/check-public.mjs",
+    "check-types": "node scripts/check-types.mjs"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "3.19.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@deepseek-ai/cordis": "4.1.0"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.1.0",
     "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.5",
     "@types/node": "^24",
     "esbuild": "^0.28.2",
@@ -73,10 +80,31 @@
     "natural-korean": "dist/diagnostics/cli.js"
   },
   "exports": {
-    ".": "./dist/index.js",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./client": "./dist/client.js",
     "./package.json": "./package.json",
     "./schema.json": "./dist/schema.json",
     "./locale/*.json": "./locale/*.json"
-  }
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "korean",
+    "natural-korean",
+    "writing-style",
+    "system-prompt",
+    "localization"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0disoft/dsh-natural-korean.git"
+  },
+  "homepage": "https://github.com/0disoft/dsh-natural-korean#readme",
+  "bugs": {
+    "url": "https://github.com/0disoft/dsh-natural-korean/issues"
+  },
+  "types": "./dist/index.d.ts"
 }

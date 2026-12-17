@@ -1,3 +1,4 @@
+import { useText } from "./language.js";
 import React from "react";
 import { editPersonal, updateInstruction } from "./preferences.js";
 const h = React.createElement;
@@ -33,6 +34,7 @@ export function Instructions({
   btn,
   textField,
 }) {
+  const t = useText();
   const list = Array.isArray(items) ? items : [];
   if (basic) {
     const personal = list.find((i) => i?.id === "personal");
@@ -40,8 +42,8 @@ export function Instructions({
       React.Fragment,
       null,
       h(Body, {
-        title: "개인 지침 (선택)",
-        placeholder: "예) 결론부터 짧게 알려 주세요.",
+        title: t("personal"),
+        placeholder: t("placeholder"),
         value: personal?.text,
         set: (text) => write(editPersonal(list, text)),
       }),
@@ -50,8 +52,8 @@ export function Instructions({
           "small",
           null,
           personal.priority === "preferred"
-            ? "선호 지침으로 저장합니다. 예산이 부족하면 생략될 수 있습니다."
-            : "필수 지침으로 저장합니다. 예산이 부족하면 적용 전에 알려 드립니다.",
+            ? t("preferredHint")
+            : t("requiredHint"),
         ),
     );
   }
@@ -63,16 +65,18 @@ export function Instructions({
       h(
         "fieldset",
         { key: i },
-        textField("지침 이름", row?.id ?? "", (id) => replace(i, { id })),
+        textField(t("instructionName"), row?.id ?? "", (id) =>
+          replace(i, { id }),
+        ),
         h(Body, {
-          title: "지침 내용",
+          title: t("body"),
           value: row?.text,
           set: (text) => replace(i, { text }),
         }),
         select(
-          "지침 우선순위",
+          t("rank"),
           row?.priority ?? "required",
-          { required: "필수", preferred: "선호" },
+          { required: t("required"), preferred: t("preferred") },
           (priority) => replace(i, { priority }),
         ),
         h(
@@ -83,12 +87,14 @@ export function Instructions({
             checked: !!row?.delegate,
             onChange: (e) => replace(i, { delegate: e.target.checked }),
           }),
-          " 하위 에이전트 위임 허용",
+          t("allowChild"),
         ),
-        btn("지침 삭제", () => write(list.filter((_, j) => i !== j))),
+        btn(t("deleteInstruction"), () =>
+          write(list.filter((_, j) => i !== j)),
+        ),
       ),
     ),
-    btn("지침 추가", () =>
+    btn(t("addInstruction"), () =>
       write([...list, { id: "", text: "", priority: "preferred" }]),
     ),
   );

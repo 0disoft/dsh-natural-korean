@@ -1,3 +1,4 @@
+import { useText, localized, optionLabels } from "./language.js";
 import { previewContext } from "../dist/v1/execution.js";
 import { Glossary } from "./glossary.js";
 import { Instructions } from "./instructions.js";
@@ -6,12 +7,12 @@ import { labels, pathKey } from "../dist/v1/schema.js";
 import { meta, optional } from "../dist/rules/registry.js";
 import { sharePreview } from "../dist/v1/engine.js";
 const h = React.createElement;
-const groups = {
-  defaults: "기본 설정",
-  projects: "프로젝트",
-  sessions: "세션",
-  profiles: "프로필",
-};
+const groupsFor = (t) => ({
+  defaults: t("basic"),
+  projects: t("projects"),
+  sessions: t("sessions"),
+  profiles: t("profiles"),
+});
 const choices = (obj = {}) =>
   Object.fromEntries(Object.keys(obj).map((k) => [k, k]));
 const btn = (text, onClick, disabled = false) =>
@@ -40,9 +41,10 @@ function Collapsible({ title, children }) {
     open && children,
   );
 }
-const section = (title, ...children) =>
-  h(Collapsible, { key: title, title }, ...children);
+const section = (title, ...children) => h(Collapsible, { title }, ...children);
 export function Scopes({ doc, change, valid, select, titles }) {
+  const t = useText(),
+    groups = groupsFor(t);
   const [group, setGroup] = React.useState("projects"),
     [id, pick] = React.useState(""),
     [name, rename] = React.useState(""),
@@ -68,7 +70,7 @@ export function Scopes({ doc, change, valid, select, titles }) {
         Object.hasOwn(table, key) ||
         ["__proto__", "constructor", "prototype"].includes(key)
       )
-        throw Error("다른 이름을 입력하세요.");
+        throw Error(t("different"));
       change({ [group]: { ...table, [key]: source } });
       pick(key);
       rename("");
@@ -82,11 +84,8 @@ export function Scopes({ doc, change, valid, select, titles }) {
   const write = (items) =>
     (defaults ? change : update)({ instructions: items });
   const bind = (title, key, options) =>
-    select(
-      title,
-      header[key] ?? "",
-      { "": "선택 안 함", ...options },
-      (value) => context({ ...header, [key]: value || undefined }),
+    select(title, header[key] ?? "", { "": t("none"), ...options }, (value) =>
+      context({ ...header, [key]: value || undefined }),
     );
   const delegate =
     header.origin === "subagent" && valid?.children === "delegate";
@@ -111,8 +110,8 @@ export function Scopes({ doc, change, valid, select, titles }) {
     React.Fragment,
     null,
     section(
-      "프로젝트·세션·프로필 편집",
-      select("편집 범위", group, groups, (value) => {
+      t("scopeEditor"),
+      select(t("scope"), group, groups, (value) => {
         setGroup(value);
         pick("");
         rename("");
@@ -122,25 +121,20 @@ export function Scopes({ doc, change, valid, select, titles }) {
         h(
           React.Fragment,
           null,
-          select(
-            "편집 대상",
-            id,
-            { "": "선택하세요", ...choices(table) },
-            pick,
-          ),
+          select(t("target"), id, { "": t("choose"), ...choices(table) }, pick),
           textField(
-            group === "projects" ? "새 프로젝트 절대경로" : "새 이름",
+            group === "projects" ? t("newPath") : t("newName"),
             name,
             rename,
           ),
-          btn("추가", () => create(), !name),
-          layer && btn("복제", () => create(layer), !name),
+          btn(t("add"), () => create(), !name),
+          layer && btn(t("clone"), () => create(layer), !name),
           layer &&
-            btn("초안에서 삭제", () => {
+            btn(t("deleteDraft"), () => {
               change({ [group]: { ...table, [id]: undefined } });
               pick("");
             }),
-          error && h("p", { role: "alert" }, error),
+          error && h("p", { role: "alert" }, localized(t, error)),
         ),
       layer &&
         h(
@@ -148,56 +142,56 @@ export function Scopes({ doc, change, valid, select, titles }) {
           null,
           ["projects", "sessions"].includes(group) &&
             select(
-              "상속 방식",
+              t("inheritance"),
               layer.inheritance ?? "merge",
-              { merge: "병합", replace: "상위 범위 대체" },
+              { merge: t("merge"), replace: t("replace") },
               (inheritance) => update({ inheritance }),
             ),
           ...Object.entries(labels).map(([key, options]) =>
             select(
-              "범위 " + titles[key],
+              t("scopePrefix") + titles[key],
               layer[key] ?? "",
-              { "": "상속", ...options },
+              { "": t("inherit"), ...optionLabels(t, options) },
               (v) => update({ [key]: v || undefined }),
             ),
           ),
-          h("p", null, "프로필 적용 순서"),
+          h("p", null, t("order")),
           ...uses.map((item, i) =>
             h(
               "div",
               { key: i },
               String(item),
-              btn("연결 해제", () =>
+              btn(t("disconnect"), () =>
                 update({ use: uses.filter((_, j) => i !== j) }),
               ),
             ),
           ),
           select(
-            "프로필 연결",
+            t("link"),
             "",
-            { "": "추가할 프로필", ...choices(doc.profiles) },
+            { "": t("addProfile"), ...choices(doc.profiles) },
             (key) => {
               if (key && !uses.includes(key)) update({ use: [...uses, key] });
             },
           ),
           section(
-            "범위별 규칙",
+            t("scopeRules"),
             ...optional.map((key) =>
               select(
-                meta[key].label,
+                localized(t, meta[key].label),
                 layer.rules?.[key] ?? "inherit",
                 {
-                  inherit: "상속",
-                  prefer: "선호",
-                  require: "필수",
-                  off: "끄기",
+                  inherit: t("inherit"),
+                  prefer: t("preferred"),
+                  require: t("required"),
+                  off: t("off"),
                 },
                 (state) => update({ rules: { ...layer.rules, [key]: state } }),
               ),
             ),
           ),
           section(
-            "용어집",
+            t("glossary"),
             h(Glossary, {
               items: layer.glossary,
               write: (glossary) => update({ glossary }),
@@ -206,7 +200,11 @@ export function Scopes({ doc, change, valid, select, titles }) {
               textField,
             }),
           ),
-          h("p", null, defaults ? "전역 개인 지침" : "범위별 개인 지침"),
+          h(
+            "p",
+            null,
+            defaults ? t("globalInstructions") : t("scopeInstructions"),
+          ),
           h(Instructions, {
             items: instructions,
             write,
@@ -214,17 +212,17 @@ export function Scopes({ doc, change, valid, select, titles }) {
             btn,
             textField,
           }),
-          !defaults && btn("상위 지침 상속", () => write(undefined)),
-          !defaults && btn("상위 지침 비우기", () => write([])),
+          !defaults && btn(t("inheritInstructions"), () => write(undefined)),
+          !defaults && btn(t("clearInstructions"), () => write([])),
         ),
     ),
     section(
-      "작업 프리셋 연결",
-      textField("작업 이름", task, setTask),
+      t("tasks"),
+      textField(t("taskName"), task, setTask),
       select(
-        "연결할 프로필",
+        t("linkedProfile"),
         "",
-        { "": "프로필 선택", ...choices(doc.profiles) },
+        { "": t("chooseProfile"), ...choices(doc.profiles) },
         (profile) => {
           if (profile && task.trim()) {
             change({ tasks: { ...doc.tasks, [task.trim()]: profile } });
@@ -237,7 +235,7 @@ export function Scopes({ doc, change, valid, select, titles }) {
           "div",
           { key: name },
           name + " → " + String(value),
-          btn("작업 연결 해제", () =>
+          btn(t("unlinkTask"), () =>
             change({ tasks: { ...doc.tasks, [name]: undefined } }),
           ),
         ),
@@ -245,7 +243,7 @@ export function Scopes({ doc, change, valid, select, titles }) {
       h(
         "label",
         null,
-        "위임 비용 한도 ",
+        t("childBudget"),
         h("input", {
           type: "number",
           min: 1,
@@ -259,41 +257,37 @@ export function Scopes({ doc, change, valid, select, titles }) {
       ),
     ),
     section(
-      "적용 결과 미리보기",
-      bind("확인할 프로젝트", "cwd", choices(valid?.projects)),
-      textField("실제 작업 절대경로", header.cwd ?? "", (cwd) =>
+      t("preview"),
+      bind(t("previewProject"), "cwd", choices(valid?.projects)),
+      textField(t("cwd"), header.cwd ?? "", (cwd) =>
         context({ ...header, cwd: cwd || undefined }),
       ),
-      bind("확인할 세션", "id", choices(valid?.sessions)),
-      bind("확인할 작업", "agentPreset", choices(valid?.tasks)),
-      bind("에이전트 유형", "origin", { subagent: "하위 에이전트" }),
+      bind(t("previewSession"), "id", choices(valid?.sessions)),
+      bind(t("previewTask"), "agentPreset", choices(valid?.tasks)),
+      bind(t("agent"), "origin", { subagent: t("child") }),
       delegate &&
         h(
           React.Fragment,
           null,
-          h(
-            "p",
-            null,
-            "입력한 최상위 부모 정보로 위임을 재현합니다. 실제 세션 기록은 읽지 않습니다.",
-          ),
-          textField("부모 세션 ID", parent.id ?? "", (id) =>
+          h("p", null, t("parentHelp")),
+          textField(t("parentId"), parent.id ?? "", (id) =>
             setParent({ ...parent, id }),
           ),
-          textField("부모 작업 절대경로", parent.cwd ?? "", (cwd) =>
+          textField(t("parentPath"), parent.cwd ?? "", (cwd) =>
             setParent({ ...parent, cwd }),
           ),
           select(
-            "부모 작업",
+            t("parentTask"),
             parent.agentPreset ?? "",
-            { "": "선택 안 함", ...choices(valid.tasks) },
+            { "": t("none"), ...choices(valid.tasks) },
             (agentPreset) =>
               setParent({ ...parent, agentPreset: agentPreset || undefined }),
           ),
         ),
-      notice && h("p", { role: "status" }, notice),
+      notice && h("p", { role: "status" }, localized(t, notice)),
       shared &&
         section(
-          "공유용 프로필",
+          t("shared"),
           (shared.excluded.glossary > 0 || include) &&
             h(
               "label",
@@ -304,15 +298,22 @@ export function Scopes({ doc, change, valid, select, titles }) {
                 onChange: (e) =>
                   share(e.target.checked ? { doc: valid, scope } : null),
               }),
-              " 용어집 포함",
+              t("include"),
             ),
           h(
             "p",
             null,
-            "경로, 세션 ID, 개인 지침 " +
-              shared.excluded.instructions +
-              "개 제외 · 용어집 " +
-              (include ? "포함" : shared.excluded.glossary + "개 제외"),
+            t("shareSummary")
+              .replace("{count}", shared.excluded.instructions)
+              .replace(
+                "{terms}",
+                include
+                  ? t("included")
+                  : t("excludedCount").replace(
+                      "{count}",
+                      shared.excluded.glossary,
+                    ),
+              ),
           ),
           h("textarea", {
             readOnly: true,
@@ -337,22 +338,26 @@ export function Scopes({ doc, change, valid, select, titles }) {
           h(
             "pre",
             { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } },
-            preview.text || "꺼짐",
+            preview.text || t("disabled"),
           ),
           ...preview.decisions.map((d, i) =>
             h(
               "div",
               { key: i },
-              (d.id === "glossary" ? "용어집" : (meta[d.id]?.label ?? d.id)) +
+              (d.id === "glossary"
+                ? t("glossary")
+                : meta[d.id]?.label
+                  ? localized(t, meta[d.id].label)
+                  : d.id) +
                 " · " +
                 ({
-                  selected: "적용",
-                  off: "해제",
-                  budget: "예산 부족",
-                  style: "문서 유형",
-                  mode: "분량",
-                  dependency: "선행 규칙",
-                  conflict: "충돌",
+                  selected: t("selected"),
+                  off: t("skipped"),
+                  budget: t("budget"),
+                  style: t("style"),
+                  mode: t("size"),
+                  dependency: t("dependency"),
+                  conflict: t("conflict"),
                 }[d.reason] ?? d.reason) +
                 " · " +
                 d.cost,

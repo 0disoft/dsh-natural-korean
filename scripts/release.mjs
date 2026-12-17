@@ -1,3 +1,5 @@
+import { checkHosts } from "./check-hosts.mjs";
+import { packageLinks } from "./check-public.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -7,6 +9,8 @@ const npm = (...args) =>
   execFileSync(process.execPath, [process.env.npm_execpath, ...args], {
     encoding: "utf8",
   });
+checkHosts();
+packageLinks();
 console.log(npm("test").trim().split("\n").slice(-8).join("\n"));
 const [archive] = Object.values(
   JSON.parse(npm("pack", "--ignore-scripts", "--json")),
@@ -21,6 +25,8 @@ for (const path of [
   "README.md",
   "cordis.patch.yml",
   "dist/index.js",
+  "dist/index.d.ts",
+  "docs/images/settings-ko.png",
   "dist/client.js",
   "dist/schema.json",
   pkg.bin["natural-korean"],
@@ -40,6 +46,7 @@ console.log(
   archive.size,
   createHash("sha256").update(readFileSync(archive.filename)).digest("hex"),
 );
+console.log(npm("run", "check-types").trim());
 execFileSync(
   process.execPath,
   ["scripts/matrix.mjs", ...process.argv.slice(2)],

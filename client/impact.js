@@ -1,15 +1,18 @@
+import { useText } from "./language.js";
 import React from "react";
 import { impactPage } from "../dist/v1/impact.js";
 import { analyze } from "./analysis.js";
 const h = React.createElement;
-const labels = {
-  output: "지침 변경",
-  settings: "설정만 변경",
-  conditional: "부모 위임 시 확인",
-  potential: "현재 미적용",
-};
+const labelsFor = (t) => ({
+  output: t("output"),
+  settings: t("settings"),
+  conditional: t("conditional"),
+  potential: t("potential"),
+});
 const size = 50;
 export function ImpactList({ before, after }) {
+  const t = useText(),
+    labels = labelsFor(t);
   const [state, setState] = React.useState(null);
   const [open, setOpen] = React.useState(false);
   const [page, setPage] = React.useState(0);
@@ -21,11 +24,10 @@ export function ImpactList({ before, after }) {
     );
   }, [before, after]);
   if (state?.before !== before || state?.after !== after)
-    return h("p", { role: "status" }, "변경 범위 계산 중…");
+    return h("p", { role: "status" }, t("calculating"));
   const { groups, count, done, warning } = state;
-  if (warning) return h("p", { role: "alert" }, "영향 분석 생략 · " + warning);
-  if (!count)
-    return done ? null : h("p", { role: "status" }, "변경 범위 계산 중…");
+  if (warning) return h("p", { role: "alert" }, t("warning") + warning);
+  if (!count) return done ? null : h("p", { role: "status" }, t("calculating"));
   const start = page * size;
   const rows = open ? impactPage(groups, start, size) : [];
   return h(
@@ -34,13 +36,13 @@ export function ImpactList({ before, after }) {
     h(
       "summary",
       null,
-      "변경되는 범위 " + count + "곳" + (done ? "" : " · 계산 중…"),
+      t("affected").replace("{count}", count) + (done ? "" : t("progress")),
     ),
     open &&
       count > size &&
       h(
         "nav",
-        { "aria-label": "변경 범위 페이지" },
+        { "aria-label": t("pages") },
         h(
           "button",
           {
@@ -48,7 +50,7 @@ export function ImpactList({ before, after }) {
             disabled: page === 0,
             onClick: () => setPage(page - 1),
           },
-          "이전 범위",
+          t("prev"),
         ),
         " " + (start + 1) + "–" + (start + rows.length) + " / " + count + " ",
         h(
@@ -58,7 +60,7 @@ export function ImpactList({ before, after }) {
             disabled: start + size >= count,
             onClick: () => setPage(page + 1),
           },
-          "다음 범위",
+          t("next"),
         ),
       ),
     ...rows.map((c, i) =>
@@ -69,7 +71,7 @@ export function ImpactList({ before, after }) {
           c.scope,
           ...c.origins.map(
             (origin) =>
-              (origin === "main" ? "기본" : "하위") +
+              (origin === "main" ? t("main") : t("sub")) +
               " · " +
               labels[c.effects[origin]],
           ),
