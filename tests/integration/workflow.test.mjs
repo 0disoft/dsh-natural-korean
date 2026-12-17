@@ -112,3 +112,19 @@ test("모의 호스트 응답을 저장할 때 첫 줄의 로그 들여쓰기를
     assert.equal(text, row.keep[0]);
     assert.deepEqual(evaluate(row, text).missing, []);
   }));
+test("check-archive는 --out 지정 시 새 파일만 만들고 기존 파일은 보호한다", () =>
+  temp((path) => {
+    const cli = (...args) => run("dist/diagnostics/cli.js", ...args);
+    const doc = path("doc"),
+      backup = path("backup"),
+      out = path("result");
+    write(doc, { schemaVersion: 1, revision: 4 });
+    cli("archive", doc, "--out", backup);
+    const args = ["check-archive", backup, "--with", doc];
+    const expected = JSON.parse(cli(...args));
+    assert.equal(expected.revision, 5);
+    assert.equal(cli(...args, "--out", out), "");
+    assert.deepEqual(read(out), expected);
+    assert.throws(() => cli(...args, "--out", out), /EEXIST/);
+    assert.deepEqual(read(out), expected);
+  }));

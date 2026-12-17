@@ -81,19 +81,20 @@ function main() {
     if (!path) throw Error("--with 파일 필요");
     return read(path);
   };
+  function output(value: unknown) {
+    const result = JSON.stringify(value, null, 2) + "\n";
+    const out = flags.get("--out");
+    if (out) writeFileSync(out, result, { flag: "wx", mode: 0o600 });
+    else process.stdout.write(result);
+  }
   const raw = read(file);
   if (command === "check-archive") {
-    console.log(
-      JSON.stringify(
-        checkArchive(
-          raw,
-          flags.has("--with") ? validateConfig(other()) : undefined,
-        ),
-        null,
-        2,
+    return output(
+      checkArchive(
+        raw,
+        flags.has("--with") ? validateConfig(other()) : undefined,
       ),
     );
-    return;
   }
   const doc =
     command === "restore"
@@ -158,10 +159,7 @@ function main() {
         throw Error("알 수 없는 명령");
     }
   }
-  const result = JSON.stringify(run(), null, 2) + "\n",
-    out = flags.get("--out");
-  if (out) writeFileSync(out, result, { flag: "wx", mode: 0o600 });
-  else process.stdout.write(result);
+  output(run());
 }
 try {
   main();
