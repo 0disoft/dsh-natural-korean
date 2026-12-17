@@ -47,3 +47,40 @@ test("필수 지침은 절단 없이 거부하고 검증된 문서는 불변", (
   assert.ok(Object.isFrozen(d.defaults));
   assert.equal(inspect(make()).delivery, "unknown");
 });
+test("필수 리뷰에 기술 규칙 자동 포함, 차단되면 충돌하며 출력하지 않는다", () => {
+  const config = {
+    defaults: { style: "review" },
+    rules: { review: "require" },
+  };
+  const a = make(config);
+  assert.ok(
+    a.active.indexOf("technical") >= 0 &&
+      a.active.indexOf("technical") < a.active.indexOf("review"),
+  );
+  const b = make({ ...config, rules: { review: "require", technical: "off" } });
+  assert.deepEqual(b.errors, ["off:technical ← review"]);
+  assert.ok(b.remedies.length);
+  assert.equal(b.text, "");
+  assert.throws(
+    () =>
+      validateConfig({
+        schemaVersion: 1,
+        rules: { formatting: "require" },
+        defaults: { format: "minimal" },
+      }),
+    /conflict/,
+  );
+});
+test("적용 불가 설정을 받으면 기존 버전 유지", async () => {
+  const { runtime } = await import("../../dist/v1/runtime.js");
+  const cfg = { document: JSON.stringify({ schemaVersion: 1, revision: 2 }) };
+  const get = runtime(cfg);
+  assert.equal(get().plan.revision, 2);
+  cfg.document = JSON.stringify({
+    schemaVersion: 1,
+    revision: 3,
+    budget: { maxTokens: 2 },
+  });
+  assert.match(get().error, /budget/);
+  assert.equal(get().plan.revision, 2);
+});

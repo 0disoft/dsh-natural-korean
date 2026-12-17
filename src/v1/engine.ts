@@ -172,8 +172,15 @@ export function compilePlan(profile: Profile) {
     const required = new Set(
       ordered.filter((id) => meta[id].required || policy[id] === "require"),
     );
+    const neededBy = new Map<Id, Id>();
+    for (const id of required)
+      for (const parent of meta[id].requires ?? []) {
+        const dependency = parent as Id;
+        if (!required.has(dependency)) neededBy.set(dependency, id);
+        required.add(dependency);
+      }
     for (const id of [
-      ...required,
+      ...ordered.filter((id) => required.has(id)),
       ...ordered.filter((id) => !required.has(id)),
     ]) {
       const m = meta[id],
@@ -192,7 +199,13 @@ export function compilePlan(profile: Profile) {
                   : "";
       if (reason) {
         decisions.push({ id, reason, cost: 0 });
-        if (must) errors.push(reason + ":" + id);
+        if (must && reason !== "dependency")
+          errors.push(
+            reason +
+              ":" +
+              id +
+              (neededBy.has(id) ? " ← " + neededBy.get(id) : ""),
+          );
         continue;
       }
       add(id, rules[id], must, blocks);
@@ -210,6 +223,15 @@ export function compilePlan(profile: Profile) {
     active,
     decisions,
     errors,
+    remedies: errors.map((e) =>
+      e.startsWith("budget:")
+        ? "예산을 늘리거나 필수 지침을 선호로 변경하세요."
+        : e.startsWith("off:")
+          ? "제외된 선행 규칙을 켜거나 종속 규칙의 필수 지정을 해제하세요."
+          : e.startsWith("style:")
+            ? "문서 유형을 확인하거나 해당 규칙을 선호로 바꾸세요."
+            : "서식을 자동으로 바꾸거나 필수 규칙을 조정하세요.",
+    ),
     sources: profile.sources,
     text: errors.length ? "" : [...blocks, ...tail].join("\n"),
   });
@@ -246,7 +268,15 @@ export function validateConfig(input: unknown) {
       for (const origin of [undefined, "subagent"]) {
         const plan = compilePlan(resolveProfile(doc, { ...ctx, id, origin }));
         if (plan.errors.length)
-          throw Error(JSON.stringify({ ctx, id, origin, errors: plan.errors }));
+          throw Error(
+            JSON.stringify({
+              ctx,
+              id,
+              origin,
+              errors: plan.errors,
+              remedies: plan.remedies,
+            }),
+          );
       }
   return freeze(doc);
 }
