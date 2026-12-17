@@ -1,3 +1,4 @@
+import { provenance } from "./provenance.js";
 import {
   fields,
   pathKey,
@@ -32,10 +33,7 @@ export function projectLayers(doc: ConfigV1, cwd?: string) {
   return chain;
 }
 export function resolveProfile(doc: ConfigV1, h: Header = {}) {
-  const trace: Record<string, string[]> = Object.create(null);
-  const record = (key: string, source: string) => {
-    (trace[key] ??= []).push(source);
-  };
+  const { sources, trace, record } = provenance();
   const chain: [string, Layer][] = [
     [
       "global",
@@ -90,8 +88,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     emoji: "auto",
     mode: "standard",
   };
-  const policy: Record<string, string> = Object.create(null),
-    sources: Record<string, string> = Object.create(null);
+  const policy: Record<string, string> = Object.create(null);
   const instructions = new Map<
     string,
     NonNullable<Layer["instructions"]>[number]
@@ -101,38 +98,41 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     for (const key of fields)
       if (layer[key] !== undefined) {
         settings[key] = layer[key]!;
-        sources[key] = source;
         record(key, source);
       }
     for (const [id, state] of Object.entries(layer.rules ?? {}))
       if (state && state !== "inherit") {
         policy[id] = state;
-        sources["rule:" + id] = source;
         record("rule:" + id, source);
       }
     if (layer.budget) {
       max = layer.budget.maxTokens;
-      sources.budget = source;
       record("budget", source);
     }
     if (layer.instructions) {
       const seen = new Set<string>();
-      if (!layer.instructions.length) instructions.clear();
+      if (!layer.instructions.length) {
+        for (const id of instructions.keys())
+          record("instruction:" + id, source, "clear");
+        instructions.clear();
+      }
       for (const item of layer.instructions) {
         if (seen.has(item.id)) throw Error("중복 지침 " + item.id);
         seen.add(item.id);
         instructions.set(item.id, item);
-        sources["instruction:" + item.id] = source;
         record("instruction:" + item.id, source);
       }
     }
   }
   let enabled = doc.enabled;
   if (h.origin === "subagent") {
-    if (doc.children === "off") enabled = false;
+    if (doc.children === "off") {
+      enabled = false;
+      record("enabled", "child");
+    }
     if (doc.children === "light") {
       settings.mode = "light";
-      sources.mode = "child";
+      record("mode", "child");
     }
   }
   const budget =

@@ -52,23 +52,74 @@ export function replay(raw: unknown, header: Header, expected: Receipt) {
     throw Error("설정·규칙·출력이 기록과 일치하지 않습니다.");
   return plan;
 }
+function decisionIndex(plan: Plan) {
+  const spans = new Map(plan.spans?.map((s) => [s.decision, s]));
+  return new Map(
+    plan.decisions.map((decision, i) => {
+      const { id } = decision;
+      const span = spans.get(i);
+      const fields =
+        id === "profile"
+          ? plan.preferenceKeys?.[i]
+          : [id.startsWith("instruction:") ? id : "rule:" + id];
+      const source = fields?.map((key) => plan.sources[key]);
+      const hash = span
+        ? fingerprint(plan.text.slice(span.start, span.start + span.length))
+        : undefined;
+      return [
+        id === "profile" ? "profile:" + i : id,
+        { decision, source, hash, position: span?.start },
+      ];
+    }),
+  );
+}
 export function diffPlans(a: Plan, b: Plan) {
-  const index = (plan: Plan) =>
-    new Map(
-      plan.decisions.map((d, i) => [
-        d.id === "profile" ? "profile:" + i : d.id,
-        d,
-      ]),
-    );
-  const prev = index(a),
-    next = index(b);
-  return {
-    delta: b.used - a.used,
-    changedText: a.text !== b.text,
-    changes: [...new Set([...prev.keys(), ...next.keys()])]
+  const prev = decisionIndex(a),
+    next = decisionIndex(b);
+  const order = (map: typeof prev) =>
+    [...map]
       .filter(
-        (k) => JSON.stringify(prev.get(k)) !== JSON.stringify(next.get(k)),
+        ([key, x]) =>
+          x.position !== undefined &&
+          prev.get(key)?.position !== undefined &&
+          next.get(key)?.position !== undefined,
       )
-      .map((id) => ({ id, before: prev.get(id), after: next.get(id) })),
-  };
+      .sort(([, a], [, b]) => a.position! - b.position!)
+      .map(([key]) => key);
+  const ranks = (map: typeof prev) =>
+    new Map(order(map).map((key, i) => [key, i]));
+  const prior = ranks(prev),
+    following = ranks(next);
+  const changes = [];
+  for (const id of new Set([...prev.keys(), ...next.keys()])) {
+    const left = prev.get(id),
+      right = next.get(id);
+    const before = left?.decision,
+      after = right?.decision;
+    const kinds: string[] = [];
+    if (!left || !right) kinds.push(left ? "removed" : "added");
+    else {
+      if (left.decision.reason !== right.decision.reason)
+        kinds.push(
+          left.decision.reason === "selected"
+            ? "removed"
+            : right.decision.reason === "selected"
+              ? "added"
+              : "reason",
+        );
+      if (
+        left.hash !== undefined &&
+        right.hash !== undefined &&
+        left.hash !== right.hash
+      )
+        kinds.push("content");
+      if (left.decision.variant !== right.decision.variant)
+        kinds.push("variant");
+      if (left.decision.cost !== right.decision.cost) kinds.push("cost");
+      if (!isDeepStrictEqual(left.source, right.source)) kinds.push("source");
+      if (prior.get(id) !== following.get(id)) kinds.push("order");
+    }
+    if (kinds.length) changes.push({ id, before, after, kinds });
+  }
+  return { delta: b.used - a.used, changedText: a.text !== b.text, changes };
 }

@@ -8,7 +8,7 @@ import { ids, meta, rules, type Id } from "../rules/registry.js";
 import { cost } from "./budget.js";
 import { keys, preference } from "../profiles/presets.js";
 import { SECTION } from "../plugin/section.js";
-import { freeze, resolveProfile, type Profile } from "./profile.js";
+import { freeze, type Profile } from "./profile.js";
 type Decision = { variant?: string; id: string; reason: string; cost: number };
 const ordered = [...ids].sort((a, b) => meta[b].priority - meta[a].priority);
 export function compilePlan(profile: Profile) {
@@ -17,7 +17,8 @@ export function compilePlan(profile: Profile) {
     (labels[key] as Record<string, string>)[settings[key]];
   const mode = local("mode"),
     style = local("style");
-  const prefs = keys.map((k) => preference(k, local(k))).filter(Boolean);
+  const prefKeys = keys.filter((k) => preference(k, local(k)));
+  const prefs = prefKeys.map((k) => preference(k, local(k)));
   const brief = mode === "경량" && prefs.length ? light(settings) : undefined;
   const choices = brief ? [brief.text] : prefs;
   const price = (text: string) =>
@@ -29,6 +30,10 @@ export function compilePlan(profile: Profile) {
     blocks: string[] = [],
     tail: string[] = [];
   const active: Id[] = [];
+  // Boundaries refer to the rendered text. No user text is copied to receipts.
+  const spans: { decision: number; start: number; length: number }[] = [];
+  let blockSize = 0,
+    tailSize = 0;
   let used = 0;
   function add(id: string, text: string, must: boolean, dest: string[]) {
     const n =
@@ -40,6 +45,13 @@ export function compilePlan(profile: Profile) {
       decisions.push({ id, reason: "budget", cost: n });
       return;
     }
+    spans.push({
+      decision: decisions.length,
+      start: dest === blocks ? blockSize : tailSize,
+      length: text.length,
+    });
+    if (dest === blocks) blockSize += text.length + 1;
+    else tailSize += text.length + 1;
     dest.push(text);
     used += n;
     decisions.push({ id, reason: "selected", cost: n });
@@ -137,7 +149,14 @@ export function compilePlan(profile: Profile) {
     }
     if (boundary === sequence.length) personal();
   }
+  for (const span of spans) {
+    const id = decisions[span.decision].id;
+    if (id === "profile" || id.startsWith("instruction:"))
+      span.start += blockSize;
+  }
   return freeze({
+    spans: errors.length ? [] : spans,
+    preferenceKeys: brief ? [prefKeys] : prefKeys.map((k) => [k]),
     costBasis:
       profile.costModel === "utf8"
         ? "UTF-8 바이트 상한"

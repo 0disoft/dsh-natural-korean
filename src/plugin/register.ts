@@ -80,7 +80,19 @@ export function apply(ctx: Context, config: Input = {}) {
                   "활성 규칙 " + plan.active.length + "개",
                   ...(mode === "detail" || mode === "sources"
                     ? Object.entries(plan.trace).map(
-                        ([k, steps]) => k + " · " + steps.join(" → "),
+                        ([k, steps]) =>
+                          k +
+                          " · " +
+                          steps
+                            .map((step) =>
+                              step.startsWith("clear:")
+                                ? "상속 해제 (" + step.slice(6) + ")"
+                                : step,
+                            )
+                            .join(" → ") +
+                          (plan.sources[k] === undefined
+                            ? " · 현재 해제됨"
+                            : ""),
                       )
                     : []),
                   ...(mode === "detail" || mode === "cost"

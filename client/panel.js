@@ -5,7 +5,7 @@ import { optional, meta } from "../dist/rules/registry.js";
 import {
   validateConfig,
   validator,
-  impact,
+  impactDetails,
   resolveProfile,
   compilePlan,
 } from "../dist/v1/engine.js";
@@ -62,7 +62,7 @@ function Editor({ face, state }) {
         impactWarning = "";
       if (checked && original) {
         try {
-          changes = impact(original, valid);
+          changes = impactDetails(original, valid);
         } catch (e) {
           impactWarning = "영향 분석 생략 · " + e.message;
         }
@@ -166,7 +166,22 @@ function Editor({ face, state }) {
             h(
               "p",
               { key: c.scope },
-              [c.scope, ...c.origins, ...c.fields, ...c.rules].join(" · "),
+              [
+                c.scope,
+                ...c.origins.map(
+                  (origin) =>
+                    (origin === "main" ? "기본" : "하위") +
+                    " · " +
+                    {
+                      output: "지침 변경",
+                      settings: "설정만 변경",
+                      conditional: "부모 위임 시 확인",
+                      potential: "현재 미적용",
+                    }[c.effects[origin]],
+                ),
+                ...c.fields,
+                ...c.rules,
+              ].join(" · "),
             ),
           ),
       ),

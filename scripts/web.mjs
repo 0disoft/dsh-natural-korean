@@ -61,6 +61,14 @@ try {
   console.log("Natural Korean 목록 및 상세 제목 확인");
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
   await tone.selectOption("polite");
+  const impact = page.locator("summary").filter({ hasText: "변경되는 범위" });
+  await impact.click();
+  await page
+    .getByText(/global · 기본 · 지침 변경/)
+    .first()
+    .waitFor();
+  await impact.click();
+  console.log("활성 지침 변경 표시 확인");
   await page
     .locator("summary")
     .filter({ hasText: "프로젝트·세션·프로필 편집" })

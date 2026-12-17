@@ -14,6 +14,7 @@ import {
   inspect,
   exportProfile,
   sharePreview,
+  impactDetails,
 } from "../v1/engine.js";
 import { receipt, diffPlans, replay } from "../v1/history.js";
 const [command, file, ...args] = process.argv.slice(2);
@@ -21,7 +22,7 @@ const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 function main() {
   if (!command || command === "--help") {
     console.log(
-      "natural-korean migrate|validate|bind-task|unbind-task|preview|share-preview|check-archive|export-profile|receipt|diff|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID] [--task NAME] [--profile ID] [--origin main|subagent]",
+      "natural-korean migrate|validate|bind-task|unbind-task|preview|share-preview|check-archive|export-profile|receipt|diff|impact|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID] [--task NAME] [--profile ID] [--origin main|subagent]",
     );
     return;
   }
@@ -122,6 +123,8 @@ function main() {
         return receipt(plan);
       case "preview":
         return inspect(plan);
+      case "impact":
+        return impactDetails(doc, validateConfig(other()));
       case "diff":
         return diffPlans(
           plan,

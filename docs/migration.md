@@ -53,3 +53,11 @@ natural-korean check-archive backup.json --with next.json
 ```
 
 미리보기에는 실행 중인 부모의 메모리가 없으므로 현재 범위만 해석합니다. check-archive의 compatible과 reason을 확인한 뒤 restore를 실행하세요. contextual 실험 문구는 1.14 이상에서만 읽을 수 있습니다.
+
+## v1.20 변경 진단
+
+`natural-korean impact next.json --with edited.json`과 공개 함수 `impactDetails(before, after)`는 등록한 전체 범위를 확인합니다. effects의 main과 subagent는 각각 기본 실행과 하위 실행입니다. output은 조립할 문구가 바뀌고, settings는 설정이나 출처만 바뀌며, potential은 현재 적용되지 않는 변경입니다. conditional은 부모 세션에 따라 결과가 달라질 수 있다는 뜻입니다. 실제 모델 전달 여부는 확인하지 않습니다. 기존 impact는 잠재 변경만 있는 범위를 제외합니다.
+
+`natural-korean diff next.json --with edited.json --cwd /work/example`은 선택한 범위만 비교합니다. 각 changes 항목의 kinds에서 added, removed, content, cost, source, order, variant, reason을 확인할 수 있습니다. 변경된 개인 지침의 ID는 표시되므로 공유 전에 확인하세요. 문구와 항목별 해시는 비교 결과에 포함하지 않습니다.
+
+sources는 현재 유효한 출처만 담고 trace는 상속 해제 시 clear: 뒤에 해제한 범위를 기록합니다. 실행 기록 형식과 설정 스키마는 유지됩니다.

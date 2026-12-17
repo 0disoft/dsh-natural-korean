@@ -21,9 +21,10 @@ test("세션과 작업 변경 및 자식 예산을 추적한다", () => {
     sessions: { a: { tone: "formal" } },
     profiles: { p: { style: "technical" } },
     tasks: { review: "p" },
+    children: "delegate",
     childBudget: 99,
   });
-  const changes = impact(doc(), next);
+  const changes = impact(doc({ children: "delegate" }), next);
   assert.ok(
     changes.some(
       (c) => c.scope.includes("session:a") && c.fields.includes("tone"),

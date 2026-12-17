@@ -1,3 +1,4 @@
+import { provenance } from "./provenance.js";
 import { freeze, type Profile } from "./engine.js";
 import { pathKey, type Header } from "./schema.js";
 type Entry = {
@@ -21,18 +22,13 @@ export function delegation(capacity = 128) {
         else {
           memory.delete(h.parentSession!);
           memory.set(h.parentSession!, parent);
-          const trace = { ...profile.trace };
-          const mark = (key: string) => {
-            trace[key] = [...(trace[key] ?? []), "parent"];
-          };
+          const { sources, trace, record } = provenance(profile);
           const settings = { ...profile.settings },
-            policy = { ...profile.policy },
-            sources = { ...profile.sources };
+            policy = { ...profile.policy };
           for (const key of Object.keys(parent.settings))
             if (!sources[key]) {
               settings[key] = parent.settings[key];
-              sources[key] = "parent";
-              mark(key);
+              record(key, "parent");
             }
           for (const key of parent.required) {
             if (policy[key] === "off")
@@ -46,8 +42,7 @@ export function delegation(capacity = 128) {
                   "에서 제외해 현재 범위만 적용합니다.",
               };
             policy[key] = "require";
-            sources["rule:" + key] = "parent";
-            mark("rule:" + key);
+            record("rule:" + key, "parent");
           }
           const own = new Set(profile.instructions.map((i) => i.id));
           const instructions = [
@@ -57,12 +52,10 @@ export function delegation(capacity = 128) {
           for (const instruction of parent.instructions)
             if (!own.has(instruction.id)) {
               const key = "instruction:" + instruction.id;
-              sources[key] = "parent";
-              mark(key);
+              record(key, "parent");
             }
           if (limit !== undefined && limit < profile.budget) {
-            sources.budget = "childBudget";
-            trace.budget = [...(trace.budget ?? []), "childBudget"];
+            record("budget", "childBudget");
           }
           chosen = freeze({
             ...profile,
