@@ -212,7 +212,10 @@ export function migrateConfig(raw: unknown) {
           id,
           {
             ...convert(s as Record<string, unknown>),
-            ...(key === "projects" ? { inheritance: "replace" } : {}),
+            // Empty v0 project entries never masked the nearest configured ancestor.
+            ...(key === "projects" && Object.keys(s).length
+              ? { inheritance: "replace" }
+              : {}),
           },
         ];
       }),

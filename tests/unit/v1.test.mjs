@@ -296,3 +296,19 @@ test("빈 구형 추가 지침이 새 개인 지침을 지우지 않는다", () 
   ];
   assert.match(compilePlan(resolveProfile(doc)).text, /존댓말/);
 });
+test("구형 빈 하위 프로젝트는 상위 문체를 가리지 않는다", () => {
+  const doc = migrateConfig({
+    scopes: JSON.stringify({
+      projects: {
+        "/p": { tone: "반말" },
+        "/p/empty": {},
+        "/p/empty/app": { style: "개발" },
+      },
+    }),
+  });
+  const settings = (cwd) => resolveProfile(doc, { cwd }).settings;
+  assert.equal(settings("/p/empty/src").tone, "casual");
+  assert.equal(settings("/p/empty/app").tone, "auto");
+  assert.equal(settings("/p/empty/app").style, "technical");
+  assert.deepEqual(migrateConfig(doc), doc);
+});
