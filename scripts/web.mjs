@@ -49,6 +49,13 @@ try {
   await start.waitFor({ state: "hidden" });
 
   await page.getByText("Plugins", { exact: true }).first().click();
+  const icon = readFileSync("icon.svg", "base64");
+  const image = page
+    .locator('img[src="data:image/svg+xml;base64,' + icon + '"]')
+    .first();
+  await image.waitFor({ state: "visible" });
+  await image.evaluate((element) => element.decode());
+  console.log("목록 아이콘 표시 확인");
   await page.getByRole("button", { name: "View dsh-natural-korean" }).click();
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
   await tone.selectOption("polite");

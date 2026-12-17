@@ -11,10 +11,12 @@ console.log(npm("test").trim().split("\n").slice(-8).join("\n"));
 const [archive] = Object.values(
   JSON.parse(npm("pack", "--ignore-scripts", "--json")),
 );
+assert.equal(pkg.icon, "./icon.svg");
 const paths = archive.files.map((f) => f.path);
 const { ids } = await import("../dist/rules/registry.js");
 for (const path of [
   "LICENSE",
+  "icon.svg",
   "README.md",
   "cordis.patch.yml",
   "dist/index.js",
