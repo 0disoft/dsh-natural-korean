@@ -232,11 +232,23 @@ export function compilePlan(profile: Profile) {
         if (!required.has(dependency)) neededBy.set(dependency, id);
         required.add(dependency);
       }
-    const sequence = [
-      ...ordered.filter((id) => required.has(id)),
-      ...ordered.filter((id) => !required.has(id)),
-    ];
+    const sequence: Id[] = [];
+    function enqueue(id: Id) {
+      if (sequence.includes(id)) return;
+      for (const dep of meta[id].requires ?? []) enqueue(dep as Id);
+      sequence.push(id);
+    }
+    for (const id of ordered) if (required.has(id)) enqueue(id);
+    const boundary = sequence.length;
+    for (const id of ordered) if (policy[id] === "prefer") enqueue(id);
+    for (const id of ordered) enqueue(id);
+    function personal() {
+      for (const instr of profile.instructions)
+        if (instr.priority === "preferred")
+          add("instruction:" + instr.id, instr.text, false, tail);
+    }
     for (const [index, id] of sequence.entries()) {
+      if (index === boundary) personal();
       const m = meta[id],
         must = required.has(id);
       const reason =
@@ -289,9 +301,7 @@ export function compilePlan(profile: Profile) {
       decisions.at(-1)!.variant = variant;
       if (decisions.at(-1)?.reason === "selected") active.push(id);
     }
-    for (const instr of profile.instructions)
-      if (instr.priority === "preferred")
-        add("instruction:" + instr.id, instr.text, false, tail);
+    if (boundary === sequence.length) personal();
   }
   return freeze({
     costModel: profile.costModel,
@@ -351,13 +361,20 @@ export function validateConfig(input: unknown) {
     for (const ctx of contexts)
       for (const id of sessions)
         for (const origin of [undefined, "subagent"]) {
-          const plan = compilePlan(
-            resolveProfile(doc, { ...ctx, id, origin, agentPreset }),
-          );
+          const profile = resolveProfile(doc, {
+            ...ctx,
+            id,
+            origin,
+            agentPreset,
+          });
+          const plan = compilePlan(profile);
           if (plan.errors.length)
             throw Error(
               JSON.stringify({
                 ctx,
+                agentPreset,
+                chain: profile.chain,
+                sources: profile.sources,
                 id,
                 origin,
                 errors: plan.errors,
@@ -369,23 +386,67 @@ export function validateConfig(input: unknown) {
 }
 export function impact(before: ConfigV1, after: ConfigV1) {
   const changes = [];
-  for (const cwd of new Set([
-    undefined,
-    ...Object.keys(before.projects),
-    ...Object.keys(after.projects),
-  ])) {
-    const a = resolveProfile(before, { cwd }),
-      b = resolveProfile(after, { cwd });
-    const keys = fields.filter((k) => a.settings[k] !== b.settings[k]);
-    const updated = ids.filter((id) => a.policy[id] !== b.policy[id]);
-    if (
-      keys.length ||
-      updated.length ||
-      compilePlan(a).text !== compilePlan(b).text ||
-      a.budget !== b.budget
-    )
-      changes.push({ scope: cwd ?? "global", fields: keys, rules: updated });
-  }
+  const union = (a = {}, b = {}) =>
+    new Set([undefined, ...Object.keys(a), ...Object.keys(b)]);
+  for (const cwd of union(before.projects, after.projects))
+    for (const agentPreset of union(before.tasks, after.tasks))
+      for (const id of union(before.sessions, after.sessions)) {
+        const fieldsChanged = new Set<string>(),
+          rulesChanged = new Set<string>(),
+          origins: string[] = [];
+        for (const origin of [undefined, "subagent"]) {
+          const h = { cwd, id, agentPreset, origin },
+            a = resolveProfile(before, h),
+            b = resolveProfile(after, h);
+          const child =
+            origin &&
+            (before.children !== after.children ||
+              before.childBudget !== after.childBudget);
+          if (
+            !child &&
+            JSON.stringify({ ...a, revision: 0 }) ===
+              JSON.stringify({ ...b, revision: 0 })
+          )
+            continue;
+          for (const key of fields)
+            if (
+              a.settings[key] !== b.settings[key] ||
+              a.sources[key] !== b.sources[key]
+            )
+              fieldsChanged.add(key);
+          for (const key of ids)
+            if (
+              a.policy[key] !== b.policy[key] ||
+              a.sources["rule:" + key] !== b.sources["rule:" + key]
+            )
+              rulesChanged.add(key);
+          if (child) fieldsChanged.add("children");
+          for (const key of [
+            "instructions",
+            "budget",
+            "enabled",
+            "costModel",
+            "adaptive",
+            "experiment",
+          ] as const)
+            if (JSON.stringify(a[key]) !== JSON.stringify(b[key]))
+              fieldsChanged.add(key);
+          origins.push(origin ?? "main");
+        }
+        if (origins.length)
+          changes.push({
+            scope: [
+              cwd ?? "global",
+              agentPreset && "task:" + agentPreset,
+              id && "session:" + id,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            origins,
+            fields: [...fieldsChanged],
+            rules: [...rulesChanged],
+          });
+      }
   return changes;
 }
 export function exportProfile(profile: Profile, withInstructions = false) {

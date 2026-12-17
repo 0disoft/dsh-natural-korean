@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  validateConfig,
+  resolveProfile,
+  compilePlan,
+  receipt,
+  replay,
+  impact,
+} from "../../dist/index.js";
+const doc = (opts = {}) => validateConfig({ schemaVersion: 1, ...opts });
+const plan = (d, h) => compilePlan(resolveProfile(d, h));
+test("실행 기록은 모든 필드를 검증한다", () => {
+  const d = doc(),
+    r = receipt(plan(d));
+  for (const patch of [{ used: 9999 }, { decisions: [] }, { unexpected: true }])
+    assert.throws(() => replay(d, {}, { ...r, ...patch }));
+});
+test("세션과 작업 변경 및 자식 예산을 추적한다", () => {
+  const next = doc({
+    sessions: { a: { tone: "formal" } },
+    profiles: { p: { style: "technical" } },
+    tasks: { review: "p" },
+    childBudget: 99,
+  });
+  const changes = impact(doc(), next);
+  assert.ok(
+    changes.some(
+      (c) => c.scope.includes("session:a") && c.fields.includes("tone"),
+    ),
+  );
+  assert.ok(
+    changes.some(
+      (c) => c.scope.includes("task:review") && c.fields.includes("style"),
+    ),
+  );
+  assert.deepEqual(changes[0].origins, ["subagent"]);
+});
+test("명시한 선호와 선행 규칙 우선", () => {
+  const d = doc({
+    budget: { maxTokens: 252 },
+    rules: { formatting: "prefer" },
+    instructions: [{ id: "mine", text: "짧게", priority: "preferred" }],
+  });
+  assert.ok(plan(d).active.includes("formatting"));
+  assert.match(plan(d).text, /짧게/);
+  const a = plan(
+    doc({ defaults: { style: "review" }, rules: { review: "prefer" } }),
+  ).active;
+  assert.ok(a.indexOf("technical") < a.indexOf("review"));
+});

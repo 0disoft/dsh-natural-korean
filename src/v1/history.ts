@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import {
   type Plan,
@@ -44,10 +45,7 @@ export function receipt(p: Plan) {
 export type Receipt = ReturnType<typeof receipt>;
 export function replay(raw: unknown, header: Header, expected: Receipt) {
   const plan = compilePlan(resolveProfile(validateConfig(raw), header));
-  if (
-    expected.bundleId !== bundleId ||
-    receipt(plan).planId !== expected.planId
-  )
+  if (!isDeepStrictEqual(receipt(plan), expected))
     throw Error("설정·규칙·출력이 기록과 일치하지 않습니다.");
   return plan;
 }
