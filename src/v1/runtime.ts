@@ -56,9 +56,12 @@ export function runtime(config: Input) {
         parents.remember(chosen, h);
         return { plan, error: error || notice };
       }
+      parents.remember(profile, h);
       return {
         plan: compilePlan(profile),
-        error: "위임 예산 또는 규칙 충돌로 현재 범위만 적용합니다.",
+        error:
+          "위임 예산 또는 규칙 충돌로 현재 범위만 적용합니다. " +
+          plan.errors.join(", "),
       };
     }
     return { plan: compilePlan(profile), error };

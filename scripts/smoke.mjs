@@ -111,6 +111,54 @@ try {
     );
     assert.equal(renderPrompt(await ctx.systemPrompt.assemble()), baseline);
   }
+  const delegated = ctx.plugin(plugin, {
+    document: JSON.stringify({
+      schemaVersion: 1,
+      children: "delegate",
+      sessions: {
+        root: {
+          tone: "casual",
+          instructions: [
+            { id: "ok", text: "공유됨", delegate: true },
+            { id: "no", text: "비공개" },
+          ],
+        },
+      },
+    }),
+  });
+  await delegated;
+  const assemble = async (header) => {
+    const agent = { session: { header } };
+    return renderPrompt(
+      await ctx.systemPrompt.assemble({ agent, scope: agent }),
+    );
+  };
+  const workDir = "/workspace";
+  await assemble({ cwd: workDir, id: "root" });
+  for (const [id, parentSession] of [
+    ["child", "root"],
+    ["grandchild", "child"],
+  ]) {
+    const text = await assemble({
+      id,
+      cwd: workDir,
+      parentSession,
+      origin: "subagent",
+    });
+    assert.match(text, /공유됨/);
+    assert.doesNotMatch(text, /비공개/);
+  }
+  assert.doesNotMatch(
+    await assemble({
+      cwd: "/other",
+      id: "other",
+      origin: "subagent",
+      parentSession: "root",
+    }),
+    /공유됨/,
+  );
+  await delegated.dispose();
+  console.log("다단계 위임 조립 및 경로 격리 확인");
   await host.dispose();
   run("plugin", "--profile", "probe", "remove", "dsh-natural-korean");
   assert.doesNotMatch(

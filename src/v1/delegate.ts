@@ -6,7 +6,7 @@ type Entry = {
   required: string[];
   instructions: Profile["instructions"];
 };
-export function delegation() {
+export function delegation(capacity = 128) {
   const memory = new Map<string, Entry>();
   return {
     clear: () => memory.clear(),
@@ -16,9 +16,15 @@ export function delegation() {
       const cwd = h.cwd ? pathKey(h.cwd) : "";
       if (h.origin === "subagent") {
         const parent = h.parentSession && memory.get(h.parentSession);
-        if (!parent || !cwd || parent.cwd !== cwd)
+        if (h.parentSession === h.id || !parent || !cwd || parent.cwd !== cwd)
           notice = "부모 설정을 확인할 수 없어 현재 범위만 적용합니다.";
         else {
+          memory.delete(h.parentSession!);
+          memory.set(h.parentSession!, parent);
+          const trace = { ...profile.trace };
+          const mark = (key: string) => {
+            trace[key] = [...(trace[key] ?? []), "parent"];
+          };
           const settings = { ...profile.settings },
             policy = { ...profile.policy },
             sources = { ...profile.sources };
@@ -26,25 +32,42 @@ export function delegation() {
             if (!sources[key]) {
               settings[key] = parent.settings[key];
               sources[key] = "parent";
+              mark(key);
             }
           for (const key of parent.required) {
             if (policy[key] === "off")
               return {
                 chosen: profile,
                 notice:
-                  "명시적 제외와 위임 규칙이 충돌해 현재 범위만 적용합니다.",
+                  "위임 필수 규칙 " +
+                  key +
+                  " · " +
+                  profile.sources["rule:" + key] +
+                  "에서 제외해 현재 범위만 적용합니다.",
               };
             policy[key] = "require";
             sources["rule:" + key] = "parent";
+            mark("rule:" + key);
           }
           const own = new Set(profile.instructions.map((i) => i.id));
           const instructions = [
             ...profile.instructions,
             ...parent.instructions.filter((i) => !own.has(i.id)),
           ];
+          for (const instruction of parent.instructions)
+            if (!own.has(instruction.id)) {
+              const key = "instruction:" + instruction.id;
+              sources[key] = "parent";
+              mark(key);
+            }
+          if (limit !== undefined && limit < profile.budget) {
+            sources.budget = "childBudget";
+            trace.budget = [...(trace.budget ?? []), "childBudget"];
+          }
           chosen = freeze({
             ...profile,
             settings,
+            trace,
             sources,
             policy,
             instructions,
@@ -55,7 +78,9 @@ export function delegation() {
       return { chosen, notice };
     },
     remember(profile: Profile, h: Header) {
-      if (!h.id || !h.cwd) return;
+      if (!h.id) return;
+      memory.delete(h.id);
+      if (!h.cwd) return;
       memory.set(h.id, {
         cwd: pathKey(h.cwd),
         settings: profile.settings,
@@ -64,7 +89,7 @@ export function delegation() {
         ),
         instructions: profile.instructions.filter((i) => i.delegate),
       });
-      if (memory.size > 128) memory.delete(memory.keys().next().value!);
+      if (memory.size > capacity) memory.delete(memory.keys().next().value!);
     },
   };
 }

@@ -19,23 +19,38 @@ const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 function main() {
   if (!command || command === "--help") {
     console.log(
-      "natural-korean migrate|validate|preview|export-profile|receipt|diff|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID]",
+      "natural-korean migrate|validate|bind-task|unbind-task|preview|export-profile|receipt|diff|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID] [--task NAME] [--profile ID] [--origin main|subagent]",
     );
     return;
   }
   const flags = new Map<string, string>();
   for (let i = 0; i < args.length; i += 2) {
     if (
-      !["--cwd", "--session", "--out", "--with", "--target"].includes(
-        args[i],
-      ) ||
+      ![
+        "--origin",
+        "--task",
+        "--profile",
+        "--cwd",
+        "--session",
+        "--out",
+        "--with",
+        "--target",
+      ].includes(args[i]) ||
       !args[i + 1] ||
       flags.has(args[i])
     )
       throw Error("인수 오류 " + args[i]);
     flags.set(args[i], args[i + 1]);
   }
-  const ctx = { cwd: flags.get("--cwd"), id: flags.get("--session") };
+  const origin = flags.get("--origin");
+  if (origin && !["main", "subagent"].includes(origin))
+    throw Error("에이전트 유형 오류");
+  const ctx = {
+    origin,
+    agentPreset: flags.get("--task"),
+    cwd: flags.get("--cwd"),
+    id: flags.get("--session"),
+  };
   const other = () => {
     const path = flags.get("--with");
     if (!path) throw Error("--with 파일 필요");
@@ -53,6 +68,23 @@ function main() {
     plan = compilePlan(profile);
   function run() {
     switch (command) {
+      case "bind-task":
+      case "unbind-task": {
+        const key = flags.get("--task"),
+          profile = flags.get("--profile");
+        if (!key || (command === "bind-task" && !profile))
+          throw Error("작업과 연결할 프로필 이름을 확인하세요.");
+        const tasks = { ...doc.tasks };
+        if (command === "bind-task")
+          return validateConfig({
+            ...doc,
+            revision: doc.revision + 1,
+            tasks: { ...tasks, [key]: profile },
+          });
+        if (!Object.hasOwn(tasks, key)) throw Error("연결된 작업이 없습니다.");
+        delete tasks[key];
+        return validateConfig({ ...doc, revision: doc.revision + 1, tasks });
+      }
       case "archive":
         return archiveConfig(doc);
       case "restore":

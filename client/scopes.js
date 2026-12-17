@@ -38,6 +38,7 @@ export function Scopes({ doc, change, valid, select, titles }) {
     [name, rename] = React.useState(""),
     [error, warn] = React.useState(""),
     [header, context] = React.useState({});
+  const [task, setTask] = React.useState("");
   const table = doc[group] ?? {};
   const defaults = group === "defaults";
   const layer = defaults ? table : Object.hasOwn(table, id) ? table[id] : null;
@@ -211,6 +212,46 @@ export function Scopes({ doc, change, valid, select, titles }) {
           !defaults && btn("상위 지침 상속", () => write(undefined)),
           !defaults && btn("상위 지침 비우기", () => write([])),
         ),
+    ),
+    section(
+      "작업 프리셋 연결",
+      textField("작업 이름", task, setTask),
+      select(
+        "연결할 프로필",
+        "",
+        { "": "프로필 선택", ...choices(doc.profiles) },
+        (profile) => {
+          if (profile && task.trim()) {
+            change({ tasks: { ...doc.tasks, [task.trim()]: profile } });
+            setTask("");
+          }
+        },
+      ),
+      ...Object.entries(doc.tasks ?? {}).map(([name, value]) =>
+        h(
+          "div",
+          { key: name },
+          name + " → " + String(value),
+          btn("작업 연결 해제", () =>
+            change({ tasks: { ...doc.tasks, [name]: undefined } }),
+          ),
+        ),
+      ),
+      h(
+        "label",
+        null,
+        "위임 비용 한도 ",
+        h("input", {
+          type: "number",
+          min: 1,
+          max: 65536,
+          value: doc.childBudget ?? "",
+          onChange: (e) =>
+            change({
+              childBudget: e.target.value ? Number(e.target.value) : undefined,
+            }),
+        }),
+      ),
     ),
     section(
       "적용 결과 미리보기",

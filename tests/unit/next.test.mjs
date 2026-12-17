@@ -142,3 +142,29 @@ test("선호 지침 검증을 공유해도 원문은 범위별로 유지", () =>
   d.projects["/a"].instructions = [{ id: "x", text: "긴 지침".repeat(50) }];
   assert.throws(() => v(d));
 });
+import { delegation } from "../../dist/v1/delegate.js";
+test("위임은 최근 읽은 부모를 보존하고 자기 참조와 충돌을 진단", () => {
+  const cache = delegation(2),
+    p = resolveProfile(
+      doc({ children: "delegate", rules: { grammar: "require" } }),
+    );
+  const remember = (id) => cache.remember(p, { id, cwd: "/p" });
+  const get = (parentSession, profile = p) =>
+    cache.resolve(profile, {
+      id: "child",
+      parentSession,
+      cwd: "/p",
+      origin: "subagent",
+    });
+  remember("a");
+  remember("b");
+  assert.equal(get("a").notice, "");
+  remember("c");
+  assert.ok(get("b").notice);
+  assert.ok(get("child").notice);
+  assert.match(
+    get("a", resolveProfile(doc({ rules: { grammar: "off" } }))).notice,
+    /grammar/,
+  );
+  assert.deepEqual(get("a").chosen.trace["rule:grammar"], ["global", "parent"]);
+});
