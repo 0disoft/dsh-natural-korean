@@ -29,13 +29,20 @@ const textField = (name, value, set) =>
     " ",
     h("input", { value, onChange: (e) => set(e.target.value) }),
   );
-const section = (title, ...children) =>
-  h(
+function Collapsible({ title, children }) {
+  const [open, setOpen] = React.useState(false);
+  return h(
     "details",
-    { style: { marginBlock: 10 } },
+    {
+      style: { marginBlock: 10 },
+      onToggle: (e) => setOpen(e.currentTarget.open),
+    },
     h("summary", null, title),
-    ...children,
+    open && children,
   );
+}
+const section = (title, ...children) =>
+  h(Collapsible, { key: title, title }, ...children);
 export function Scopes({ doc, change, valid, select, titles }) {
   const [group, setGroup] = React.useState("projects"),
     [id, pick] = React.useState(""),

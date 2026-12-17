@@ -89,3 +89,51 @@ diverse.projects["/p1"].tone = "casual";
 const t = performance.now();
 check(diverse);
 console.log({ distinctPreferredEdit: performance.now() - t });
+import { impactDetails, impactGroups, impactPage } from "../dist/index.js";
+import assert from "node:assert/strict";
+const source = validateConfig({
+  schemaVersion: 1,
+  projects: Object.fromEntries(
+    Array.from({ length: 199 }, (_, i) => ["/root/p" + i, { tone: "polite" }]),
+  ),
+  sessions: Object.fromEntries(
+    Array.from({ length: 49 }, (_, i) => ["s" + i, {}]),
+  ),
+});
+for (const [scenario, patch, expected, threshold] of [
+  ["global", { defaults: { length: "short" } }, 10000, 250],
+  [
+    "ancestor",
+    { projects: { ...source.projects, "/root": { length: "short" } } },
+    10000,
+    250,
+  ],
+  [
+    "session",
+    { sessions: { ...source.sessions, s0: { length: "short" } } },
+    200,
+    30,
+  ],
+]) {
+  const target = validateConfig({ ...source, ...patch });
+  const results = [],
+    first = [];
+  for (let i = 0; i < 5; i++) {
+    const t = performance.now();
+    const page = impactPage(impactGroups(source, target), 0, 50);
+    first.push(performance.now() - t);
+    assert.equal(page.length, 50);
+    const start = performance.now();
+    const rows = impactDetails(source, target);
+    results.push(performance.now() - start);
+    assert.equal(rows.length, expected);
+  }
+  const median = results.sort((a, b) => a - b)[2],
+    firstPage = first.sort((a, b) => a - b)[2];
+  console.log({ impact: scenario, expected, median, firstPage });
+  if (
+    process.env.NK_PERF_GATE === "1" &&
+    (median > threshold || firstPage > 100)
+  )
+    throw Error("변경 분석 지연 " + scenario);
+}

@@ -1,11 +1,11 @@
+import { ImpactList } from "./impact.js";
+import { schedule } from "./analysis.js";
 import { Scopes } from "./scopes.js";
 import React from "react";
-import { labels, states, migrateConfig } from "../dist/v1/schema.js";
+import { labels, migrateConfig } from "../dist/v1/schema.js";
 import { optional, meta } from "../dist/rules/registry.js";
 import {
-  validateConfig,
-  validator,
-  impactDetails,
+  validationSteps,
   resolveProfile,
   compilePlan,
 } from "../dist/v1/engine.js";
@@ -37,17 +37,26 @@ function Editor({ face, state }) {
       return null;
     }
   }, [state]);
-  const validate = React.useMemo(() => validator(), []);
+  const validate = React.useMemo(() => validationSteps(), []);
   const [checked, setChecked] = React.useState(null);
-  const pending = draft !== checked;
-  React.useEffect(() => {
-    if (!draft) {
-      setChecked(null);
-      return;
-    }
-    const timer = setTimeout(() => setChecked(draft), 140);
-    return () => clearTimeout(timer);
-  }, [draft]);
+  const pending = checked?.draft !== draft || checked?.original !== original;
+  React.useEffect(
+    () =>
+      schedule(
+        validate(draft ? draft.text : original),
+        (valid) =>
+          setChecked({
+            draft,
+            original,
+            valid,
+            plan: compilePlan(resolveProfile(valid)),
+          }),
+        (e) => setChecked({ draft, original, issue: e.message }),
+        { delay: draft ? 4 : 0 },
+      ),
+    [validate, draft, original],
+  );
+  const { issue, plan, valid } = pending ? {} : checked;
   const doc = React.useMemo(() => {
     try {
       return draft ? JSON.parse(draft.text) : original;
@@ -55,29 +64,6 @@ function Editor({ face, state }) {
       return null;
     }
   }, [draft, original]);
-  const { issue, plan, changes, valid, impactWarning } = React.useMemo(() => {
-    try {
-      const valid = validate(checked ? checked.text : original);
-      let changes = [],
-        impactWarning = "";
-      if (checked && original) {
-        try {
-          changes = impactDetails(original, valid);
-        } catch (e) {
-          impactWarning = "영향 분석 생략 · " + e.message;
-        }
-      }
-      return {
-        issue: "",
-        plan: compilePlan(resolveProfile(valid)),
-        changes,
-        impactWarning,
-        valid,
-      };
-    } catch (e) {
-      return { issue: e.message, changes: [] };
-    }
-  }, [checked, original, validate]);
   const edit = (text) => {
     setDraft({ text, base: draft?.base ?? state.revision });
     setNotice("");
@@ -108,21 +94,21 @@ function Editor({ face, state }) {
       const prev = JSON.parse(state.value.previousDocument);
       if (prev.bundleId !== __BUNDLE_ID__)
         throw Error("이전 버전 패키지를 먼저 복구하세요.");
-      edit(JSON.stringify(validateConfig(prev.document), null, 2));
+      edit(JSON.stringify(prev.document, null, 2));
       setNotice("이전 설정을 불러왔습니다. 적용하려면 설정 적용을 누르세요.");
     } catch (e) {
       setNotice(e.message);
     }
   }
   async function save() {
+    if (!valid || pending || !draft) return;
     busy(true);
     try {
       if (face.getSnapshot().revision !== draft.base)
         throw Error("다른 변경이 있습니다. 다시 불러오세요.");
-      const next = validateConfig({
-        ...doc,
-        revision: Math.max(original?.revision ?? 0, doc.revision ?? 0) + 1,
-      });
+      const revision = Math.max(original?.revision ?? 0, valid.revision) + 1;
+      if (!Number.isSafeInteger(revision)) throw Error("설정 리비전 한도 초과");
+      const next = { ...valid, revision };
       const previousDocument = JSON.stringify({
         bundleId: __BUNDLE_ID__,
         document: original ?? state.value,
@@ -149,42 +135,10 @@ function Editor({ face, state }) {
     "section",
     { style: { maxWidth: 660, margin: "12px auto", lineHeight: 1.5 } },
     h("h3", null, "한국어 문체 설정"),
-    impactWarning && h("p", { role: "alert" }, impactWarning),
-    !pending &&
-      changes.length > 0 &&
-      h(
-        "details",
-        null,
-        h(
-          "summary",
-          null,
-          "변경되는 범위 (최대 100곳 표시) " + changes.length + "곳",
-        ),
-        ...changes
-          .slice(0, 100)
-          .map((c) =>
-            h(
-              "p",
-              { key: c.scope },
-              [
-                c.scope,
-                ...c.origins.map(
-                  (origin) =>
-                    (origin === "main" ? "기본" : "하위") +
-                    " · " +
-                    {
-                      output: "지침 변경",
-                      settings: "설정만 변경",
-                      conditional: "부모 위임 시 확인",
-                      potential: "현재 미적용",
-                    }[c.effects[origin]],
-                ),
-                ...c.fields,
-                ...c.rules,
-              ].join(" · "),
-            ),
-          ),
-      ),
+    draft &&
+      original &&
+      valid &&
+      h(ImpactList, { before: original, after: valid }),
     h(
       "fieldset",
       { style: { border: 0, padding: 0 }, disabled: saving || !state.writable },
@@ -373,7 +327,7 @@ function Editor({ face, state }) {
         {
           type: "button",
           style: field,
-          disabled: pending || !!issue || !draft,
+          disabled: pending || !valid || !draft,
           onClick: save,
         },
         "설정 적용",

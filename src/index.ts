@@ -20,7 +20,13 @@ export {
   type Plan,
   type Profile,
 } from "./v1/engine.js";
-export { impact, impactDetails } from "./v1/engine.js";
+export {
+  impact,
+  impactDetails,
+  impactGroups,
+  impactPage,
+  type ImpactGroup,
+} from "./v1/engine.js";
 export { exportProfile } from "./v1/engine.js";
 export {
   bundleId,

@@ -60,6 +60,80 @@ try {
   await page.getByText("Natural Korean", { exact: true }).first().waitFor();
   console.log("Natural Korean 목록 및 상세 제목 확인");
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
+  const advanced = page
+    .locator("summary")
+    .filter({ hasText: "고급 설정 문서" });
+  await advanced.click();
+  const editor = page
+    .locator("details")
+    .filter({ has: advanced })
+    .locator("textarea");
+  const large = {
+    schemaVersion: 1,
+    defaults: { length: "short" },
+    projects: Object.fromEntries(
+      Array.from({ length: 199 }, (_, i) => [
+        "/root/p" + i,
+        { tone: "polite" },
+      ]),
+    ),
+    sessions: Object.fromEntries(
+      Array.from({ length: 49 }, (_, i) => ["s" + i, {}]),
+    ),
+  };
+  const timing = await editor.evaluate(
+    (el, value) =>
+      new Promise((resolve, reject) => {
+        const root = el.closest("section");
+        let longest = 0;
+        const start = performance.now();
+        const observer = new PerformanceObserver((entries) => {
+          for (const e of entries.getEntries())
+            if (e.startTime >= start) longest = Math.max(longest, e.duration);
+        });
+        observer.observe({ entryTypes: ["longtask"] });
+        const timeout = setTimeout(() => {
+          observer.disconnect();
+          reject(Error("영향 요약 시간 초과"));
+        }, 10000);
+        const tick = () => {
+          const summary = [...root.querySelectorAll("summary")].find((s) =>
+            s.textContent.includes("10000곳"),
+          );
+          if (!summary) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          const summaryMs = performance.now() - start;
+          clearTimeout(timeout);
+          requestAnimationFrame(() => {
+            observer.disconnect();
+            resolve({ summaryMs, longest });
+          });
+        };
+        Object.getOwnPropertyDescriptor(
+          HTMLTextAreaElement.prototype,
+          "value",
+        ).set.call(el, value);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        requestAnimationFrame(tick);
+      }),
+    JSON.stringify(large),
+  );
+  console.log("1만 조합 입력 후 요약과 50ms 이상 장기 작업(ms)", timing);
+  const largeSummary = page.locator("summary").filter({ hasText: "10000곳" });
+  await largeSummary.click();
+  const nextPage = page.getByRole("button", { name: "다음 범위", exact: true });
+  await nextPage.click();
+  await nextPage.click();
+  await page
+    .getByRole("navigation", { name: "변경 범위 페이지" })
+    .filter({ hasText: /101–150/ })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "다시 불러오기", exact: true })
+    .click();
+  await largeSummary.waitFor({ state: "detached" });
   await tone.selectOption("polite");
   const impact = page.locator("summary").filter({ hasText: "변경되는 범위" });
   await impact.click();
