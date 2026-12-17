@@ -1,0 +1,18 @@
+import { inspect } from "../dist/index.js";
+const config = { style: "개발", mode: "상세" };
+const plan = inspect(config);
+console.log(
+  JSON.stringify(
+    {
+      baseline: "",
+      all: plan.text,
+      ...Object.fromEntries(
+        plan.active
+          .slice(2)
+          .map((disabled) => [disabled, inspect({ ...config, disabled }).text]),
+      ),
+    },
+    null,
+    2,
+  ),
+);

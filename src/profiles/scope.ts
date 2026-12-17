@@ -25,8 +25,8 @@ export function parseScopes(raw: string) {
         if (
           (k === "extra" && typeof v === "string") ||
           (k === "mode" &&
-            ["경량", "기본", "상세"].includes(String(v)) &&
-            typeof v === "string") ||
+            typeof v === "string" &&
+            ["경량", "기본", "상세"].includes(v)) ||
           keys.some(
             (field) =>
               k === field &&
@@ -54,7 +54,7 @@ export function createScope() {
     maps = parseScopes("");
   return (base: Input, h: Header = {}) => {
     if (read(base, "reset") === true) base = { enabled: read(base, "enabled") };
-    const raw = read(base, "scopes");
+    const raw = read(base, "scopes") ?? "";
     if (typeof raw === "string" && last !== raw) {
       last = raw;
       try {

@@ -26,3 +26,12 @@ test("경로 경계와 세션 격리, 설정 초기화", () => {
   assert.equal(f({ ...c, scopes: "{" }, { id: "s" }).config.tone, "자동");
   assert.throws(() => parseScopes('{"sessions":{"s":{"enabled":true}}}'));
 });
+test("기본값으로 되돌린 뒤 이전 대화 설정이 남지 않는다", () => {
+  const scope = createScope(),
+    h = { id: "x" },
+    settings = { scopes: '{"sessions":{"x":{"tone":"반말"}}}' };
+  assert.equal(scope(settings, h).config.tone, "반말");
+  assert.equal(scope({ ...settings, reset: true }, h).config.tone, undefined);
+  assert.equal(scope(settings, h).config.tone, "반말");
+  assert.equal(scope({}, h).scope, "전역");
+});

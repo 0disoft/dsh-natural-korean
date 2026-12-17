@@ -1,0 +1,38 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import assert from "node:assert/strict";
+import pkg from "../package.json" with { type: "json" };
+const npm = (...args) =>
+  execFileSync(process.execPath, [process.env.npm_execpath, ...args], {
+    encoding: "utf8",
+  });
+npm("test");
+npm("run", "upstream");
+const [archive] = Object.values(
+  JSON.parse(npm("pack", "--ignore-scripts", "--json")),
+);
+const paths = archive.files.map((f) => f.path);
+const { ids } = await import("../dist/rules/registry.js");
+for (const path of [
+  "LICENSE",
+  "README.md",
+  "cordis.patch.yml",
+  "dist/index.js",
+  pkg.bin["natural-korean"],
+  ...ids.map((id) => "rules/" + id + ".md"),
+])
+  assert.ok(paths.includes(path), path);
+assert.ok(
+  paths.every((p) => !p.includes(".local") && !p.includes("node_modules")),
+);
+console.log(
+  archive.filename,
+  archive.size,
+  createHash("sha256").update(readFileSync(archive.filename)).digest("hex"),
+);
+execFileSync(
+  process.execPath,
+  ["scripts/matrix.mjs", ...process.argv.slice(2)],
+  { stdio: "inherit" },
+);

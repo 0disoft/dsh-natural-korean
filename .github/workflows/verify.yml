@@ -1,0 +1,31 @@
+name: Plugin checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        dsh: [0.2.2-rc.5, 0.3.0-rc.2, 0.3.0-rc.3]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm test
+      - run: npm install --prefix .local/host --ignore-scripts "@deepseek-ai/dsh@${{ matrix.dsh }}"
+      - run: npm pack --ignore-scripts
+      - shell: bash
+        run: node scripts/smoke.mjs .local/host/node_modules/@deepseek-ai/dsh/lib/bin.js dsh-natural-korean-*.tgz
+  upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm run upstream

@@ -25,3 +25,20 @@ test("명령, 코드, 인용과 조건의 변조 검출", () => {
     assert.deepEqual(evaluate(r, text.slice(1)).missing, [text]);
   }
 });
+import { full } from "../../benchmarks/datasets/full.mjs";
+test("원 질문과 조건 변형을 합친 550개 평가 입력", () => {
+  assert.equal(new Set(full.map((r) => r.id)).size, 550);
+  assert.equal(new Set(full.map((r) => r.prompt)).size, 550);
+  const reference = Object.fromEntries(
+    full.map((r) => [
+      r.id,
+      r.json ? JSON.stringify({ value: r.keep[0] }) : r.prompt,
+    ]),
+  );
+  assert.deepEqual(compare(full, reference), {
+    n: 550,
+    missing: 0,
+    invalid: 0,
+    signals: 0,
+  });
+});

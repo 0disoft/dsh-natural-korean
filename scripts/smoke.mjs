@@ -1,10 +1,12 @@
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import assert from "node:assert/strict";
 const cwd = mkdtempSync(join(tmpdir(), "nk-"));
-const cli = process.argv[2];
+const cli = resolve(process.argv[2]);
 const archive = resolve(process.argv[3]);
 const run = (...args) =>
   execFileSync(process.execPath, [cli, ...args], {
@@ -26,11 +28,68 @@ try {
     run("--profile", "probe", "--dump-config"),
     /dsh-natural-korean/,
   );
-  assert.match(
-    run("--profile", "probe", "--dump-config-schema"),
-    /한국어 문체 지침 사용/,
-  );
+  let schema;
+  try {
+    schema = run("--profile", "probe", "--dump-config-schema");
+  } catch (e) {
+    if (
+      e.status !== 1 ||
+      !e.stderr.includes("skillsUrls") ||
+      e.stderr.includes("error:")
+    )
+      throw e;
+    schema = e.stdout;
+    assert.ok(JSON.parse(schema).type);
+  }
+  assert.match(schema, /한국어 문체 지침 사용/);
   console.log("설치 및 설정 확인");
+  const req = createRequire(cli);
+  const load = (path) => import(pathToFileURL(path).href);
+  const { Context } = await load(req.resolve("@deepseek-ai/cordis"));
+  const { default: SystemPrompt, renderPrompt } = await load(
+    req.resolve("@deepseek-ai/dsh-system-prompt"),
+  );
+  const { default: plugin, inspect } = await load(
+    join(
+      cwd,
+      "dsh",
+      "profiles",
+      "probe",
+      "node_modules",
+      "dsh-natural-korean",
+      "dist",
+      "index.js",
+    ),
+  );
+  const ctx = new Context();
+  if (SystemPrompt.inject?.includes("sessionProjections")) {
+    for (const pkg of ["dsh-session-data", "dsh-session-projection"]) {
+      const service = await load(req.resolve("@deepseek-ai/" + pkg));
+      await ctx.plugin(service.default ?? service.SessionDataService, {});
+    }
+  }
+  const host = ctx.plugin(SystemPrompt, {});
+  await host;
+  const baseline = renderPrompt(await ctx.systemPrompt.assemble());
+  for (const enabled of [true, false, true]) {
+    const config = { enabled, tone: "해요체", style: "개발" };
+    const fork = ctx.plugin(plugin, config);
+    await fork;
+    const assembled = await ctx.systemPrompt.assemble();
+    const report = inspect(config, {}, assembled);
+    assert.equal(report.status, enabled ? "조립 확인" : "꺼짐");
+    if (enabled) assert.match(renderPrompt(assembled), /해요체/);
+    else assert.equal(renderPrompt(assembled), baseline);
+    await fork.dispose();
+    assert.equal(renderPrompt(await ctx.systemPrompt.assemble()), baseline);
+  }
+  await host.dispose();
+  run("plugin", "--profile", "probe", "remove", "dsh-natural-korean");
+  assert.doesNotMatch(
+    run("--profile", "probe", "--dump-config"),
+    /dsh-natural-korean/,
+  );
+  console.log("조립, 해제, 재등록 및 제거 확인");
 } finally {
   rmSync(cwd, { recursive: true, force: true });
 }

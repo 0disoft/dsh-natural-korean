@@ -1,12 +1,12 @@
 {
   "name": "dsh-natural-korean",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "description": "DeepSeek Harness 한국어 문체 플러그인",
   "license": "MIT",
   "engines": {
     "node": ">=22.18",
-    "dsh": "0.2.2-rc.5"
+    "dsh": "0.2.2-rc.5 || 0.3.0-rc.2 || 0.3.0-rc.3"
   },
   "main": "./dist/index.js",
   "files": [
@@ -24,13 +24,15 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test tests/**/*.test.mjs",
+    "test": "npm run build && node --test \"tests/**/*.test.mjs\"",
     "prepack": "npm run build",
     "smoke": "node scripts/smoke.mjs",
     "upstream": "node scripts/check-upstream.mjs",
     "compare": "node benchmarks/compare.mjs",
     "bench": "node benchmarks/performance.mjs",
-    "preview": "node dist/diagnostics/cli.js"
+    "preview": "node dist/diagnostics/cli.js",
+    "matrix": "node scripts/matrix.mjs",
+    "verify": "node scripts/release.mjs"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "3.19.0"

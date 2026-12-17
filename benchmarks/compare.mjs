@@ -1,3 +1,4 @@
+import { full } from "./datasets/full.mjs";
 import { readFileSync } from "node:fs";
 import { base } from "./datasets/base.mjs";
 import { evaluate } from "./evaluate.mjs";
@@ -11,5 +12,11 @@ export function compare(dataset, answers) {
   };
 }
 if (import.meta.main)
-  for (const file of process.argv.slice(2))
-    console.log(file, compare(base, JSON.parse(readFileSync(file, "utf8"))));
+  for (const file of process.argv.slice(2).filter((f) => f !== "--full"))
+    console.log(
+      file,
+      compare(
+        process.argv.includes("--full") ? full : base,
+        JSON.parse(readFileSync(file, "utf8")),
+      ),
+    );
