@@ -5,7 +5,13 @@ import {
   restoreConfig,
   compatibleConfig,
 } from "../v1/revisions.js";
-import { readFileSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { previewContext } from "../v1/execution.js";
 import { z } from "zod";
 import { migrateConfig } from "../v1/schema.js";
@@ -84,8 +90,21 @@ function main() {
   function output(value: unknown) {
     const result = JSON.stringify(value, null, 2) + "\n";
     const out = flags.get("--out");
-    if (out) writeFileSync(out, result, { flag: "wx", mode: 0o600 });
-    else process.stdout.write(result);
+    if (!out) {
+      process.stdout.write(result);
+      return;
+    }
+    const fd = openSync(out, "wx", 0o600);
+    try {
+      try {
+        writeFileSync(fd, result);
+      } finally {
+        closeSync(fd);
+      }
+    } catch (error) {
+      unlinkSync(out);
+      throw error;
+    }
   }
   const raw = read(file);
   if (command === "check-archive") {
