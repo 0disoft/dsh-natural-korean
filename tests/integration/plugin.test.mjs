@@ -39,3 +39,41 @@ test("실제 조립 시 서로 다른 세션의 문체가 섞이지 않는다", 
   await fork.dispose();
   await host.dispose();
 });
+import { inspect } from "../../dist/index.js";
+test("진단은 최종 조립 결과로 전체 대체를 탐지한다", async () => {
+  const ctx = new Context(),
+    host = ctx.plugin(SystemPrompt, {});
+  await host;
+  const config = { extra: "{{provider}}", disabled: "grammar,core" };
+  const fork = ctx.plugin(plugin, config);
+  await fork;
+  const check = async () =>
+    inspect(config, {}, await ctx.systemPrompt.assemble());
+  assert.equal((await check()).status, "조립 확인");
+  assert.ok(!(await check()).active.includes("grammar"));
+  assert.match(
+    renderPrompt(await ctx.systemPrompt.assemble()),
+    /\{\{provider\}\}/,
+  );
+  const remove = ctx.systemPrompt.section({
+    name: "exclusive",
+    complete: true,
+    text: "only",
+    order: 0,
+  });
+  assert.equal((await check()).status, "누락 또는 변경");
+  remove();
+  assert.equal((await check()).status, "조립 확인");
+  await fork.dispose();
+  await host.dispose();
+});
+test("미리보기와 기본값 복구", () => {
+  assert.equal(inspect({ reset: true, tone: "반말" }).text, inspect().text);
+  assert.equal(inspect().status, "확인 불가");
+  assert.equal(inspect({ scopes: "{" }).warnings.length, 1);
+  assert.equal(
+    inspect({}, {}, { sections: [{ name: "soul", text: "text" }] }).warnings
+      .length,
+    1,
+  );
+});

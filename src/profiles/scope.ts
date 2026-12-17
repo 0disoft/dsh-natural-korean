@@ -53,6 +53,7 @@ export function createScope() {
   let last = "",
     maps = parseScopes("");
   return (base: Input, h: Header = {}) => {
+    if (read(base, "reset") === true) base = { enabled: read(base, "enabled") };
     const raw = read(base, "scopes");
     if (typeof raw === "string" && last !== raw) {
       last = raw;

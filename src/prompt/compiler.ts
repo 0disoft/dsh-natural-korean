@@ -4,13 +4,19 @@ import { rules } from "../rules/registry.js";
 import { read, type Input } from "../config.js";
 export function snapshot(config: Input) {
   return Object.fromEntries(
-    ["enabled", "extra", "mode", ...keys].map((k) => [k, read(config, k)]),
+    ["enabled", "disabled", "extra", "mode", ...keys].map((k) => [
+      k,
+      read(config, k),
+    ]),
   );
 }
 export function build(s: Input) {
   const light = s.mode === "경량",
     detailed = s.mode === "상세";
-  const disabled: string[] = [];
+  const disabled =
+    typeof s.disabled === "string"
+      ? s.disabled.split(",").map((x) => x.trim())
+      : [];
   if (!detailed) disabled.push("detail");
   if (light)
     disabled.push("translationese", "formatting", "grammar", "discourse");

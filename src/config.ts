@@ -5,6 +5,16 @@ function choice(key: Key, label: string) {
 }
 import z from "@deepseek-ai/schemastery";
 export const Config = z.object({
+  reset: z
+    .boolean()
+    .default(false)
+    .description("사용자 설정을 무시하고 기본값 사용")
+    .volatile(),
+  disabled: z
+    .string()
+    .default("")
+    .description("제외할 선택 규칙 ID (쉼표 구분)")
+    .volatile(),
   scopes: z
     .string()
     .default("")
