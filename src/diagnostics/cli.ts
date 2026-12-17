@@ -6,11 +6,11 @@ import {
   compatibleConfig,
 } from "../v1/revisions.js";
 import { readFileSync, writeFileSync } from "node:fs";
+import { previewContext } from "../v1/execution.js";
+import { z } from "zod";
 import { migrateConfig } from "../v1/schema.js";
 import {
   validateConfig,
-  compilePlan,
-  resolveProfile,
   inspect,
   exportProfile,
   sharePreview,
@@ -22,7 +22,7 @@ const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 function main() {
   if (!command || command === "--help") {
     console.log(
-      "natural-korean migrate|validate|bind-task|unbind-task|preview|share-preview|check-archive|export-profile|receipt|diff|impact|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID] [--task NAME] [--profile ID] [--origin main|subagent]",
+      "natural-korean migrate|validate|bind-task|unbind-task|preview|share-preview|check-archive|export-profile|receipt|diff|impact|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID] [--task NAME] [--profile ID] [--origin main|subagent] [--parent FILE] [--include-glossary yes]",
     );
     return;
   }
@@ -31,6 +31,8 @@ function main() {
     if (
       ![
         "--origin",
+        "--parent",
+        "--include-glossary",
         "--task",
         "--profile",
         "--cwd",
@@ -48,6 +50,26 @@ function main() {
   const origin = flags.get("--origin");
   if (origin && !["main", "subagent"].includes(origin))
     throw Error("에이전트 유형 오류");
+  const include = flags.get("--include-glossary");
+  if (
+    include &&
+    (include !== "yes" ||
+      !["export-profile", "share-preview"].includes(command))
+  )
+    throw Error("용어집 공유 옵션 오류");
+  const parentPath = flags.get("--parent");
+  if (parentPath && origin !== "subagent")
+    throw Error("--parent에는 --origin subagent 필요");
+  const parent = parentPath
+    ? z
+        .strictObject({
+          id: z.string().min(1),
+          cwd: z.string().min(1),
+          agentPreset: z.string().min(1).optional(),
+          origin: z.literal("main").optional(),
+        })
+        .parse(read(parentPath))
+    : undefined;
   const ctx = {
     origin,
     agentPreset: flags.get("--task"),
@@ -80,8 +102,8 @@ function main() {
           flags.has("--with") ? validateConfig(other()) : undefined,
         )
       : validateConfig(command === "migrate" ? migrateConfig(raw) : raw);
-  const profile = resolveProfile(doc, ctx),
-    plan = compilePlan(profile);
+  const { profile, plan, notice } = previewContext(doc, ctx, parent);
+  if (notice) console.error(notice);
   function run() {
     switch (command) {
       case "bind-task":
@@ -116,22 +138,22 @@ function main() {
       case "migrate":
         return doc;
       case "share-preview":
-        return sharePreview(profile);
+        return sharePreview(profile, !!include);
       case "export-profile":
-        return exportProfile(profile);
+        return exportProfile(profile, false, !!include);
       case "receipt":
         return receipt(plan);
       case "preview":
-        return inspect(plan);
+        return { ...inspect(plan), ...(notice ? { notice } : {}) };
       case "impact":
         return impactDetails(doc, validateConfig(other()));
       case "diff":
         return diffPlans(
           plan,
-          compilePlan(resolveProfile(validateConfig(other()), ctx)),
+          previewContext(validateConfig(other()), ctx, parent).plan,
         );
       case "replay":
-        return receipt(replay(doc, ctx, other()));
+        return receipt(replay(doc, ctx, other(), parent));
       default:
         throw Error("알 수 없는 명령");
     }

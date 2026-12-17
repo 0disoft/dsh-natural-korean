@@ -1,13 +1,8 @@
+import { previewContext } from "./execution.js";
 import { lightCosts } from "./light-costs.js";
 import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
-import {
-  type Plan,
-  compilePlan,
-  resolveProfile,
-  validateConfig,
-  freeze,
-} from "./engine.js";
+import { type Plan, validateConfig, freeze } from "./engine.js";
 import { type Header } from "./schema.js";
 import { meta, rules } from "../rules/registry.js";
 import { extended, compact, contextual, nuance } from "./variants.js";
@@ -50,8 +45,13 @@ export function receipt(p: Plan) {
   return freeze({ ...data, planId: fingerprint(data) });
 }
 export type Receipt = ReturnType<typeof receipt>;
-export function replay(raw: unknown, header: Header, expected: Receipt) {
-  const plan = compilePlan(resolveProfile(validateConfig(raw), header));
+export function replay(
+  raw: unknown,
+  header: Header,
+  expected: Receipt,
+  parent?: Header,
+) {
+  const { plan } = previewContext(validateConfig(raw), header, parent);
   if (!isDeepStrictEqual(receipt(plan), expected))
     throw Error("설정·규칙·출력이 기록과 일치하지 않습니다.");
   return plan;
@@ -65,7 +65,11 @@ function decisionIndex(plan: Plan) {
       const fields =
         id === "profile"
           ? plan.preferenceKeys?.[i]
-          : [id.startsWith("instruction:") ? id : "rule:" + id];
+          : [
+              id === "glossary" || id.startsWith("instruction:")
+                ? id
+                : "rule:" + id,
+            ];
       const source = fields?.map((key) => plan.sources[key]);
       const hash = span
         ? fingerprint(plan.text.slice(span.start, span.start + span.length))

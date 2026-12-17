@@ -11,7 +11,7 @@ export function delegation(capacity = 128) {
   const memory = new Map<string, Entry>();
   return {
     clear: () => memory.clear(),
-    resolve(profile: Profile, h: Header, limit?: number) {
+    resolve(profile: Profile, h: Header, limit?: number, touch = true) {
       let chosen = profile,
         notice = "";
       const cwd = h.cwd ? pathKey(h.cwd) : "";
@@ -20,8 +20,10 @@ export function delegation(capacity = 128) {
         if (h.parentSession === h.id || !parent || !cwd || parent.cwd !== cwd)
           notice = "부모 설정을 확인할 수 없어 현재 범위만 적용합니다.";
         else {
-          memory.delete(h.parentSession!);
-          memory.set(h.parentSession!, parent);
+          if (touch) {
+            memory.delete(h.parentSession!);
+            memory.set(h.parentSession!, parent);
+          }
           const { sources, trace, record } = provenance(profile);
           const settings = { ...profile.settings },
             policy = { ...profile.policy };

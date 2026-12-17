@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { receipt } from "../v1/history.js";
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-system-prompt";
@@ -9,6 +10,8 @@ import { inspect, renderPrompt } from "../v1/engine.js";
 type Agent = { session: { header: Header } };
 export function apply(ctx: Context, config: Input = {}) {
   const current = runtime(config);
+  type Diagnostic = { agent: Agent; result?: ReturnType<typeof current> };
+  const diagnostics = new AsyncLocalStorage<Diagnostic>();
   ctx.effect(
     () =>
       ctx.systemPrompt.section({
@@ -16,13 +19,22 @@ export function apply(ctx: Context, config: Input = {}) {
         order:
           ctx.systemPrompt.getSectionOrder("DEPLOYMENT_PERSONA_PREFIX") + 20,
         interpolate: false,
-        text: (c) =>
-          renderPrompt(
-            current(
-              (c as { agent?: Agent }).agent?.session?.header ??
-                (c as { session?: Agent["session"] }).session?.header,
-            ).plan,
-          ),
+        text: (c) => {
+          const { agent, session } = c as {
+            agent?: Agent;
+            session?: Agent["session"];
+          };
+          const header = agent?.session?.header ?? session?.header;
+          const request = diagnostics.getStore();
+          if (
+            request &&
+            (request.agent === agent || request.agent.session === session)
+          ) {
+            request.result ??= current(header, false);
+            return renderPrompt(request.result.plan);
+          }
+          return renderPrompt(current(header).plan);
+        },
       }),
     "한국어 문체",
   );
@@ -51,11 +63,15 @@ export function apply(ctx: Context, config: Input = {}) {
                 text: "summary | detail | cost | sources",
               };
             try {
-              const assembly = await ctx.systemPrompt.assemble({
-                agent,
-                scope: agent,
-              } as Parameters<typeof ctx.systemPrompt.assemble>[0]);
-              const { plan, error } = current(agent.session.header);
+              const request: Diagnostic = { agent };
+              const assembly = await diagnostics.run(request, () =>
+                ctx.systemPrompt.assemble({
+                  agent,
+                  scope: agent,
+                } as Parameters<typeof ctx.systemPrompt.assemble>[0]),
+              );
+              const { plan, error } =
+                request.result ?? current(agent.session.header, false);
               const report = inspect(plan, assembly);
               return {
                 kind: "success",

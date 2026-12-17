@@ -1,4 +1,5 @@
-import { compilePlan, freeze, resolveProfile, type Plan } from "./engine.js";
+import { resolveExecution } from "./execution.js";
+import { freeze, resolveProfile, type Plan } from "./engine.js";
 import { type ConfigV1, type Header } from "./schema.js";
 // Per instance. Never share between installations or delegated agent contexts.
 export function planCache(limit = 128) {
@@ -38,11 +39,11 @@ export function planCache(limit = 128) {
       let entry = entries.get(id);
       if (entry) entries.delete(id);
       else {
-        const profile = resolveProfile(doc, header);
+        const { profile, plan } = resolveExecution(doc, header);
         entry = {
           header,
           profile: content(profile),
-          plan: compilePlan(profile),
+          plan,
         };
       }
       entries.set(id, entry);

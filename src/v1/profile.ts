@@ -93,6 +93,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     string,
     NonNullable<Layer["instructions"]>[number]
   >();
+  let glossary: Layer["glossary"];
   let max: number | undefined;
   for (const [source, layer] of doc.reset ? [] : expanded) {
     for (const key of fields)
@@ -108,6 +109,10 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     if (layer.budget) {
       max = layer.budget.maxTokens;
       record("budget", source);
+    }
+    if (layer.glossary) {
+      glossary = layer.glossary.map((row) => ({ ...row }));
+      record("glossary", source, glossary.length ? "set" : "clear");
     }
     if (layer.instructions) {
       const seen = new Set<string>();
@@ -154,25 +159,32 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     trace,
     chain: doc.reset ? [] : expanded.map(([k]) => k),
     instructions: [...instructions.values()].map((x) => ({ ...x })),
+    ...(glossary?.length ? { glossary } : {}),
     budget,
   });
 }
 export type Profile = ReturnType<typeof resolveProfile>;
-export function exportProfile(profile: Profile, withInstructions = false) {
+export function exportProfile(
+  profile: Profile,
+  withInstructions = false,
+  withGlossary = false,
+) {
   return {
     ...profile.settings,
     rules: { ...profile.policy },
     budget: { maxTokens: profile.budget, overflow: "reject" },
+    ...(withGlossary && profile.glossary ? { glossary: profile.glossary } : {}),
     ...(withInstructions ? { instructions: profile.instructions } : {}),
   };
 }
-export function sharePreview(profile: Profile) {
+export function sharePreview(profile: Profile, withGlossary = false) {
   return {
     excluded: {
       projectPaths: true,
       sessionIds: true,
       instructions: profile.instructions.length,
+      glossary: withGlossary ? 0 : (profile.glossary?.length ?? 0),
     },
-    profile: exportProfile(profile),
+    profile: exportProfile(profile, false, withGlossary),
   };
 }

@@ -1,12 +1,10 @@
+import { previewContext } from "../dist/v1/execution.js";
+import { Glossary } from "./glossary.js";
 import { Instructions } from "./instructions.js";
 import React from "react";
 import { labels, pathKey } from "../dist/v1/schema.js";
 import { meta, optional } from "../dist/rules/registry.js";
-import {
-  compilePlan,
-  resolveProfile,
-  sharePreview,
-} from "../dist/v1/engine.js";
+import { sharePreview } from "../dist/v1/engine.js";
 const h = React.createElement;
 const groups = {
   defaults: "기본 설정",
@@ -50,6 +48,8 @@ export function Scopes({ doc, change, valid, select, titles }) {
     [name, rename] = React.useState(""),
     [error, warn] = React.useState(""),
     [header, context] = React.useState({});
+  const [parent, setParent] = React.useState({});
+  const [consent, share] = React.useState(null);
   const [task, setTask] = React.useState("");
   const table = doc[group] ?? {};
   const defaults = group === "defaults";
@@ -88,14 +88,25 @@ export function Scopes({ doc, change, valid, select, titles }) {
       { "": "선택 안 함", ...options },
       (value) => context({ ...header, [key]: value || undefined }),
     );
-  let preview, shared;
+  const delegate =
+    header.origin === "subagent" && valid?.children === "delegate";
+  const scope = JSON.stringify([header, parent]);
+  const include = consent?.doc === valid && consent?.scope === scope;
+  let preview, shared, notice;
   try {
     if (valid) {
-      const profile = resolveProfile(valid, header);
-      preview = compilePlan(profile);
-      shared = sharePreview(profile);
+      const result = previewContext(
+        valid,
+        header,
+        delegate && parent.id && parent.cwd ? parent : undefined,
+      );
+      preview = result.plan;
+      notice = result.notice;
+      shared = sharePreview(result.profile, include);
     }
-  } catch {}
+  } catch (e) {
+    notice = e.message;
+  }
   return h(
     React.Fragment,
     null,
@@ -185,6 +196,16 @@ export function Scopes({ doc, change, valid, select, titles }) {
               ),
             ),
           ),
+          section(
+            "용어집",
+            h(Glossary, {
+              items: layer.glossary,
+              write: (glossary) => update({ glossary }),
+              select,
+              btn,
+              textField,
+            }),
+          ),
           h("p", null, defaults ? "전역 개인 지침" : "범위별 개인 지침"),
           h(Instructions, {
             items: instructions,
@@ -240,21 +261,58 @@ export function Scopes({ doc, change, valid, select, titles }) {
     section(
       "적용 결과 미리보기",
       bind("확인할 프로젝트", "cwd", choices(valid?.projects)),
+      textField("실제 작업 절대경로", header.cwd ?? "", (cwd) =>
+        context({ ...header, cwd: cwd || undefined }),
+      ),
       bind("확인할 세션", "id", choices(valid?.sessions)),
       bind("확인할 작업", "agentPreset", choices(valid?.tasks)),
       bind("에이전트 유형", "origin", { subagent: "하위 에이전트" }),
-      header.origin &&
-        valid?.children === "delegate" &&
-        h("p", null, "부모 세션 정보가 없어 현재 범위만 표시합니다."),
+      delegate &&
+        h(
+          React.Fragment,
+          null,
+          h(
+            "p",
+            null,
+            "입력한 최상위 부모 정보로 위임을 재현합니다. 실제 세션 기록은 읽지 않습니다.",
+          ),
+          textField("부모 세션 ID", parent.id ?? "", (id) =>
+            setParent({ ...parent, id }),
+          ),
+          textField("부모 작업 절대경로", parent.cwd ?? "", (cwd) =>
+            setParent({ ...parent, cwd }),
+          ),
+          select(
+            "부모 작업",
+            parent.agentPreset ?? "",
+            { "": "선택 안 함", ...choices(valid.tasks) },
+            (agentPreset) =>
+              setParent({ ...parent, agentPreset: agentPreset || undefined }),
+          ),
+        ),
+      notice && h("p", { role: "status" }, notice),
       shared &&
         section(
           "공유용 프로필",
+          (shared.excluded.glossary > 0 || include) &&
+            h(
+              "label",
+              null,
+              h("input", {
+                type: "checkbox",
+                checked: include,
+                onChange: (e) =>
+                  share(e.target.checked ? { doc: valid, scope } : null),
+              }),
+              " 용어집 포함",
+            ),
           h(
             "p",
             null,
             "경로, 세션 ID, 개인 지침 " +
               shared.excluded.instructions +
-              "개 제외",
+              "개 제외 · 용어집 " +
+              (include ? "포함" : shared.excluded.glossary + "개 제외"),
           ),
           h("textarea", {
             readOnly: true,
@@ -285,7 +343,7 @@ export function Scopes({ doc, change, valid, select, titles }) {
             h(
               "div",
               { key: i },
-              (meta[d.id]?.label ?? d.id) +
+              (d.id === "glossary" ? "용어집" : (meta[d.id]?.label ?? d.id)) +
                 " · " +
                 ({
                   selected: "적용",

@@ -194,6 +194,14 @@ try {
   await page
     .getByRole("combobox", { name: "범위 말투", exact: true })
     .selectOption("casual");
+  await page
+    .locator("summary")
+    .filter({ hasText: /^용어집$/ })
+    .click();
+  await page.getByRole("button", { name: "용어 추가", exact: true }).click();
+  await page.getByLabel("원어", { exact: true }).fill("Repository");
+  await box("표기 방식").selectOption("translate");
+  await page.getByLabel("선호 표현", { exact: true }).fill("저장소");
   await box("편집 범위").selectOption("profiles");
   await page.getByLabel("새 이름").fill("review");
   await page.getByRole("button", { name: "추가", exact: true }).click();
@@ -221,9 +229,30 @@ try {
   if (
     shared.tone !== "casual" ||
     shared.style !== "review" ||
-    shared.instructions
+    shared.instructions ||
+    shared.glossary
   )
     throw Error("공유용 프로필 확인 실패");
+  await page.locator("fieldset pre").filter({ hasText: "저장소" }).waitFor();
+  await page.getByLabel("용어집 포함", { exact: true }).check();
+  const included = JSON.parse(
+    await page.locator("fieldset textarea[readonly]").inputValue(),
+  );
+  assert.deepEqual(included.glossary, [
+    { term: "Repository", translation: "저장소" },
+  ]);
+  assert.equal(included.instructions, undefined);
+  await box("하위 에이전트").selectOption("delegate");
+  await box("에이전트 유형").selectOption("subagent");
+  await page.getByText(/부모 설정을 확인할 수 없어/).waitFor();
+  await page.getByLabel("부모 세션 ID").fill("main");
+  await page.getByLabel("부모 작업 절대경로").fill("/sample");
+  await page
+    .getByText(/부모 설정을 확인할 수 없어/)
+    .waitFor({ state: "detached" });
+  await box("에이전트 유형").selectOption("");
+  await box("하위 에이전트").selectOption("light");
+  console.log("용어집 비용과 선택 공유, 부모 미리보기 확인");
   await page
     .locator("summary")
     .filter({ hasText: "프로젝트·세션·프로필 편집" })
@@ -261,11 +290,31 @@ try {
     throw Error("개인 지침 저장 실패");
   assert.equal(await preset.inputValue(), "friendly");
   await page.getByText(/선호 지침으로 저장합니다/).waitFor();
+  const persisted = JSON.parse(await editor.inputValue());
+  assert.deepEqual(persisted.projects["/sample"].glossary, included.glossary);
   console.log("문체 변경 확인");
   await page.getByRole("button", { name: "이전 설정 불러오기" }).click();
   if ((await tone.inputValue()) !== "auto") throw Error("복귀 미리보기 실패");
   await page.getByRole("button", { name: "설정 적용", exact: true }).click();
-  await page.getByText("저장했습니다.", { exact: true }).waitFor();
+  // The host can remount the editor on save. Check the committed revision
+  // and reopen the plugin instead of relying on a transient status message.
+  await page.waitForFunction((revision) => {
+    const box = [...document.querySelectorAll("details")]
+      .find(
+        (el) =>
+          el.querySelector(":scope > summary")?.textContent ===
+          "설정 문서 (JSON)",
+      )
+      ?.querySelector("textarea");
+    return box && JSON.parse(box.value).revision === revision + 1;
+  }, persisted.revision);
+  await page.getByRole("button", { name: "Back to plugins" }).click();
+  await page.getByRole("button", { name: "View Natural Korean" }).click();
+  await tone.waitFor();
+  const restored = JSON.parse(await editor.inputValue());
+  assert.equal(restored.revision, persisted.revision + 1);
+  assert.equal(restored.projects["/sample"], undefined);
+  assert.equal(await tone.inputValue(), "auto");
   console.log("이전 설정 복귀 확인");
   await sleep(1000);
 } finally {

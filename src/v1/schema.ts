@@ -41,7 +41,21 @@ const budget = z.strictObject({
 });
 const choice = (key: Key) =>
   z.enum(Object.keys(labels[key]) as [string, ...string[]]).optional();
+const term = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u);
+const glossary = z
+  .array(z.strictObject({ term, translation: term.optional() }))
+  .max(64)
+  .refine(
+    (rows) => new Set(rows.map((row) => row.term)).size === rows.length,
+    "중복 용어",
+  );
 const layer = z.strictObject({
+  glossary: glossary.optional(),
   use: z.array(name).max(32).optional(),
   tone: choice("tone"),
   length: choice("length"),

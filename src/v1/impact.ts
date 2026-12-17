@@ -34,6 +34,7 @@ export function* impactSteps(
       p.costModel,
       p.experiment,
       p.instructions,
+      p.glossary,
     ]);
     const hit = outputs.get(key);
     if (hit !== undefined) return hit;
@@ -113,6 +114,7 @@ export function* impactSteps(
         fieldsChanged.add("chain");
       for (const key of [
         "instructions",
+        "glossary",
         "budget",
         "enabled",
         "costModel",

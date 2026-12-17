@@ -43,3 +43,4 @@ export {
 export { modelCost, tokenizerInfo } from "./v1/budget.js";
 export { checkArchive } from "./v1/revisions.js";
 export { sharePreview } from "./v1/profile.js";
+export { previewContext } from "./v1/execution.js";

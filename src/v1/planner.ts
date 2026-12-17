@@ -1,3 +1,4 @@
+import { glossaryText, glossaryPrefix, prefixTokens } from "./glossary.js";
 import { costs, nuanceCosts } from "../prompt/costs.js";
 import { light } from "./light.js";
 import { lightCosts } from "./light-costs.js";
@@ -47,7 +48,11 @@ export function compilePlan(profile: Profile) {
     const n =
       profile.costModel === "flash-v4" && id === "profile" && brief
         ? lightCosts[brief.index] + 1
-        : price(text, variant);
+        : profile.costModel === "flash-v4" && id === "glossary"
+          ? prefixTokens +
+            new TextEncoder().encode(text.slice(glossaryPrefix.length)).length +
+            2
+          : price(text, variant);
     if (used + n > budget) {
       if (must) errors.push("budget:" + id);
       decisions.push({ id, reason: "budget", cost: n });
@@ -93,6 +98,8 @@ export function compilePlan(profile: Profile) {
       for (const instr of profile.instructions)
         if (instr.priority === "preferred")
           add("instruction:" + instr.id, instr.text, false, tail);
+      if (profile.glossary?.length)
+        add("glossary", glossaryText(profile.glossary), false, tail);
     }
     for (const [index, id] of sequence.entries()) {
       if (index === boundary) personal();
@@ -158,7 +165,7 @@ export function compilePlan(profile: Profile) {
   }
   for (const span of spans) {
     const id = decisions[span.decision].id;
-    if (id === "profile" || id.startsWith("instruction:"))
+    if (id === "profile" || id === "glossary" || id.startsWith("instruction:"))
       span.start += blockSize;
   }
   return freeze({
@@ -167,8 +174,11 @@ export function compilePlan(profile: Profile) {
     costBasis:
       profile.costModel === "utf8"
         ? "UTF-8 바이트 상한"
-        : profile.instructions.some((i) => !Object.hasOwn(costs, i.text))
-          ? "Flash 문구 실측 + 개인 지침 바이트 추정"
+        : profile.glossary?.length ||
+            profile.instructions.some((i) => !Object.hasOwn(costs, i.text))
+          ? profile.glossary?.length
+            ? "Flash 문구 실측 + 용어집·개인 지침 바이트 추정"
+            : "Flash 문구 실측 + 개인 지침 바이트 추정"
           : "Flash 문구 실측 + 구분자 여유분",
     tokenizer: profile.costModel === "utf8" ? undefined : tokenizerInfo,
     costModel: profile.costModel,

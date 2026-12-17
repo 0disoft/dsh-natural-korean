@@ -1,3 +1,4 @@
+import { previewContext } from "../dist/v1/execution.js";
 import { usesNuance } from "../dist/v1/variants.js";
 const bundleFor = (doc) => (usesNuance(doc) ? __NUANCE_ID__ : __BUNDLE_ID__);
 import { Instructions } from "./instructions.js";
@@ -13,11 +14,7 @@ import { Scopes } from "./scopes.js";
 import React from "react";
 import { labels, migrateConfig } from "../dist/v1/schema.js";
 import { optional, meta } from "../dist/rules/registry.js";
-import {
-  validationSteps,
-  resolveProfile,
-  compilePlan,
-} from "../dist/v1/engine.js";
+import { validationSteps } from "../dist/v1/engine.js";
 const h = React.createElement;
 export const inject = ["slots", "configForms"];
 const titles = {
@@ -119,7 +116,7 @@ function Editor({ face, state }) {
             draft,
             original,
             valid,
-            plan: compilePlan(resolveProfile(valid)),
+            ...previewContext(valid),
           }),
         (e) => setChecked({ draft, original, issue: e.message }),
         { delay: draft ? 4 : 0 },
@@ -136,7 +133,7 @@ function Editor({ face, state }) {
   }, [draft, original]);
   const settings =
     valid && !valid.reset
-      ? resolveProfile(valid).settings
+      ? checked.profile.settings
       : {
           ...Object.fromEntries(
             Object.entries(labels).map(([key, options]) => [

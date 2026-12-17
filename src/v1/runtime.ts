@@ -1,8 +1,9 @@
+import { resolveExecution } from "./execution.js";
 import { planCache } from "./cache.js";
 import { delegation } from "./delegate.js";
 import { read, type Input } from "../config.js";
 import { migrateConfig, type Header, type ConfigV1 } from "./schema.js";
-import { validator, compilePlan, resolveProfile } from "./engine.js";
+import { validator } from "./engine.js";
 export function runtime(config: Input) {
   const parents = delegation();
   const cache = planCache();
@@ -11,7 +12,14 @@ export function runtime(config: Input) {
     last: string | undefined,
     lastWasDocument = false,
     error = "";
-  return (h: Header = {}) => {
+  function rejected(e: unknown) {
+    return (
+      "설정 거부: " +
+      (accepted ? "이전 설정 유지 · " : "지침 중지 · ") +
+      (e instanceof Error ? e.message : "invalid")
+    );
+  }
+  return (h: Header = {}, remember = true) => {
     const raw = read(config, "document");
     const source =
       raw ||
@@ -23,7 +31,30 @@ export function runtime(config: Input) {
     // Keep the mode separate so cache hits can compare the original string directly.
     const isDocument = typeof raw === "string" && raw.length > 0;
     const signature = isDocument ? raw : JSON.stringify(source);
-    if (lastWasDocument !== isDocument || signature !== last) {
+    const changed = lastWasDocument !== isDocument || signature !== last;
+    if (!remember) {
+      // Reading a draft for diagnostics must not replace the last good document,
+      // clear live parents or move a session in the LRU.
+      let doc = accepted,
+        problem = error;
+      let memory = parents;
+      if (changed) {
+        try {
+          doc = validator()(raw ? raw : migrateConfig(source));
+          memory = delegation();
+          problem = "";
+        } catch (e) {
+          problem = rejected(e);
+        }
+      }
+      const { plan, notice } = resolveExecution(
+        doc ?? migrateConfig({ enabled: false }),
+        h,
+        memory,
+      );
+      return { plan, error: [problem, notice].filter(Boolean).join(" ") };
+    }
+    if (changed) {
       lastWasDocument = isDocument;
       last = signature;
       try {
@@ -33,41 +64,17 @@ export function runtime(config: Input) {
         accepted = next;
         error = "";
       } catch (e) {
-        error =
-          "설정 거부: " +
-          (accepted ? "이전 설정 유지 · " : "지침 중지 · ") +
-          (e instanceof Error ? e.message : "invalid");
+        error = rejected(e);
       }
     }
     if (accepted && accepted.children !== "delegate")
       return { plan: cache.get(accepted, h), error };
-    const profile = resolveProfile(
+    const { plan, notice } = resolveExecution(
       accepted ?? migrateConfig({ enabled: false }),
       h,
+      parents,
+      remember,
     );
-    if (
-      accepted?.children === "delegate" &&
-      profile.enabled &&
-      !accepted.reset
-    ) {
-      const { chosen, notice } = parents.resolve(
-        profile,
-        h,
-        accepted.childBudget,
-      );
-      const plan = compilePlan(chosen);
-      if (!plan.errors.length) {
-        parents.remember(chosen, h);
-        return { plan, error: error || notice };
-      }
-      parents.remember(profile, h);
-      return {
-        plan: compilePlan(profile),
-        error:
-          "위임 예산 또는 규칙 충돌로 현재 범위만 적용합니다. " +
-          plan.errors.join(", "),
-      };
-    }
-    return { plan: compilePlan(profile), error };
+    return { plan, error: [error, notice].filter(Boolean).join(" ") };
   };
 }

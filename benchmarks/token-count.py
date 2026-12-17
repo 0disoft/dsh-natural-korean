@@ -12,6 +12,9 @@ tokenizer = Tokenizer.from_file(str(path))
 def cost(text):
     return len(tokenizer.encode(text, add_special_tokens=False).ids)
 
+prefix, expected = json.loads(subprocess.check_output(["node","--input-type=module","-e",
+    "import {glossaryPrefix,prefixTokens} from './dist/v1/glossary.js';console.log(JSON.stringify([glossaryPrefix,prefixTokens]))"]))
+assert cost(prefix) == expected, "glossary prefix cost changed"
 if "--generate" in sys.argv:
     script = """import {rules} from './dist/rules/registry.js';
 import {compact,extended,contextual} from './dist/v1/variants.js';import {presets} from './dist/profiles/presets.js';

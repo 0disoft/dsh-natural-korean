@@ -10,6 +10,7 @@ export const supports = {
   experiment: 7,
   contextual: 14,
   nuance: 24,
+  glossary: 25,
 };
 export const priorVersions = [
   "0.10",

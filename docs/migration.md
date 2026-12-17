@@ -52,7 +52,7 @@ natural-korean unbind-task bound.json --task reviewer --out unbound.json
 natural-korean check-archive backup.json --with next.json
 ```
 
-미리보기에는 실행 중인 부모의 메모리가 없으므로 현재 범위만 해석합니다. check-archive의 compatible과 reason을 확인한 뒤 restore를 실행하세요. contextual 실험 문구는 1.14 이상에서만 읽을 수 있습니다.
+미리보기에서 부모 정보를 생략하면 현재 범위만 해석합니다. check-archive의 compatible과 reason을 확인한 뒤 restore를 실행하세요. contextual 실험 문구는 1.14 이상에서만 읽을 수 있습니다.
 
 ## v1.20 변경 진단
 
@@ -65,3 +65,37 @@ sources는 현재 유효한 출처만 담고 trace는 상속 해제 시 clear: �
 ### v1.24
 
 기존 설정과 백업의 규칙 묶음 ID는 유지됩니다. experiment.variants에서 nuance를 지정한 백업은 실험 문구와 비용까지 포함한 별도 묶음으로 기록합니다. v1.23 이하에서 해당 문구를 해석할 수 없으므로 호환성 검사가 변환을 거부합니다. 실험 전 백업을 복원한 뒤 이전 버전으로 돌아가세요.
+
+### v1.25
+
+설정 문서는 계속 schemaVersion 1을 사용합니다. 프로젝트, 기본 설정(defaults), 프로필, 세션에 선택적으로 glossary를 둘 수 있습니다. 원어는 대소문자를 구별합니다. 앞뒤 공백을 제거한 뒤 같은 목록 내 중복, 빈 문자열, 줄바꿈과 제어 문자를 거부합니다. 목록당 최대 64개, 원어와 선호 표현은 각각 최대 100 UTF-16 코드 단위입니다.
+
+```json
+{
+  "schemaVersion": 1,
+  "children": "delegate",
+  "projects": {
+    "/work/example": {
+      "glossary": [
+        { "term": "Codex" },
+        { "term": "Repository", "translation": "저장소" }
+      ]
+    }
+  },
+  "sessions": { "main": { "tone": "formal" } }
+}
+```
+
+translation을 생략하면 원어를 유지합니다. 더 구체적인 범위에 목록이 있으면 전체 목록을 교체합니다. 빈 배열은 상속받은 목록을 해제합니다. 부모 세션에만 있는 용어집은 하위 에이전트에 위임하지 않습니다. 같은 프로젝트의 용어집은 자식이 자기 작업 경로에서 직접 해석합니다.
+
+미리보기와 백업에는 용어가 들어갈 수 있습니다. 공유용 내보내기는 용어와 개인 지침을 기본 제외합니다. 용어집만 추가하려면 아래 예시처럼 명시적으로 포함하세요. 1.24 이하에는 glossary가 있는 문서를 손실 없이 내보낼 수 없습니다. 이전 버전으로 돌아갈 때는 변경 전 백업을 사용하세요.
+
+```sh
+natural-korean preview config.json --cwd /work/example --session child --origin subagent --parent parent.json
+natural-korean receipt config.json --cwd /work/example --session child --origin subagent --parent parent.json --out child.json
+natural-korean replay config.json --cwd /work/example --session child --origin subagent --parent parent.json --with child.json
+natural-korean share-preview config.json --cwd /work/example --include-glossary yes
+natural-korean export-profile config.json --cwd /work/example --include-glossary yes --out shared.json
+```
+
+parent.json에 `{"id":"main","cwd":"/work/example"}`을 저장합니다. 부모 작업은 agentPreset으로, 자식 작업은 --task로 지정합니다. CLI와 웹은 최상위 부모 한 단계를 현재 설정으로 재현하며 실행 중인 세션 기록을 가져오지 않습니다. 부모가 없거나 작업 경로가 다르면 위임 없이 현재 범위를 쓰고 이유를 표시합니다. CLI는 진단을 표준 오류로 출력하며 preview 결과에도 notice를 포함합니다. API에서는 검증된 문서로 `previewContext(doc, header, parent)`를 호출해 profile, plan, notice를 함께 받을 수 있습니다.
