@@ -329,3 +329,45 @@ test("진단 실패는 호스트 조립과 계획 조회를 구분하고 원문�
   assert.match(lookup.text, /계획 조회 · TypeError/);
   assert.doesNotMatch(lookup.text, /원문/);
 });
+test("초안 진단과 거부는 부모 위임을 보존하고 새 설정 승인만 위임을 초기화한다", () => {
+  const live = config({ revision: 1 });
+  const input = { document: JSON.stringify(live) };
+  const run = runtime(input);
+  run(parent);
+  const original = run(header);
+  assert.equal(original.error, "");
+  assert.match(original.plan.text, /부모 문구/);
+
+  const next = config({
+    revision: 2,
+    sessions: {
+      ...live.sessions,
+      main: {
+        instructions: [{ id: "public", text: "교체된 지침", delegate: true }],
+      },
+    },
+  });
+  input.document = JSON.stringify(next);
+  const draft = run(header, false);
+  assert.equal(draft.plan.revision, 2);
+  assert.match(draft.error, /부모 설정/);
+  assert.doesNotMatch(draft.plan.text, /부모 문구|교체된 지침/);
+
+  input.document = JSON.stringify({ ...next, budget: { maxTokens: 1 } });
+  for (const remember of [false, true, true]) {
+    const rejected = run(header, remember);
+    assert.match(rejected.error, /이전 설정 유지.*budget/);
+    assert.deepEqual(rejected.plan, original.plan);
+  }
+
+  input.document = JSON.stringify(next);
+  const accepted = run(header);
+  assert.deepEqual(accepted, draft);
+  assert.doesNotMatch(accepted.error, /설정 거부/);
+  run(parent);
+  const renewed = run(header);
+  assert.equal(renewed.error, "");
+  assert.equal(renewed.plan.revision, 2);
+  assert.match(renewed.plan.text, /교체된 지침/);
+  assert.doesNotMatch(renewed.plan.text, /부모 문구/);
+});
