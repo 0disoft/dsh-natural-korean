@@ -37,3 +37,22 @@ test("캐시 갱신과 분량 모드", () => {
   assert.equal(f({ enabled: false }), "");
   assert.equal(f(c), compile(c));
 });
+import { inspect } from "../../dist/index.js";
+test("전문 유형과 기술 원문 보존의 결합", () => {
+  for (const [style, id] of Object.entries({
+    리뷰: "review",
+    보고: "report",
+    오류: "error",
+    커밋: "commit",
+    업무: "business",
+    글쓰기: "writing",
+  })) {
+    const { active } = inspect({ style });
+    assert.ok(active.includes(id));
+    assert.equal(
+      active.includes("technical"),
+      !["업무", "글쓰기"].includes(style),
+    );
+    assert.ok(!inspect({ style, mode: "경량" }).active.includes(id));
+  }
+});

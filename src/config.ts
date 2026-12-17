@@ -1,7 +1,11 @@
 import { presets, type Key } from "./profiles/presets.js";
 function choice(key: Key, label: string) {
   const values = Object.keys(presets[key]);
-  return z.union(values).default(values[0]).description(label).volatile();
+  return z
+    .union(values)
+    .default(key === "style" ? "일반" : values[0])
+    .description(label)
+    .volatile();
 }
 import z from "@deepseek-ai/schemastery";
 import { optional, meta } from "./rules/registry.js";

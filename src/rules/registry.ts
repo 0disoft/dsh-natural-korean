@@ -11,6 +11,52 @@ export type Rule = {
 };
 const normal = ["기본", "상세"];
 export const catalog = {
+  review: {
+    label: "리뷰 근거",
+    styles: ["리뷰"],
+    modes: normal,
+    priority: 94,
+    source: "internal",
+    requires: ["technical"],
+  },
+  commit: {
+    label: "커밋과 PR",
+    styles: ["커밋"],
+    modes: normal,
+    priority: 94,
+    source: "internal",
+    requires: ["technical"],
+  },
+  error: {
+    label: "오류 분석",
+    styles: ["오류"],
+    modes: normal,
+    priority: 94,
+    source: "internal",
+    requires: ["technical"],
+  },
+  report: {
+    label: "진행 보고",
+    styles: ["보고"],
+    modes: normal,
+    priority: 94,
+    source: "internal",
+    requires: ["technical"],
+  },
+  business: {
+    label: "업무 표현",
+    styles: ["업무"],
+    modes: normal,
+    priority: 92,
+    source: "internal",
+  },
+  writing: {
+    label: "글의 흐름",
+    styles: ["글쓰기"],
+    modes: normal,
+    priority: 92,
+    source: "internal",
+  },
   core: {
     label: "질문 의도와 언어",
     priority: 100,
@@ -26,7 +72,7 @@ export const catalog = {
   technical: {
     label: "개발 용어 보존",
     priority: 95,
-    styles: ["개발"],
+    styles: ["개발", "리뷰", "커밋", "오류", "보고"],
     source: "internal",
     requires: ["preservation"],
   },
