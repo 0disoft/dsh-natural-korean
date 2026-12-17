@@ -42,6 +42,7 @@ const budget = z.strictObject({
 const choice = (key: Key) =>
   z.enum(Object.keys(labels[key]) as [string, ...string[]]).optional();
 const layer = z.strictObject({
+  use: z.array(name).max(32).optional(),
   tone: choice("tone"),
   length: choice("length"),
   style: choice("style"),
@@ -61,6 +62,7 @@ export const schema = z.strictObject({
   enabled: z.boolean().default(true),
   reset: z.boolean().default(false),
   children: z.enum(["light", "local", "off"]).default("light"),
+  profiles: z.record(name, layer).optional(),
   defaults: layer.default({}),
   rules: layer.shape.rules,
   instructions: layer.shape.instructions,

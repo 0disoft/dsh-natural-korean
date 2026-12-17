@@ -50,6 +50,37 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     if (layer.inheritance === "replace") chain.splice(2);
     chain.push(["session:" + h.id, layer]);
   }
+  const expanded: [string, Layer][] = [];
+  for (const [source, layer] of chain) {
+    const seen = new Set<string>(),
+      stack = new Set<string>(),
+      fixed = new Map<string, string>();
+    function include(id: string) {
+      const def = doc.profiles?.[id];
+      if (!def || !Object.hasOwn(doc.profiles!, id))
+        throw Error("프로필 없음 " + id);
+      if (stack.has(id) || stack.size >= 32)
+        throw Error("프로필 순환 또는 깊이 초과 " + id);
+      if (seen.has(id)) return;
+      stack.add(id);
+      for (const item of def.use ?? []) include(item);
+      for (const [key, state] of Object.entries(def.rules ?? {})) {
+        if (state !== "require" && state !== "off") continue;
+        if (
+          fixed.has(key) &&
+          fixed.get(key) !== state &&
+          (!layer.rules?.[key] || layer.rules[key] === "inherit")
+        )
+          throw Error("프로필 규칙 충돌 " + key);
+        fixed.set(key, state);
+      }
+      expanded.push(["profile:" + id, def]);
+      stack.delete(id);
+      seen.add(id);
+    }
+    for (const id of layer.use ?? []) include(id);
+    expanded.push([source, layer]);
+  }
   const settings: Record<string, string> = {
     tone: "auto",
     length: "auto",
@@ -65,7 +96,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     NonNullable<Layer["instructions"]>[number]
   >();
   let max: number | undefined;
-  for (const [source, layer] of doc.reset ? [] : chain) {
+  for (const [source, layer] of doc.reset ? [] : expanded) {
     for (const key of fields)
       if (layer[key] !== undefined) {
         settings[key] = layer[key]!;
@@ -117,7 +148,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     policy,
     sources,
     trace,
-    chain: doc.reset ? [] : chain.map(([k]) => k),
+    chain: doc.reset ? [] : expanded.map(([k]) => k),
     instructions: [...instructions.values()].map((x) => ({ ...x })),
     budget,
   });
@@ -271,6 +302,8 @@ export function inspect(
 }
 export function validateConfig(input: unknown) {
   const doc = parseConfig(input);
+  for (const id of Object.keys(doc.profiles ?? {}))
+    resolveProfile({ ...doc, defaults: { use: [id] } });
   const contexts = [{}, ...Object.keys(doc.projects).map((cwd) => ({ cwd }))];
   const sessions = [undefined, ...Object.keys(doc.sessions)];
   if (contexts.length * sessions.length > 20000)
@@ -312,4 +345,12 @@ export function impact(before: ConfigV1, after: ConfigV1) {
       changes.push({ scope: cwd ?? "global", fields: keys, rules: updated });
   }
   return changes;
+}
+export function exportProfile(profile: Profile, withInstructions = false) {
+  return {
+    ...profile.settings,
+    rules: { ...profile.policy },
+    budget: { maxTokens: profile.budget, overflow: "reject" },
+    ...(withInstructions ? { instructions: profile.instructions } : {}),
+  };
 }

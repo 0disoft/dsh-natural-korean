@@ -109,3 +109,32 @@ test("경로별 상속과 규칙별 차단, 리비전 영향 확인", () => {
     ["/p", "/p/a"],
   );
 });
+import { exportProfile } from "../../dist/index.js";
+test("복합 프로필 충돌과 순환 검출, 공유 시 사용자 지침 제외", () => {
+  const raw = {
+    schemaVersion: 1,
+    profiles: {
+      a: { tone: "casual", rules: { grammar: "off" } },
+      b: { style: "review", rules: { grammar: "require" } },
+    },
+    defaults: { use: ["a", "b"] },
+  };
+  assert.throws(() => validateConfig(raw), /충돌/);
+  assert.throws(
+    () => validateConfig({ schemaVersion: 1, profiles: { a: { use: ["a"] } } }),
+    /순환/,
+  );
+  const profile = resolveProfile(
+    parseConfig({
+      ...raw,
+      defaults: {
+        use: ["a", "b"],
+        rules: { grammar: "prefer" },
+        instructions: [{ id: "p", text: "비공개" }],
+      },
+    }),
+  );
+  assert.equal(profile.settings.style, "review");
+  assert.equal(profile.settings.tone, "casual");
+  assert.ok(!JSON.stringify(exportProfile(profile)).includes("비공개"));
+});
