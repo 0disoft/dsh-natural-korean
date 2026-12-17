@@ -7,6 +7,7 @@ export const ids = [
   "translationese",
   "discourse",
   "formatting",
+  "detail",
 ] as const;
 export type Id = (typeof ids)[number];
 export const rules = Object.freeze(

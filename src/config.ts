@@ -5,6 +5,11 @@ function choice(key: Key, label: string) {
 }
 import z from "@deepseek-ai/schemastery";
 export const Config = z.object({
+  mode: z
+    .union(["기본", "경량", "상세"])
+    .default("기본")
+    .description("문체 지침 분량")
+    .volatile(),
   tone: choice("tone", "말투"),
   length: choice("length", "답변 길이"),
   style: choice("style", "문서 유형"),
@@ -13,7 +18,7 @@ export const Config = z.object({
   extra: z
     .string()
     .default("")
-    .description("추가 문체 지침 (최대 500자)")
+    .description("추가 문체 지침 (경량 60자, 기본 160자, 상세 500자)")
     .volatile(),
   enabled: z
     .boolean()

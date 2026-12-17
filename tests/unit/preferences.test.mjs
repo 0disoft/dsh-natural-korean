@@ -26,3 +26,14 @@ test("기술 지침은 개발 문서에서만, 형식과 부정 조건은 항상
     assert.match(t, /부정과 조건/);
   }
 });
+import { createCompiler } from "../../dist/prompt/compiler.js";
+test("캐시 갱신과 분량 모드", () => {
+  const f = createCompiler(),
+    c = { mode: "경량" };
+  const light = f(c);
+  c.mode = "기본";
+  assert.ok(f(c).length > light.length);
+  assert.ok(f({ ...c, mode: "상세" }).length > f(c).length);
+  assert.equal(f({ enabled: false }), "");
+  assert.equal(f(c), compile(c));
+});
