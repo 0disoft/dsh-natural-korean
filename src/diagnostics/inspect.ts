@@ -2,7 +2,7 @@ import { type Input, read } from "../config.js";
 import { type Header, createScope, parseScopes } from "../profiles/scope.js";
 import { build, snapshot } from "../prompt/compiler.js";
 import { SECTION } from "../plugin/register.js";
-import { ids } from "../rules/registry.js";
+import { optional } from "../rules/registry.js";
 export type Assembly = { sections: readonly { name: string; text: string }[] };
 export function inspect(
   settings: Input = {},
@@ -24,7 +24,7 @@ export function inspect(
     typeof disabled === "string" &&
     disabled
       .split(",")
-      .some((x) => x.trim() && !ids.slice(2).some((id) => id === x.trim()))
+      .some((x) => x.trim() && !optional.some((id) => id === x.trim()))
   )
     warnings.push("필수 규칙 또는 알 수 없는 규칙은 제외할 수 없습니다.");
   if (plan.truncated) warnings.push("추가 지침이 분량 한도를 넘었습니다.");

@@ -13,3 +13,12 @@ test("보존 지침을 우선하고 선택 지침만 끌 수 있다", () => {
   assert.ok(resolve().includes("discourse"));
   assert.ok(!resolve(["formatting"]).includes("formatting"));
 });
+import { meta, optional } from "../../dist/rules/registry.js";
+test("필수 규칙과 의존 순서, 모드 및 서식 충돌", () => {
+  for (const id of ids)
+    for (const parent of meta[id].requires ?? [])
+      assert.ok(meta[parent].priority > meta[id].priority);
+  assert.deepEqual(resolve(optional, "상세", "개발"), ["core", "preservation"]);
+  assert.ok(!resolve([], "기본", "일반", ["format"]).includes("formatting"));
+  assert.ok(resolve([], "상세", "개발").includes("technical"));
+});

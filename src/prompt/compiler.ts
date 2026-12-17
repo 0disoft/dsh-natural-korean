@@ -17,17 +17,20 @@ export function build(s: Input) {
     typeof s.disabled === "string"
       ? s.disabled.split(",").map((x) => x.trim())
       : [];
-  if (!detailed) disabled.push("detail");
-  if (light)
-    disabled.push("translationese", "formatting", "grammar", "discourse");
-  if (s.style !== "개발") disabled.push("technical");
-  if (preference("format", s.format)) disabled.push("formatting");
   const preferences = keys.map((k) => preference(k, s[k])).filter(Boolean);
   const extra = typeof s.extra === "string" ? s.extra.trim() : "";
   const limit = light ? 60 : detailed ? 500 : 160;
   const clipped = [...extra.slice(0, limit * 2)].slice(0, limit).join("");
   if (clipped) preferences.push("문체 선호 사항: " + clipped);
-  const active = s.enabled === false ? [] : resolve(disabled);
+  const active =
+    s.enabled === false
+      ? []
+      : resolve(
+          disabled,
+          String(s.mode ?? "기본"),
+          String(s.style ?? "일반"),
+          preference("format", s.format) ? ["format"] : [],
+        );
   const text = active.length
     ? [...active.map((id) => rules[id]), ...preferences].join("\n")
     : "";

@@ -1,3 +1,4 @@
+import { optional } from "../dist/rules/registry.js";
 import { inspect } from "../dist/index.js";
 const config = { style: "개발", mode: "상세" };
 const plan = inspect(config);
@@ -8,7 +9,7 @@ console.log(
       all: plan.text,
       ...Object.fromEntries(
         plan.active
-          .slice(2)
+          .filter((id) => optional.includes(id))
           .map((disabled) => [disabled, inspect({ ...config, disabled }).text]),
       ),
     },
