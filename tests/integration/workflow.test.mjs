@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+  readFileSync,
+} from "node:fs";
 import { contrast } from "../../benchmarks/datasets/contrast.mjs";
 import { evaluate } from "../../benchmarks/evaluate.mjs";
 import { digest } from "../../benchmarks/session.mjs";
@@ -127,4 +133,38 @@ test("check-archive는 --out 지정 시 새 파일만 만들고 기존 파일은
     assert.deepEqual(read(out), expected);
     assert.throws(() => cli(...args, "--out", out), /EEXIST/);
     assert.deepEqual(read(out), expected);
+  }));
+
+function failWrite(target, ...args) {
+  assert.throws(
+    () =>
+      execFileSync(
+        process.execPath,
+        ["--import", "./tests/helpers/partial-write.mjs", ...args],
+        {
+          env: { ...process.env, NK_TEST_PARTIAL_WRITE: target },
+          stdio: "pipe",
+        },
+      ),
+    (error) => {
+      assert.equal(error.status, 1);
+      assert.match(error.stderr.toString(), /ENOSPC after partial write/);
+      return true;
+    },
+  );
+}
+
+test("CLI 백업 일부 쓰기 실패 후 원본을 유지하고 같은 경로로 재시도한다", () =>
+  temp((path) => {
+    const doc = path("config.json");
+    const out = path("archive.json");
+    const original = validateConfig({ schemaVersion: 1, revision: 9 });
+    write(doc, original);
+    const cli = "dist/diagnostics/cli.js";
+    const args = [cli, "archive", doc, "--out", out];
+    failWrite(out, ...args);
+    assert.equal(existsSync(out), false);
+    assert.deepEqual(read(doc), original);
+    run(...args);
+    assert.deepEqual(JSON.parse(run(cli, "restore", out)), original);
   }));
