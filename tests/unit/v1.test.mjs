@@ -153,3 +153,16 @@ test("필수 규칙의 축약형, 사용자 지침 무손실 및 보수적 비�
     make({ instructions: [{ id: "x", text: "constructor" }] }).used > 0,
   );
 });
+import { receipt, diffPlans, replay } from "../../dist/index.js";
+test("지침 본문 없는 영수증과 재현 검증", () => {
+  const d = {
+    schemaVersion: 1,
+    instructions: [{ id: "private-name", text: "private-text" }],
+  };
+  const a = make(d),
+    r = receipt(a);
+  assert.doesNotMatch(JSON.stringify(r), /private/);
+  assert.equal(replay(d, {}, r).text, a.text);
+  assert.throws(() => replay({ ...d, revision: 5 }, {}, r));
+  assert.ok(diffPlans(a, make()).changedText);
+});

@@ -22,3 +22,10 @@ export {
 } from "./v1/engine.js";
 export { impact } from "./v1/engine.js";
 export { exportProfile } from "./v1/engine.js";
+export {
+  bundleId,
+  receipt,
+  replay,
+  diffPlans,
+  type Receipt,
+} from "./v1/history.js";

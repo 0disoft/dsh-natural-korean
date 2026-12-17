@@ -5,47 +5,66 @@ import {
   validateConfig,
   compilePlan,
   resolveProfile,
-  exportProfile,
   inspect,
+  exportProfile,
 } from "../v1/engine.js";
+import { receipt, diffPlans, replay } from "../v1/history.js";
 const [command, file, ...args] = process.argv.slice(2);
+const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 function main() {
   if (!command || command === "--help") {
     console.log(
-      "natural-korean migrate|validate|preview|export-profile FILE [--out NEW] [--cwd PATH] [--session ID]",
+      "natural-korean migrate|validate|preview|export-profile|receipt|diff|replay FILE [--with FILE] [--out NEW] [--cwd PATH] [--session ID]",
     );
     return;
   }
-  const arg = (key: string) =>
-    args.includes(key) ? args[args.indexOf(key) + 1] : undefined;
-  if (
-    !["migrate", "validate", "preview", "export-profile"].includes(command) ||
-    !file
-  )
-    throw Error("명령과 전용 설정 파일이 필요합니다.");
-  const raw = JSON.parse(readFileSync(file, "utf8"));
+  const flags = new Map<string, string>();
+  for (let i = 0; i < args.length; i += 2) {
+    if (
+      !["--cwd", "--session", "--out", "--with"].includes(args[i]) ||
+      !args[i + 1] ||
+      flags.has(args[i])
+    )
+      throw Error("인수 오류 " + args[i]);
+    flags.set(args[i], args[i + 1]);
+  }
+  const ctx = { cwd: flags.get("--cwd"), id: flags.get("--session") };
+  const other = () => {
+    const path = flags.get("--with");
+    if (!path) throw Error("--with 파일 필요");
+    return read(path);
+  };
+  const raw = read(file);
   const doc = validateConfig(command === "migrate" ? migrateConfig(raw) : raw);
-  const result =
-    command === "export-profile"
-      ? exportProfile(
-          resolveProfile(doc, { cwd: arg("--cwd"), id: arg("--session") }),
-        )
-      : command === "migrate"
-        ? doc
-        : command === "validate"
-          ? { valid: true, revision: doc.revision }
-          : inspect(
-              compilePlan(
-                resolveProfile(doc, {
-                  cwd: arg("--cwd"),
-                  id: arg("--session"),
-                }),
-              ),
-            );
-  const text = JSON.stringify(result, null, 2) + "\n";
-  const out = arg("--out");
-  if (out) writeFileSync(out, text, { flag: "wx", mode: 0o600 });
-  else process.stdout.write(text);
+  const profile = resolveProfile(doc, ctx),
+    plan = compilePlan(profile);
+  function run() {
+    switch (command) {
+      case "validate":
+        return { valid: true, revision: doc.revision };
+      case "migrate":
+        return doc;
+      case "export-profile":
+        return exportProfile(profile);
+      case "receipt":
+        return receipt(plan);
+      case "preview":
+        return inspect(plan);
+      case "diff":
+        return diffPlans(
+          plan,
+          compilePlan(resolveProfile(validateConfig(other()), ctx)),
+        );
+      case "replay":
+        return receipt(replay(doc, ctx, other()));
+      default:
+        throw Error("알 수 없는 명령");
+    }
+  }
+  const result = JSON.stringify(run(), null, 2) + "\n",
+    out = flags.get("--out");
+  if (out) writeFileSync(out, result, { flag: "wx", mode: 0o600 });
+  else process.stdout.write(result);
 }
 try {
   main();

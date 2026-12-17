@@ -1,3 +1,4 @@
+import { receipt } from "../v1/history.js";
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-system-prompt";
 import type { Input } from "../config.js";
@@ -52,6 +53,7 @@ export function apply(ctx: Context, config: Input = {}) {
                     preview: "미리보기",
                   }[report.status],
                   "실제 전달 확인 불가",
+                  "계획 " + receipt(plan).planId.slice(0, 16),
                   "rev " +
                     plan.revision +
                     " · " +
