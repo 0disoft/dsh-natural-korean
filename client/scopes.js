@@ -13,8 +13,8 @@ const groupsFor = (t) => ({
   sessions: t("sessions"),
   profiles: t("profiles"),
 });
-const choices = (obj = {}) =>
-  Object.fromEntries(Object.keys(obj).map((k) => [k, k]));
+const choices = (obj) =>
+  Object.fromEntries(Object.keys(obj ?? {}).map((k) => [k, k]));
 const btn = (text, onClick, disabled = false) =>
   h(
     "button",

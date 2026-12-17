@@ -120,6 +120,11 @@ try {
     .locator("details")
     .filter({ has: advanced })
     .locator("textarea");
+  const invalidDraft = JSON.stringify({ schemaVersion: 1, profiles: null });
+  await editor.fill(invalidDraft);
+  await page.getByText("설정을 확인하세요.", { exact: false }).waitFor();
+  assert.equal(await editor.inputValue(), invalidDraft);
+  assert.ok(await editor.isEditable());
   const large = {
     schemaVersion: 1,
     defaults: { length: "short" },
