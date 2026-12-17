@@ -33,7 +33,7 @@ export function experiments(style = "technical", model = "deepseek-flash") {
     cases[id] = sample([id]);
     for (const other of selected.slice(i + 1))
       cases[id + "+" + other] = sample([id, other]);
-    for (const variant of ["compact", "standard", "detailed"]) {
+    for (const variant of ["compact", "standard", "detailed", "contextual"]) {
       const result = sample([], { [id]: variant });
       if (
         result.receipt.contentHash !== all.receipt.contentHash &&

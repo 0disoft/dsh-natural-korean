@@ -37,6 +37,11 @@ export function compatibleConfig(input: unknown, minor: number) {
     throw Error("지원 대상 1.0 ~ 1." + minorVersion);
   const doc = structuredClone(validateConfig(input)),
     reasons: string[] = [];
+  if (
+    minor < 14 &&
+    Object.values(doc.experiment?.variants ?? {}).includes("contextual")
+  )
+    reasons.push("contextual");
   if (minor < supports.experiment && doc.experiment) reasons.push("experiment");
   if (
     minor < supports.delegation &&

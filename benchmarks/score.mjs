@@ -1,3 +1,4 @@
+import { contrast } from "./datasets/contrast.mjs";
 import { axes, identity, verifyPair, interval } from "./protocol.mjs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -58,7 +59,7 @@ if (import.meta.main) {
     );
     if (votes.size !== rows.length || votes.size !== Object.keys(key).length)
       throw Error("평가 ID 중복 또는 누락");
-    return full
+    return [...full, ...contrast]
       .filter((r) => Object.hasOwn(key, r.id))
       .map((r) => {
         const vote = votes.get(r.id);

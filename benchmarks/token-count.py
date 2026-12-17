@@ -14,8 +14,8 @@ def cost(text):
 
 if "--generate" in sys.argv:
     script = """import {rules} from './dist/rules/registry.js';
-import {compact,extended} from './dist/v1/variants.js';import {presets} from './dist/profiles/presets.js';
-console.log(JSON.stringify([...Object.values(compact),...Object.values(extended),...Object.values(rules),...Object.values(presets).flatMap(Object.values), "문체 선호 사항: "]))"""
+import {compact,extended,contextual} from './dist/v1/variants.js';import {presets} from './dist/profiles/presets.js';
+console.log(JSON.stringify([...Object.values(compact),...Object.values(contextual),...Object.values(extended),...Object.values(rules),...Object.values(presets).flatMap(Object.values), "문체 선호 사항: "]))"""
     texts = json.loads(subprocess.check_output(["node","--input-type=module","-e",script]))
     costs = {text: cost(text) for text in texts}
     pathlib.Path("src/prompt/costs.ts").write_text(

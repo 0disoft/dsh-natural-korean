@@ -1,3 +1,4 @@
+import { contrast } from "./datasets/contrast.mjs";
 import { digest } from "./session.mjs";
 import { full } from "./datasets/full.mjs";
 export const axes = ["naturalness", "meaning", "format", "tone", "technical"];
@@ -9,6 +10,7 @@ export function verifyPair(metadata, ids) {
       if (!m[k] || m[k] !== metadata[0][k])
         throw Error("평가 조건 불일치 " + k);
     const dataset = [
+      contrast,
       full,
       ...["development", "holdout"].map((split) =>
         full.filter((r) => r.split === split),

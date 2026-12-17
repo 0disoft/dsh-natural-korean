@@ -9,7 +9,7 @@ import {
 } from "./engine.js";
 import { type Header } from "./schema.js";
 import { meta, rules } from "../rules/registry.js";
-import { extended, compact } from "./variants.js";
+import { extended, compact, contextual } from "./variants.js";
 import { costs } from "../prompt/costs.js";
 import { presets } from "../profiles/presets.js";
 export function fingerprint(input: unknown) {
@@ -20,6 +20,7 @@ export const bundleId = fingerprint({
   rules,
   extended,
   compact,
+  contextual,
   costs,
   presets,
 });

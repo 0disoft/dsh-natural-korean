@@ -1,3 +1,4 @@
+import { contrast } from "./datasets/contrast.mjs";
 // Opt-in only. The host may persist benchmark sessions in its own history.
 import { execFileSync } from "node:child_process";
 import {
@@ -56,7 +57,7 @@ const options =
       : process.env.NK_DETAIL === "1"
         ? { style: "개발", mode: "상세" }
         : {};
-const dataset = full.filter(
+const dataset = (process.env.NK_SPLIT === "contrast" ? contrast : full).filter(
   (r) => !process.env.NK_SPLIT || r.split === process.env.NK_SPLIT,
 );
 if (!dataset.length || Number(limit) > dataset.length)

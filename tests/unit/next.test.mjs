@@ -79,3 +79,32 @@ test("증분 검증에서 상위 프로젝트와 간접 프로필 변경을 누�
   d.sessions.s.budget = { maxTokens: 1 };
   assert.throws(() => v(d));
 });
+import { contrast } from "../../benchmarks/datasets/contrast.mjs";
+import { verifyPair } from "../../benchmarks/protocol.mjs";
+import { digest } from "../../benchmarks/session.mjs";
+test("한국어 반례와 검토 전용 문구는 기본 출력과 분리", () => {
+  const d = doc({
+    adaptive: true,
+    defaults: { mode: "detailed" },
+    experiment: {
+      model: "deepseek-flash",
+      dataset: digest(contrast),
+      variants: { translationese: "contextual" },
+    },
+  });
+  assert.match(plan(d).text, /확실성/);
+  assert.doesNotMatch(plan(doc()).text, /확실성/);
+  assert.throws(() => compatibleConfig(d, 13));
+  const m = {
+    host: "v",
+    provider: "p",
+    model: "x",
+    variant: "base",
+    prompt: null,
+    dataset: digest(contrast),
+  };
+  verifyPair(
+    [m, m],
+    contrast.map((x) => x.id),
+  );
+});

@@ -1,4 +1,4 @@
-import { compact, extended } from "./variants.js";
+import { compact, extended, contextual } from "./variants.js";
 import { labels } from "./schema.js";
 import { ids, meta, rules, type Id } from "../rules/registry.js";
 import { cost } from "./budget.js";
@@ -131,6 +131,13 @@ export function compilePlan(profile: Profile) {
         if (compact[id]) variants.push(["compact", compact[id]]);
       }
       const candidate = profile.experiment?.variants[id];
+      if (
+        profile.adaptive &&
+        !must &&
+        candidate === "contextual" &&
+        contextual[id]
+      )
+        variants.unshift(["contextual", contextual[id]]);
       if (profile.adaptive && !must && candidate)
         variants.sort(
           ([a], [b]) => Number(b === candidate) - Number(a === candidate),

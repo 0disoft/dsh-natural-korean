@@ -1,3 +1,4 @@
+import { contrast } from "./datasets/contrast.mjs";
 import { axes, identity, verifyPair } from "./protocol.mjs";
 import { randomInt } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -7,7 +8,9 @@ import { compare } from "./compare.mjs";
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
 const [first, second, dir] = process.argv.slice(2);
 const sources = [first, second].map(read);
-const subset = full.filter((r) => Object.hasOwn(sources[0], r.id));
+const subset = [...full, ...contrast].filter((r) =>
+  Object.hasOwn(sources[0], r.id),
+);
 if (
   !subset.length ||
   sources.some((a) => Object.keys(a).length !== subset.length)
