@@ -1,5 +1,13 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync, renameSync } from "node:fs";
+import {
+  openSync,
+  closeSync,
+  unlinkSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  renameSync,
+} from "node:fs";
 export const digest = (x) =>
   createHash("sha256").update(JSON.stringify(x)).digest("hex");
 export function resume(file, settings, preview = false) {
@@ -10,7 +18,19 @@ export function resume(file, settings, preview = false) {
       throw Error("모델, 지침 또는 입력이 달라졌습니다. 새 파일을 지정하세요.");
   } else {
     if (existsSync(file)) throw Error("실행 기록이 없는 결과 파일입니다.");
-    if (!preview) writeFileSync(meta, signature, { flag: "wx", mode: 0o600 });
+    if (!preview) {
+      const fd = openSync(meta, "wx", 0o600);
+      try {
+        try {
+          writeFileSync(fd, signature);
+        } finally {
+          closeSync(fd);
+        }
+      } catch (error) {
+        unlinkSync(meta);
+        throw error;
+      }
+    }
   }
   const answers = existsSync(file)
     ? JSON.parse(readFileSync(file, "utf8"))
