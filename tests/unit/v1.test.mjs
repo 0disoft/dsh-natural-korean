@@ -312,3 +312,20 @@ test("구형 빈 하위 프로젝트는 상위 문체를 가리지 않는다", (
   assert.equal(settings("/p/empty/app").style, "technical");
   assert.deepEqual(migrateConfig(doc), doc);
 });
+test("콜론으로 끝나는 POSIX 폴더의 상위 설정과 Windows 드라이브 루트를 구분한다", async () => {
+  const { runtime } = await import("../../dist/v1/runtime.js");
+  const doc = validateConfig({
+    schemaVersion: 1,
+    projects: {
+      "/repo": { tone: "formal" },
+      "/repo/data:": { length: "short" },
+      "D:/": { tone: "polite" },
+    },
+  });
+  const run = runtime({ document: JSON.stringify(doc) });
+  const child = run({ cwd: "/repo/data:/sub" });
+  assert.equal(child.error, "");
+  assert.equal(child.plan.sources.tone, "project:/repo");
+  assert.equal(child.plan.sources.length, "project:/repo/data:");
+  assert.equal(run({ cwd: "d:\\sub" }).plan.sources.tone, "project:D:/");
+});

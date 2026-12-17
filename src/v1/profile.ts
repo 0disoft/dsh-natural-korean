@@ -26,7 +26,7 @@ export function projectLayers(doc: ConfigV1, cwd?: string) {
       }
       if (p.endsWith("/")) break;
       const parent = p.slice(0, p.lastIndexOf("/"));
-      p = !parent || parent.endsWith(":") ? parent + "/" : parent;
+      p = !parent || /^[A-Z]:$/.test(parent) ? parent + "/" : parent;
     }
     chain.push(...parents);
   }
