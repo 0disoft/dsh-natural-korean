@@ -22,3 +22,8 @@ test("필수 규칙과 의존 순서, 모드 및 서식 충돌", () => {
   assert.ok(!resolve([], "기본", "일반", ["format"]).includes("formatting"));
   assert.ok(resolve([], "상세", "개발").includes("technical"));
 });
+test("한국어 지침은 제목 예외와 번역투 예시를 포함한다", () => {
+  assert.match(rules.grammar, /제목·버튼/);
+  assert.match(rules.translationese, /처리됐습니다/);
+  assert.match(rules.preservation, /비교 방향/);
+});

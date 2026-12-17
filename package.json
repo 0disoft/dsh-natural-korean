@@ -1,6 +1,6 @@
 {
   "name": "dsh-natural-korean",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "type": "module",
   "description": "DeepSeek Harness 한국어 문체 플러그인",
   "license": "MIT",
