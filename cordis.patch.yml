@@ -1,3 +1,4 @@
+# Register Natural Korean with the default settings for this profile.
 - insert:
     - id: natural-korean
       name: dsh-natural-korean
