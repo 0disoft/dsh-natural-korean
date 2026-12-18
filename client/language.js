@@ -1,5 +1,5 @@
 import React from "react";
-import { dictionaries, languageOf } from "./dictionary.js";
+import { dictionaries, languages, languageOf } from "./dictionary.js";
 export { localized, optionLabels } from "./dictionary.js";
 const h = React.createElement;
 const Language = React.createContext("ko");
@@ -22,13 +22,14 @@ export function LanguagePicker({ children }) {
     { value: language },
     h(
       "div",
-      { lang: language },
+      { lang: language === "zh" ? "zh-Hans" : language },
       h(
         "label",
         {
           style: {
             display: "flex",
             justifyContent: "flex-end",
+            flexWrap: "wrap",
             alignItems: "center",
             gap: 10,
             maxWidth: 660,
@@ -49,11 +50,7 @@ export function LanguagePicker({ children }) {
               } catch {}
             },
           },
-          ...Object.entries({
-            ko: "한국어",
-            en: "English",
-            zh: "简体中文",
-          }).map(([code, name]) =>
+          ...Object.entries(languages).map(([code, name]) =>
             h("option", { key: code, value: code }, name),
           ),
         ),

@@ -1,8 +1,8 @@
 {
   "name": "dsh-natural-korean",
-  "version": "1.33.1",
+  "version": "1.34.0",
   "type": "module",
-  "description": "프로젝트별로 말투와 문체를 정하고, 코드와 명령어, 기술 용어를 유지하면서 자연스러운 한국어로 답변합니다.",
+  "description": "Write natural Korean responses with project-specific tone and style while preserving code, commands, and technical terms.",
   "icon": "./icon.svg",
   "license": "MIT",
   "engines": {
@@ -12,6 +12,7 @@
   "main": "./dist/index.js",
   "files": [
     "icon.svg",
+    "README.*.md",
     "screenshots.json",
     "locale",
     "dist/*.js",

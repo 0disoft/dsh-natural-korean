@@ -16,7 +16,10 @@ import pkg from "../../package.json" with { type: "json" };
 test("언어 선택, 사전 키와 설정·문체·규칙 표시 이름 완전성", () => {
   assert.equal(languageOf("zh-Hans"), "zh");
   assert.equal(languageOf("KO_kr"), "ko");
-  assert.equal(languageOf("fr"), "en");
+  assert.equal(languageOf("fr-CA"), "fr");
+  assert.equal(languageOf("es_MX"), "es");
+  assert.equal(languageOf("hi-IN"), "hi");
+  assert.equal(languageOf("it"), "en");
   const keys = Object.keys(dictionaries.ko).sort();
   for (const [lang, dict] of Object.entries(dictionaries)) {
     assert.deepEqual(Object.keys(dict).sort(), keys);

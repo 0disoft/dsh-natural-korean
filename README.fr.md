@@ -1,0 +1,67 @@
+# Natural Korean
+
+[English](README.md) · [한국어](README.ko.md) · [简体中文](README.zh-Hans.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md)
+
+Définissez le style d'écriture de DeepSeek Harness en coréen. Utilisez un ton conversationnel pour le chat, une formulation concise pour les revues de code et un langage formel pour les communications clients. Enregistrez ces choix par projet ou par session.
+
+Natural Korean ajoute des instructions au prompt système avant que le modèle ne réponde. Il demande au modèle de préserver le code, les commandes, les citations, les nombres et les termes techniques. Le plugin n'effectue aucun appel supplémentaire au modèle et laisse la réponse générée intacte.
+
+## Installation
+
+Vous avez besoin de Node.js 22.18 ou ultérieur, de pnpm dans votre PATH et de DeepSeek Harness 0.2.2-rc.5 ou ultérieur. Le plugin ne fixe aucune limite de version supérieure. Avant de mettre à niveau, conservez une copie de votre package précédent et du fichier `cordis.patch.yml` du profil.
+
+```sh
+dsh plugin --profile web add dsh-natural-korean@latest
+```
+
+Si votre gestionnaire de packages retarde les nouvelles versions, téléchargez l'archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et exécutez la commande suivante depuis le répertoire de téléchargement.
+
+```sh
+dsh plugin --profile web add ./dsh-natural-korean-1.34.0.tgz
+```
+
+## Choisir un style
+
+1. Redémarrez DeepSeek Harness et ouvrez **Plugins → Natural Korean**.
+2. Choisissez un **Préréglage de style** et comparez les exemples intégrés. Changer la langue de l'interface laisse intactes les instructions et les exemples en coréen.
+3. Sélectionnez **Appliquer les paramètres**. Dans un nouveau chat, exécutez `/natural-korean` pour inspecter les instructions de cette session.
+
+![Paramètres de Natural Korean dans DeepSeek Harness](docs/images/settings-fr.png)
+
+| Préréglage | Ton | Longueur de réponse | Type de document |
+| --- | --- | --- | --- |
+| Naturel | Automatique | Automatique | Général |
+| Conversation amicale | Conversationnel poli | Automatique | Général |
+| Développement concis | Automatique | Concis | Développement |
+| Correspondance professionnelle | Formel poli | Automatique | Entreprise |
+| Rédaction naturelle | Automatique | Détaillé | Rédaction |
+
+Un préréglage ne modifie que ces trois valeurs par défaut. Vos instructions personnelles, votre glossaire et vos remplacements par projet restent en place. Choisissez **Recharger** pour abandonner un brouillon non enregistré. **Charger les paramètres précédents** ouvre la dernière sauvegarde enregistrée pour examen. Appliquez-la pour créer une nouvelle révision.
+
+## Personnaliser un projet
+
+Sous **Paramètres avancés**, ouvrez **Projets, sessions et profils**. Ajoutez le chemin absolu d'un projet et choisissez un profil ou définissez des règles individuelles. Par exemple, conservez `Codex` non traduit et utilisez un terme coréen préféré pour `Repository`. Un glossaire est inclus intégralement s'il tient dans le budget. S'il ne tient pas, le plugin l'omet.
+
+Pour voir quels paramètres ont pris effet, exécutez ces commandes dans le chat.
+
+| Commande | Ce qu'elle affiche |
+| --- | --- |
+| `/natural-korean detail` | Instructions sélectionnées et omises |
+| `/natural-korean cost` | Coût estimé du prompt par règle |
+| `/natural-korean sources` | Origine des paramètres actifs |
+
+Ces commandes reconstruisent le prompt actuel. Elles ne peuvent pas confirmer si le modèle l'a suivi.
+
+## Confidentialité et coût
+
+Le plugin ne collecte pas les transcriptions de chat. Les instructions sélectionnées et les termes du glossaire peuvent parvenir à votre fournisseur de modèle via le prompt de l'hôte. N'incluez pas de secrets dans les paramètres ni dans les sauvegardes. Les instructions comptent dans l'utilisation en entrée.
+
+## Supprimer
+
+```sh
+dsh plugin --profile web remove dsh-natural-korean
+```
+
+## Documentation
+
+[Premiers pas et dépannage](docs/getting-started.md) · [Configuration et migration](docs/migration.md) · [Architecture](docs/architecture.md) · [Vérification](docs/verification.md) · [Projets en amont](docs/upstream.md) · [Journal des modifications](CHANGELOG.md) · [Licence MIT](LICENSE)

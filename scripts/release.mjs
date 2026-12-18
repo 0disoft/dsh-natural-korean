@@ -21,12 +21,19 @@ const { ids } = await import("../dist/rules/registry.js");
 for (const path of [
   "LICENSE",
   "icon.svg",
-  ...["en", "ko", "zh"].map((lang) => "locale/" + lang + ".json"),
+  ...["en", "ko", "zh", "hi", "es", "fr"].map(
+    (lang) => "locale/" + lang + ".json",
+  ),
   "README.md",
+  ...["ko", "zh-Hans", "hi", "es", "fr"].map(
+    (lang) => "README." + lang + ".md",
+  ),
   "cordis.patch.yml",
   "dist/index.js",
   "dist/index.d.ts",
-  "docs/images/settings-ko.png",
+  ...["en", "ko", "zh", "hi", "es", "fr"].map(
+    (lang) => "docs/images/settings-" + lang + ".png",
+  ),
   "dist/client.js",
   "dist/schema.json",
   pkg.bin["natural-korean"],

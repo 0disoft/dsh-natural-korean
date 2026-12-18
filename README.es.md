@@ -1,0 +1,67 @@
+# Natural Korean
+
+[English](README.md) · [한국어](README.ko.md) · [简体中文](README.zh-Hans.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md)
+
+Configura cómo escribe DeepSeek Harness en coreano. Usa un tono conversacional en el chat, una redacción concisa en las revisiones de código y un lenguaje formal en los avisos a clientes. Guarda esas preferencias por proyecto o por sesión.
+
+Natural Korean añade instrucciones al prompt del sistema antes de que responda el modelo. Le pide que conserve el código, los comandos, el texto citado, los números y los términos técnicos. El plugin no realiza llamadas adicionales al modelo y deja intacta la respuesta generada.
+
+## Instalación
+
+Necesitas Node.js 22.18 o posterior, pnpm en el PATH y DeepSeek Harness 0.2.2-rc.5 o posterior. El plugin no establece un límite superior de versión. Antes de actualizar, guarda una copia de tu paquete anterior y del `cordis.patch.yml` del perfil.
+
+```sh
+dsh plugin --profile web add dsh-natural-korean@latest
+```
+
+Si tu gestor de paquetes retrasa las versiones nuevas, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) y ejecuta el siguiente comando desde el directorio de descarga.
+
+```sh
+dsh plugin --profile web add ./dsh-natural-korean-1.34.0.tgz
+```
+
+## Elige un estilo
+
+1. Reinicia DeepSeek Harness y abre **Plugins → Natural Korean**.
+2. Elige un **Preajuste de estilo** y compara los ejemplos integrados. Cambiar el idioma de la interfaz deja intactas las instrucciones y los ejemplos en coreano.
+3. Selecciona **Aplicar ajustes**. En un chat nuevo, ejecuta `/natural-korean` para revisar las instrucciones de esa sesión.
+
+![Natural Korean settings in DeepSeek Harness](docs/images/settings-es.png)
+
+| Ajuste predefinido | Tono | Longitud de la respuesta | Tipo de documento |
+| --- | --- | --- | --- |
+| Natural | Automático | Automático | General |
+| Conversación amistosa | Conversacional cortés | Automático | General |
+| Desarrollo conciso | Automático | Conciso | Desarrollo |
+| Comunicación profesional | Formal cortés | Automático | Empresarial |
+| Redacción natural | Automático | Detallado | Redacción |
+
+Un ajuste predefinido solo cambia estos tres valores predeterminados. Tus instrucciones personales, tu glosario y las excepciones por proyecto se mantienen. Elige **Recargar** para descartar un borrador sin guardar. **Cargar ajustes anteriores** abre la última copia de seguridad guardada para revisarla. Aplícala para crear una nueva revisión.
+
+## Personaliza un proyecto
+
+En **Ajustes avanzados**, abre **Proyectos, sesiones y perfiles**. Añade la ruta absoluta de un proyecto y elige un perfil o establece reglas individuales. Por ejemplo, deja `Codex` sin traducir y usa el término coreano que prefieras para `Repository`. Un glosario se incluye completo si cabe en el presupuesto. Si no cabe, el plugin lo omite.
+
+Para ver qué ajustes se aplicaron, ejecuta estos comandos en el chat.
+
+| Comando | Qué muestra |
+| --- | --- |
+| `/natural-korean detail` | Instrucciones seleccionadas y omitidas |
+| `/natural-korean cost` | Coste estimado del prompt por regla |
+| `/natural-korean sources` | Origen de los ajustes activos |
+
+Estos comandos reconstruyen el prompt actual. No pueden confirmar si el modelo lo siguió.
+
+## Privacidad y coste
+
+El plugin no recopila las transcripciones de los chats. Las instrucciones seleccionadas y los términos del glosario pueden llegar a tu proveedor del modelo a través del prompt del host. Mantén los secretos fuera de los ajustes y las copias de seguridad. Las instrucciones cuentan para el uso de entrada.
+
+## Eliminar
+
+```sh
+dsh plugin --profile web remove dsh-natural-korean
+```
+
+## Documentación
+
+[Primeros pasos y solución de problemas](docs/getting-started.md) · [Configuración y migración](docs/migration.md) · [Arquitectura](docs/architecture.md) · [Verificación](docs/verification.md) · [Proyectos upstream](docs/upstream.md) · [Registro de cambios](CHANGELOG.md) · [Licencia MIT](LICENSE)

@@ -164,6 +164,8 @@ function Editor({ face, state }) {
         style: {
           display: "flex",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 6,
           marginBlock: 7,
         },
       },

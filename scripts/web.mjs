@@ -82,6 +82,29 @@ try {
   await page.getByRole("heading", { name: "韩语写作风格" }).waitFor();
   assert.equal(await draftText(), snapshot);
   await page.getByRole("combobox", { name: "推荐风格", exact: true }).waitFor();
+  for (const code of ["hi", "es", "fr"]) {
+    const { ui } = JSON.parse(readFileSync("locale/" + code + ".json", "utf8"));
+    await language.selectOption(code);
+    await page
+      .getByRole("heading", { name: ui.heading, exact: true })
+      .waitFor();
+    assert.equal(await draftText(), snapshot);
+    assert.equal(
+      await page
+        .getByRole("combobox", { name: ui.preset, exact: true })
+        .inputValue(),
+      "friendly",
+    );
+    await page.getByText(ui.advanced, { exact: true }).click();
+    await page.getByRole("combobox", { name: ui.style, exact: true }).waitFor();
+    await page.getByText(ui.advanced, { exact: true }).click();
+    assert.equal(
+      await page.evaluate(() =>
+        localStorage.getItem("dsh-natural-korean.ui-language"),
+      ),
+      code,
+    );
+  }
   await language.selectOption("ko");
   assert.equal(await draftText(), snapshot);
   await page
@@ -94,7 +117,7 @@ try {
     await language
       .locator("xpath=../..")
       .screenshot({ path: process.env.NK_CAPTURE });
-  console.log("세 언어 전환 및 편집 문서 유지 확인");
+  console.log("Verified draft preservation across six interface languages");
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
   const box = (name) => page.getByRole("combobox", { name, exact: true });
   const preset = box("추천 문체");

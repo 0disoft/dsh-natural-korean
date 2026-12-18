@@ -6,6 +6,9 @@ test("DSH가 패키지 이름으로 언어별 제목과 설명을 읽을 수 있
     en: "Natural Korean",
     ko: "자연스러운 한국어",
     zh: "自然韩语",
+    hi: "Natural Korean",
+    es: "Natural Korean",
+    fr: "Natural Korean",
   })) {
     const {
       default: { meta },
@@ -14,6 +17,7 @@ test("DSH가 패키지 이름으로 언어별 제목과 설명을 읽을 수 있
     });
     assert.equal(meta.title, title);
     assert.ok(meta.description.trim());
-    if (lang === "ko") assert.equal(meta.description, pkg.description);
+    if (lang === "en") assert.equal(meta.description, pkg.description);
+    if (lang === "ko") assert.match(meta.description, /한국어/);
   }
 });

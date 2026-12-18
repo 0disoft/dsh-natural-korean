@@ -1,58 +1,68 @@
-# 변경 기록
-- v0.1.0  하네스에 한국어 지침 등록 및 격리 설치 검증
-- v0.2.0  한국어 문장과 원문 보존 규칙 분리
-- v0.3.0  대화 전개와 서식 규칙 추가 및 우선순위 고정
-- v0.4.0  한국어 질문 110개와 답변 비교 및 참고 자료 변경 검사
-- v0.5.0  한국어 말투와 문서 유형 및 개인 지침 설정
-- v0.6.0  개발 용어와 구조화 출력 보호 및 보존 검증 강화
-- v0.7.0  프롬프트 분량 조절과 캐시 및 토큰 계측
-- v0.8.0  프로젝트와 세션별 설정 격리 및 하위 에이전트 지원
-- v0.9.0  지침 미리보기와 적용 결과 진단 및 규칙별 제어
-- v0.10.0  평가 입력 550개, 블라인드 비교, 세 하네스 버전 설치·제거 검사
-- v0.11.0  설치 환경과 수치·명령 보존 검사 수정
-- v0.12.0  규칙별 적용 조건과 우선순위 및 출처 통합
-- v0.13.0  명사 나열과 번역투를 다듬고 부정·조건·형식 보존
-- v0.14.0  의례적인 칭찬과 대조 반복을 줄이고 문단·서식 지침 개선
-- v0.15.0  평가 입력 1500개와 재개·분야별 비교·회귀 검출
-- v0.16.0  대화별 설정 오류 격리와 한국어 선택 옵션 및 진단 명령
-- v0.17.0  코드 리뷰·커밋·오류 설명과 업무 문서별 문체 지원
-- v0.18.0  규칙 비용 측정과 모드별 분량 조정 및 경로 캐시
-- v0.19.0  웹 설정 화면, 기존 설정 변환, 호환 버전 통합 및 검증 자동화
-- v1.0.0  버전 설정 문서와 불변 실행 계획, 비파괴 이전 및 일괄 저장
-- v1.1.0  필수 규칙의 선행 조건과 충돌 해결 안내
-- v1.2.0  범위별 상속 추적과 하위 프로젝트 변경 미리보기
-- v1.3.0  프로필 조합·충돌 검증과 공유용 설정 추출
-- v1.4.0  모델별 비용 기준과 필수 지침 우선 예약 및 길이 변형
-- v1.5.0  실행 계획 식별과 원문 없는 기록·재현·변경 비교
-- v1.6.0  작업 프리셋 연결과 동일 경로의 하위 에이전트 위임
-- v1.7.0  실행 계획별 단일·쌍 규칙 실험과 근거 기반 변형 선택
-- v1.8.0  동일 범위 실행 계획 공유와 변경된 범위만 캐시 교체
-- v1.9.0  설정 백업과 복구, 호환 내보내기 및 이전 버전별 전환 검증
-- v1.10.0  기록 검증, 설정 영향 추적 및 선호 지침 우선 배정
-- v1.11.0  계획 엔진 분리, 규칙 그래프 검사와 이전 버전 구현 격리
-- v1.12.0  동일 설정 검증 공유와 증분 재검사, 편집 중 지연 검증
-- v1.13.0  실험 호출 계획, 비교 조건 검증과 항목별 블라인드 평가 및 묶음 재표집
-- v1.14.0  한국어 문맥별 실험 문구와 명사형·기술 원문 보존 반례 추가
-- v1.15.0  프로젝트·세션·프로필 시각 편집과 다중 개인 지침 및 범위 미리보기
-- v1.16.0  경량 문구 864개 토큰 실측, 비용 기준 공개와 실험 후보 조합 검증
-- v1.17.0  위임 기록 수명과 충돌 진단, 작업별 프로필 연결 및 다단계 조립 검증
-- v1.18.0  조립 진단 요약·비용·출처 보기, 공유 및 복구 전 검사
-- v1.19.0  지원 버전별 전환 및 일괄 배포 검사, 원문 회귀와 참고 프로젝트 검토 보고서
-- v1.19.1  플러그인 목록용 한글 말풍선 아이콘 추가
-- v1.19.2  Natural Korean 플러그인 제목과 한국어·영어·중국어 설명 등록
-- v1.19.3  DSH 최소 버전 0.2.2-rc.5 유지, 상한 제거 및 CI 검증 대상 분리
-- v1.20.0  상속 해제와 위임 출처 추적, 실행 계획 문구·순서 비교, 범위별 지침 변경 및 미적용 설정 구분
-- v1.21.0  범위별 영향 계산 공유, 변경 요약과 페이지 이동, 웹 검증 및 분석 취소와 성능 검사
-- v1.22.0  추천 문체 5개와 예시, 기본·고급 화면 분리 및 개인 지침 편집 통합, 반복 조회 시 설정 문자열 복사 제거
-- v1.23.0  비교 실험 계획과 호출 한도, 조립 기록, 블라인드 평가 기반 규칙 후보 선별 및 독립 최종 평가 추가
-- v1.24.0  번역투·담화·높임말·개발 문맥별 실험 문구 8개와 독립 질문 150개, 반례 100개 추가 및 의미 반전 검사 강화
-- v1.25.0  실행·CLI·웹 문맥 해석 통합, 진단 요청별 조립 계획 재사용, 프로젝트별 용어집과 비용·선택 공유 추가
-- v1.26.0  설정 화면 3개 언어 지원, TypeScript 선언 배포와 외부 컴파일 검사, 호스트 후보·전환 기준·공개 링크 검사 및 첫 설정 안내 추가
-- v1.27.0  원문에 없는 부정 추가를 억제하고 의무와 증감 방향 보존을 명시. 기본 지침 두 개의 합산 Flash 토큰 수 유지
-- v1.28.0  요청한 결과물을 먼저 작성하고 필수 정보만 확인하도록 지침 수정. 작성 지침을 지켰다는 부연을 줄이고 Flash 지침별 토큰 비용 유지
-- v1.29.0  근거 없는 사실·첨부 자료·확인 결과와 기한·연락 약속을 덧붙이지 않도록 지침 보강. 상세 문체에서 가상 사례와 추정을 사실과 구분
-- v1.30.0  인사와 끝 질문을 포함한 문장·문단 수 및 JSON 키·값·자료형 지침 보강. 기존 평가 응답의 형식 검토 도구 추가
-- v1.31.0  결과물의 독자와 화자에 맞춰 말투를 선택하도록 지침 보강. 지정한 말투를 우선하고 글쓰기에서 시점과 인물별 말투 유지
-- v1.32.0  예시와 조언의 조건·시점, 인과관계, 비교 단위 및 오류 점검 지침 보강. Flash 세 조건 442문항 재평가 결과와 한계 기록
-- v1.33.0  억지로 반복하는 대조만 줄이고 요청한 대비와 발신자·수신자·소유자, 상태명은 유지하도록 기본·상세 지침 보강. 각 지침의 Flash 토큰 비용 유지
-- v1.33.1  npm 설치 명령과 마켓 설정 화면, 목록용 PNG 추가. Windows 평가 테스트 경로 수정 및 GitHub 태그 기반 배포 연결
+# Changelog
+
+## v1.34.0
+
+- Add French, Hindi and Spanish to the settings panel. Publish the README in six languages and use English for package metadata and project documentation.
+
+## 1.x
+
+- **v1.33.1** — Added npm installation instructions, a market preview and a PNG icon. Fixed Windows benchmark fixtures and enabled tag-based publishing.
+- **v1.33.0** — Preserved requested contrasts, senders, recipients, ownership and status names while discouraging repetitive comparisons. Kept Flash costs unchanged for each rule.
+- **v1.32.0** — Clarified timing, conditions, causality, comparison units and error diagnosis. Documented the three-way Flash evaluation on 442 prompts.
+- **v1.31.0** — Prioritized explicit tone requests and preserved perspective and character voice in writing.
+- **v1.30.0** — Counted greetings and closing questions toward length limits. Clarified JSON types and added a format checker for saved answers.
+- **v1.29.0** — Discouraged invented facts, attachments, results, deadlines and promises. Distinguished examples and estimates from facts.
+- **v1.28.0** — Put the requested output first, limited follow-up questions and reduced commentary about compliance without increasing rule costs.
+- **v1.27.0** — Preserved obligation and direction of change and discouraged added negation within the existing mandatory budget.
+- **v1.26.0** — Added three interface languages, TypeScript declarations, an external compilation check, release checks and a setup guide.
+- **v1.25.0** — Unified context resolution across the runtime, CLI and web. Added optional project glossaries, cost estimates and selective sharing.
+- **v1.24.0** — Added eight experimental variants, 150 independent prompts and 100 counterexamples. Expanded checks for reversed meaning.
+- **v1.23.0** — Added call limits, assembly records, blind candidate selection and a separate holdout evaluation.
+- **v1.22.0** — Added five style presets, examples and separate basic and advanced views. Reduced repeated copying of settings.
+- **v1.21.0** — Shared impact calculations, grouped and paginated changes, and made browser analysis cancellable.
+- **v1.20.0** — Traced cleared inheritance and delegation. Compared plan text and order, and distinguished inactive settings from output changes.
+- **v1.19.3** — Removed the DSH upper bound while retaining the minimum of 0.2.2-rc.5. Separated the CI matrix from the supported range.
+- **v1.19.2** — Registered localized titles and descriptions in English, Korean and Chinese.
+- **v1.19.1** — Added the Hangul speech bubble icon.
+- **v1.19.0** — Combined release checks, version transitions, source preservation checks and upstream review reports.
+- **v1.18.0** — Added diagnostic summaries, cost and source views, and checks before sharing or restoring.
+- **v1.17.0** — Improved delegation history, conflict reporting, task bindings and multilevel assembly checks.
+- **v1.16.0** — Measured 864 light-mode combinations, exposed the cost model and validated experimental combinations.
+- **v1.15.0** — Added visual editors for scopes and profiles, multiple personal instructions and scoped previews.
+- **v1.14.0** — Added contextual variants and counterexamples for short labels and technical strings.
+- **v1.13.0** — Added experiment plans, comparison checks, blind ratings and grouped resampling.
+- **v1.12.0** — Reused validation results and added incremental checks and debounced editing.
+- **v1.11.0** — Split the planner into modules, checked rule dependencies and isolated legacy code.
+- **v1.10.0** — Added receipt verification, impact tracing and priority for preferred instructions.
+- **v1.9.0** — Added backup, restore, compatibility exports and migration checks.
+- **v1.8.0** — Shared equivalent plans and replaced only affected cache entries.
+- **v1.7.0** — Added single-rule and paired experiments and evidence-based variant selection.
+- **v1.6.0** — Linked task presets to profiles and supported delegation within a working directory.
+- **v1.5.0** — Added plan identifiers, text-free receipts, replay and comparisons.
+- **v1.4.0** — Reserved mandatory costs and introduced model-specific budgets and length variants.
+- **v1.3.0** — Added profile composition, conflict checks and shareable exports.
+- **v1.2.0** — Traced inheritance and previewed changes across nested projects.
+- **v1.1.0** — Checked prerequisites and explained how to resolve conflicts.
+- **v1.0.0** — Introduced versioned JSON settings, immutable plans, non-destructive migration and atomic saves.
+
+## 0.x
+
+- **v0.19.0** — Added web settings, configuration conversion and automated compatibility checks.
+- **v0.18.0** — Measured rule costs, adjusted mode budgets and cached path resolution.
+- **v0.17.0** — Added styles for reviews, commits, troubleshooting and business writing.
+- **v0.16.0** — Isolated configuration errors by conversation and added Korean options and diagnostics.
+- **v0.15.0** — Expanded evaluation to 1,500 prompts with resume support, category comparisons and regression detection.
+- **v0.14.0** — Reduced formulaic praise and repetitive contrasts. Refined paragraph and formatting guidance.
+- **v0.13.0** — Reduced noun chains and literal translations while preserving negation, conditions and format.
+- **v0.12.0** — Centralized rule conditions, priorities and attribution.
+- **v0.11.0** — Fixed installation checks and checks for preserved numbers and commands.
+- **v0.10.0** — Added 550 evaluation prompts, blind comparisons and installation checks on three DSH versions.
+- **v0.9.0** — Added instruction previews, diagnostics and individual rule controls.
+- **v0.8.0** — Isolated project and session settings and added subagent support.
+- **v0.7.0** — Added prompt budgets, caching and token measurement.
+- **v0.6.0** — Protected technical terms and structured output and expanded preservation checks.
+- **v0.5.0** — Added tone, document type and personal instructions.
+- **v0.4.0** — Added 110 Korean prompts, response comparisons and upstream checks.
+- **v0.3.0** — Added discourse and formatting rules with fixed priorities.
+- **v0.2.0** — Separated Korean grammar from source preservation.
+- **v0.1.0** — Registered Korean prompt instructions and verified installation in isolation.

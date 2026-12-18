@@ -1,1 +1,8 @@
-["docs/images/settings-ko.png"]
+[
+  "docs/images/settings-en.png",
+  "docs/images/settings-ko.png",
+  "docs/images/settings-zh.png",
+  "docs/images/settings-hi.png",
+  "docs/images/settings-es.png",
+  "docs/images/settings-fr.png"
+]

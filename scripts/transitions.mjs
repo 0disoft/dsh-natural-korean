@@ -95,7 +95,7 @@ try {
       assert.deepEqual(before, after);
       // Only allow changes to instructions present in this development fixture.
       const minor = Number(version.split(".")[1]);
-      const changed = ["discourse", "translationese"];
+      const changed = minor < 33 ? ["discourse", "translationese"] : [];
       if (minor < 29) changed.push("preservation");
       if (minor < 31) changed.push("core");
       const expected = changed.reduce((text, id) => {
