@@ -68,7 +68,7 @@ function review(
   const dataset =
     split === "contrast" ? contrast : full.filter((r) => r.split === split);
   const paths = ["all", trial].map((name) => {
-    const path = join(root, name),
+    const path = join(root, name.replaceAll(":", "-")),
       plan = cases[name].receipt;
     const session = resume(path, {
       provider: "test",
@@ -170,9 +170,9 @@ test("모의 호스트 사전 검사, 호출 한도와 중단 후 재개", (t) =
     dir = join(root, "out");
   writeFileSync(
     cli,
-    `import {readFileSync} from "node:fs";
+    String.raw`import {readFileSync} from "node:fs";
  const args=process.argv;
- console.log(args.includes("--version")?"fake":args.includes("--dump-config")?readFileSync(args[args.indexOf("--patch")+1],"utf8"):args.includes("--dump-config-schema")?"한국어 문체 지침 사용":"응답");`,
+ console.log(args.includes("--version")?"fake":args.includes("--dump-config")?JSON.parse(readFileSync(args[args.indexOf("--patch")+1],"utf8")).flatMap(layer=>layer.insert??[]).map(plugin=>plugin.name).join("\n"):args.includes("--dump-config-schema")?"한국어 문체 지침 사용":"응답");`,
   );
   const plan = { ...sample, limit: 1, maxCalls: 1 };
   assert.throws(() => experiment(cli, plan, dir, true), /한도/);
