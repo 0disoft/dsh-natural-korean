@@ -1,6 +1,8 @@
+# Local dependencies and build output
 node_modules/
 dist/
 *.tgz
+# Private benchmark runs, logs and review artifacts
 .local/
 *.log
 *.meta.json
