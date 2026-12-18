@@ -11,7 +11,7 @@ Node.js 22.18 이상과 DSH 0.2.2-rc.5 이상이 필요합니다. 버전 상한�
 기존 사용자는 먼저 이전 설치 파일과 프로필의 cordis.patch.yml을 별도 보관하세요. 하네스에서 사용하는 Node.js와 pnpm이 PATH에 있어야 합니다. 패키지를 받은 폴더에서 실행합니다.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.27.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.28.0.tgz
 ```
 
 하네스를 다시 시작하고 Plugins에서 **Natural Korean**을 여세요. 화면 언어는 한국어·영어·중국어 중에서 선택할 수 있습니다. 언어를 바꿔도 모델에 전달하는 지침은 달라지지 않습니다. 추천 문체를 고른 뒤 **설정 적용**을 누르세요. 저장할 수 없으면 오류가 난 범위와 규칙을 확인하세요. 대화에서 `/natural-korean`을 실행하면 현재 설정으로 지침을 다시 조립해 봅니다. 실제 모델이 지침을 따랐는지는 이 명령으로 확인할 수 없습니다.

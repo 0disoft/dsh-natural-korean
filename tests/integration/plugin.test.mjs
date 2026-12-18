@@ -19,7 +19,7 @@ test("Cordis에서 등록, 비활성화, 제거", async () => {
     if (enabled)
       assert.match(
         renderPrompt(a),
-        /한국어에만 적용\. 지정 언어·형식·말투로 바로 답하세요\./,
+        /한국어 한정\. 지정 언어·형식·말투로 결과물 먼저 작성\./,
       );
     else assert.equal(renderPrompt(a), baseline);
     await fork.dispose();

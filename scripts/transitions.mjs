@@ -93,8 +93,10 @@ try {
         api.resolveProfile(api.validateConfig(migrateConfig(old)), ctx),
       );
       assert.deepEqual(before, after);
-      // v1.27 changes only the two mandatory instructions in this fixture.
-      const expected = ["core", "preservation"].reduce((text, id) => {
+      // v1.27 changed core and preservation. v1.28 changes core and discourse.
+      const changed = ["core", "discourse"];
+      if (version !== "1.27") changed.push("preservation");
+      const expected = changed.reduce((text, id) => {
         const prior = readFileSync(
           join(base, "rules", id + ".md"),
           "utf8",
