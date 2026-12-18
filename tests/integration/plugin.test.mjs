@@ -16,12 +16,14 @@ test("Cordis에서 등록, 비활성화, 제거", async () => {
       a.sections.filter((s) => s.name === "natural-korean:style").length,
       1,
     );
-    if (enabled)
+    if (enabled) {
       assert.match(
         renderPrompt(a),
         /한국어 한정\. 지정 언어·형식·말투로 결과물 먼저 작성\./,
       );
-    else assert.equal(renderPrompt(a), baseline);
+      assert.match(renderPrompt(a), /없는 부정·사실·약속 금지/);
+      assert.match(renderPrompt(a), /첨부 자료·확인 결과를 지어내지 마세요/);
+    } else assert.equal(renderPrompt(a), baseline);
     await fork.dispose();
     assert.equal(renderPrompt(await ctx.systemPrompt.assemble()), baseline);
   }

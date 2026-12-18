@@ -7,7 +7,7 @@
 - 설치 파일을 받은 폴더에서 아래 명령을 실행하세요. 예시는 web 프로필 기준입니다.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.28.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.29.0.tgz
 ```
 
 ## 첫 답변 확인

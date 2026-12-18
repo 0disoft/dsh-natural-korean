@@ -93,9 +93,9 @@ try {
         api.resolveProfile(api.validateConfig(migrateConfig(old)), ctx),
       );
       assert.deepEqual(before, after);
-      // v1.27 changed core and preservation. v1.28 changes core and discourse.
-      const changed = ["core", "discourse"];
-      if (version !== "1.27") changed.push("preservation");
+      // Only allow changes to instructions present in this development fixture.
+      const changed = ["preservation", "translationese"];
+      if (version !== "1.28") changed.push("core", "discourse");
       const expected = changed.reduce((text, id) => {
         const prior = readFileSync(
           join(base, "rules", id + ".md"),
