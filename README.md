@@ -8,10 +8,16 @@ DeepSeek Harness가 한국어 답변을 작성하기 전에 문체 지침을 전
 
 Node.js 22.18 이상과 DSH 0.2.2-rc.5 이상이 필요합니다. 버전 상한은 없습니다. 이후 RC와 정식 버전도 허용합니다. 실제 설치와 동작을 검사한 버전은 [검증 기록](docs/verification.md)에서 확인하세요.
 
-기존 사용자는 먼저 이전 설치 파일과 프로필의 cordis.patch.yml을 별도 보관하세요. 하네스에서 사용하는 Node.js와 pnpm이 PATH에 있어야 합니다. [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases)에서 설치 파일을 내려받은 폴더에서 실행합니다.
+기존 사용자는 먼저 이전 설치 파일과 프로필의 cordis.patch.yml을 별도 보관하세요. 하네스에서 사용하는 Node.js와 pnpm이 PATH에 있어야 합니다. 웹 프로필에 npm 패키지를 설치할 수 있습니다.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.33.0.tgz
+dsh plugin --profile web add dsh-natural-korean@1.33.1
+```
+
+설치 파일을 직접 사용하려면 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases)에서 설치 파일을 내려받은 폴더에서 실행합니다.
+
+```sh
+dsh plugin --profile web add ./dsh-natural-korean-1.33.1.tgz
 ```
 
 하네스를 다시 시작하고 Plugins에서 **Natural Korean**을 여세요. 화면 언어는 한국어·영어·중국어 중에서 선택할 수 있습니다. 언어를 바꿔도 모델에 전달하는 지침은 달라지지 않습니다. 추천 문체를 고른 뒤 **설정 적용**을 누르세요. 저장할 수 없으면 오류가 난 범위와 규칙을 확인하세요. 대화에서 `/natural-korean`을 실행하면 현재 설정으로 지침을 다시 조립해 봅니다. 실제 모델이 지침을 따랐는지는 이 명령으로 확인할 수 없습니다.
