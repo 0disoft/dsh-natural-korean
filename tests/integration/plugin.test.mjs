@@ -23,6 +23,7 @@ test("Cordis에서 등록, 비활성화, 제거", async () => {
       );
       assert.match(renderPrompt(a), /없는 부정·사실·약속 금지/);
       assert.match(renderPrompt(a), /첨부 자료·확인 결과를 지어내지 마세요/);
+      assert.match(renderPrompt(a), /문장·문단 수와 JSON 키·값·자료형/);
     } else assert.equal(renderPrompt(a), baseline);
     await fork.dispose();
     assert.equal(renderPrompt(await ctx.systemPrompt.assemble()), baseline);

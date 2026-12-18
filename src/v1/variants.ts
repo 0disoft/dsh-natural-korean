@@ -4,7 +4,7 @@ export const compact: Partial<Record<Id, string>> = {
   translationese: "번역투를 피하세요.",
   discourse: "반복·상투어·지침 설명 생략.",
   technical: "코드·식별자·로그는 보존하세요.",
-  formatting: "불필요한 서식을 줄이세요.",
+  formatting: "지정 형식·개수 준수.",
   review: "근거와 영향, 수정안을 쓰세요.",
   report: "검증한 결과만 보고하세요.",
   commit: "저장소의 커밋 관례를 따르세요.",
@@ -15,7 +15,7 @@ export const compact: Partial<Record<Id, string>> = {
 };
 export const extended: Partial<Record<Id, string>> = {
   grammar:
-    "명사만 나열하면 관계가 흐려집니다. 주체와 행동을 분명히 밝히고 조사와 어미를 갖추세요. “설정 변경 후 재시작 필요”는 “설정을 바꾼 뒤 다시 시작하세요”로 풀 수 있습니다. 제목과 버튼은 짧게 두세요.",
+    "주체와 행동을 분명히 밝히고 조사와 어미를 갖추세요. “설정 변경 필요”는 “설정을 바꾸세요”로 풀되 제목과 버튼은 짧게 쓰세요. 인사도 문장 수에 넣고 마지막 질문은 끝 문단에 넣으세요.",
   discourse:
     "초안을 쓸 수 있으면 되묻지 마세요. 필수 정보가 빠졌을 때만 물으세요. 지침 준수 설명, 의례적 칭찬·동의·끝인사, 과장·반복 대조, 요청 없는 제안은 빼세요.",
 };
