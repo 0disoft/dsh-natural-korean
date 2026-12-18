@@ -8,7 +8,7 @@ DeepSeek Harness가 한국어 답변을 작성하기 전에 문체 지침을 전
 
 Node.js 22.18 이상과 DSH 0.2.2-rc.5 이상이 필요합니다. 버전 상한은 없습니다. 이후 RC와 정식 버전도 허용합니다. 실제 설치와 동작을 검사한 버전은 [검증 기록](docs/verification.md)에서 확인하세요.
 
-기존 사용자는 먼저 이전 설치 파일과 프로필의 cordis.patch.yml을 별도 보관하세요. 하네스에서 사용하는 Node.js와 pnpm이 PATH에 있어야 합니다. 패키지를 받은 폴더에서 실행합니다.
+기존 사용자는 먼저 이전 설치 파일과 프로필의 cordis.patch.yml을 별도 보관하세요. 하네스에서 사용하는 Node.js와 pnpm이 PATH에 있어야 합니다. [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases)에서 설치 파일을 내려받은 폴더에서 실행합니다.
 
 ```sh
 dsh plugin --profile web add ./dsh-natural-korean-1.33.0.tgz
