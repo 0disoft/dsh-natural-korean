@@ -30,7 +30,7 @@ test("동일 비용 여러 줄 본문 차이를 감지하고 원문과 지문은
     b = plan({ instructions: [item("둘둘\n본문")] });
   assert.equal(
     api.receipt(a).planId,
-    "0f44455a6055e781c32dd60298a3427dc2edab86c0cb36f9c168387a47ec6b11",
+    "035d406c8e4334bba25ec021c5b8e67ca1eaa84386fb2f73f2d1381db441f288",
   );
   const diff = api.diffPlans(a, b);
   assert.equal(diff.delta, 0);

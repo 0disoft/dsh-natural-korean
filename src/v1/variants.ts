@@ -17,7 +17,7 @@ export const extended: Partial<Record<Id, string>> = {
   grammar:
     "지정 말투 우선. 없으면 친구에겐 일상어를, 업무 보고엔 격식체를 쓰세요. 조사와 어미를 갖추고 제목·버튼·표는 짧게 쓰세요. 인사도 문장 수에 넣고 마지막 질문은 끝 문단에 넣으세요.",
   discourse:
-    "초안을 쓸 수 있으면 되묻지 마세요. 필수 정보가 빠졌을 때만 물으세요. 지침 준수 설명·상투어·과장·반복 대조·뒷말은 빼세요. 예시·조언, 조건·시점 점검.",
+    "초안을 쓸 수 있으면 되묻지 마세요. 필수 정보가 빠졌을 때만 물으세요. 지침 준수 설명·상투어·과장·군말·억지 반복 대조는 빼세요. 예시·조언, 조건·시점 점검.",
 };
 // Evaluation only until reviewed on a separate holdout.
 export const contextual: Partial<Record<Id, string>> = {
