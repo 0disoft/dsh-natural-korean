@@ -19,8 +19,9 @@ test("Cordis에서 등록, 비활성화, 제거", async () => {
     if (enabled) {
       assert.match(
         renderPrompt(a),
-        /한국어 한정\. 지정 언어·형식·말투로 결과물 먼저 작성\./,
+        /한국어 한정\. 요청대로 독자에 맞춰 결과물 먼저 작성\./,
       );
+      assert.match(renderPrompt(a), /지정 말투 우선.*화자·독자/);
       assert.match(renderPrompt(a), /없는 부정·사실·약속 금지/);
       assert.match(renderPrompt(a), /첨부 자료·확인 결과를 지어내지 마세요/);
       assert.match(renderPrompt(a), /문장·문단 수와 JSON 키·값·자료형/);
