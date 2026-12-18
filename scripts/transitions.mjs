@@ -20,6 +20,7 @@ import {
   replay,
 } from "../dist/index.js";
 import versions from "./versions.json" with { type: "json" };
+import { rules } from "../dist/rules/registry.js";
 checkHosts();
 const fixture = {
   tone: "해요체",
@@ -92,7 +93,16 @@ try {
         api.resolveProfile(api.validateConfig(migrateConfig(old)), ctx),
       );
       assert.deepEqual(before, after);
-      assert.equal(before.text, plan.text);
+      // v1.27 changes only the two mandatory instructions in this fixture.
+      const expected = ["core", "preservation"].reduce((text, id) => {
+        const prior = readFileSync(
+          join(base, "rules", id + ".md"),
+          "utf8",
+        ).trim();
+        assert.ok(before.text.includes(prior));
+        return text.replace(prior, rules[id]);
+      }, before.text);
+      assert.equal(expected, plan.text);
     }
     console.log(version, "OK");
   }
