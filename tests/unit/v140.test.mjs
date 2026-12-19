@@ -12,6 +12,7 @@ import {
 } from "../../dist/index.js";
 import { validator, validationSteps } from "../../dist/v1/validation.js";
 import { affectedProfiles, contexts } from "../../dist/v1/contexts.js";
+import { comparisonLayers } from "../../dist/v1/comparison.js";
 import { runtime } from "../../dist/v1/runtime.js";
 import { compileText, checkPlan } from "../../dist/v1/planner.js";
 import { workload } from "../../benchmarks/personalized.mjs";
@@ -232,4 +233,48 @@ test("Shared rendered bodies keep source paths, revision and instruction provena
   input.document = JSON.stringify(edited);
   for (const cwd of ["/p", "/q", "/r"])
     assert.deepEqual(run({ cwd }).plan, previewContext(edited, { cwd }).plan);
+});
+
+test("Multiline collisions stay literal while unrelated equal-cost lines share comparisons", () => {
+  const item = (id, text) => ({ id, text, priority: "preferred" });
+  const make = (text) =>
+    config({
+      budget: { maxTokens: 99 },
+      instructions: [item("personal", text)],
+      projects: Object.fromEntries(
+        ["AB", "CD", "EF"].map((value) => [
+          "/" + value,
+          { instructions: [item("p", value)] },
+        ]),
+      ),
+    });
+  const joined = make("header\nAB");
+  const separate = make("header");
+  for (const [a, b] of [
+    [joined, separate],
+    [separate, joined],
+  ]) {
+    const layers = comparisonLayers(a, b);
+    let step = layers.next();
+    while (!step.done) step = layers.next();
+    const shapes = new Map();
+    for (const group of contexts(a, b, step.value)) {
+      if (group) shapes.set(group.header.cwd, group.path.shape);
+    }
+    assert.notEqual(shapes.get("/AB"), shapes.get("/CD"));
+    assert.equal(shapes.get("/CD"), shapes.get("/EF"));
+    assert.deepEqual(
+      impactDetails(a, b).map((r) => [
+        r.scope,
+        r.effects.main,
+        r.effects.subagent,
+      ]),
+      [
+        ["global", "output", "output"],
+        ["/AB", "settings", "settings"],
+        ["/CD", "output", "output"],
+        ["/EF", "output", "output"],
+      ],
+    );
+  }
 });

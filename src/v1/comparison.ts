@@ -22,7 +22,15 @@ export function* comparisonLayers(before: ConfigV1, after: ConfigV1) {
       for (const layer of table) {
         if (++count % 64 === 0) yield;
         for (const { text } of layer.instructions ?? []) {
-          if (text.includes("\n")) return undefined;
+          if (text.includes("\n")) {
+            // A multiline block can render identically to separate instructions
+            // joined by the planner. Keep its constituent lines literal too.
+            if (!ambiguous.has(text)) {
+              ambiguous.add(text);
+              for (const line of text.split("\n")) ambiguous.add(line);
+            }
+            continue;
+          }
           if (seen.has(text)) ambiguous.add(text);
           seen.add(text);
         }
