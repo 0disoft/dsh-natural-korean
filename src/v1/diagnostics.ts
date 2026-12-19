@@ -1,3 +1,4 @@
+import { budgetRange } from "./budget.js";
 import { ZodError } from "zod";
 
 export type Diagnostic = {
@@ -55,7 +56,7 @@ export function diagnosticsOf(error: unknown): Diagnostic[] {
       if (i.code === "unrecognized_keys")
         return i.keys.map((k) => issue("invalidField", [...path, k]));
       if (path.at(-1) === "maxTokens" || path.at(-1) === "childBudget")
-        return [issue("rangeField", path, { min: 1, max: 65536 })];
+        return [issue("rangeField", path, { ...budgetRange })];
       if (i.code === "custom" && path.at(-1) === "glossary")
         return [issue("duplicateTerm", path)];
       return [issue("invalidField", path)];

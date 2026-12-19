@@ -1,6 +1,7 @@
 import { costs, nuanceCosts } from "../prompt/costs.js";
 import { lightCosts } from "./light-costs.js";
 import type { Profile } from "./profile.js";
+export const budgetRange = Object.freeze({ min: 1, max: 65536 });
 const encoder = new TextEncoder();
 export const bytes = (text: string) => encoder.encode(text).length;
 export const cost = (text: string) =>

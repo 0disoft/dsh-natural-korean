@@ -1,3 +1,4 @@
+import { budgetRange } from "../dist/v1/budget.js";
 import { diagnosticsOf } from "../dist/v1/diagnostics.js";
 import { describe } from "./diagnostics.js";
 import { useText, localized, optionLabels } from "./language.js";
@@ -86,7 +87,7 @@ function BudgetNotice({ result, original, header, parent }) {
         "p",
         null,
         t("extraBudget").replace("{count}", additional),
-        fullBudget > 65536 && " " + t("overLimit"),
+        fullBudget > budgetRange.max && " " + t("overLimit"),
       ),
   );
 }
@@ -275,8 +276,7 @@ function TaskBindings({ doc, change, select }) {
       t("childBudget"),
       h("input", {
         type: "number",
-        min: 1,
-        max: 65536,
+        ...budgetRange,
         value: doc.childBudget ?? "",
         onChange: (e) =>
           change({

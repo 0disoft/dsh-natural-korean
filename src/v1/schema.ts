@@ -1,3 +1,4 @@
+import { budgetRange } from "./budget.js";
 import { failure, issue } from "./diagnostics.js";
 import { z } from "zod";
 import { optional } from "../rules/registry.js";
@@ -36,8 +37,9 @@ const instruction = z.strictObject({
   priority: z.enum(["required", "preferred"]).default("required"),
   delegate: z.boolean().default(false),
 });
+const tokenLimit = z.int().min(budgetRange.min).max(budgetRange.max);
 const budget = z.strictObject({
-  maxTokens: z.int().min(1).max(65536),
+  maxTokens: tokenLimit,
   overflow: z.literal("reject").default("reject"),
 });
 const choice = (key: Key) =>
@@ -97,7 +99,7 @@ export const schema = z.strictObject({
   costModel: z.enum(["flash-v4", "utf8"]).optional(),
   children: z.enum(["light", "local", "off", "delegate"]).default("light"),
   tasks: z.record(name, name).optional(),
-  childBudget: z.int().min(1).max(65536).optional(),
+  childBudget: tokenLimit.optional(),
   profiles: z.record(name, layer).optional(),
   defaults: layer.default({}),
   rules: layer.shape.rules,

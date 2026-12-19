@@ -1,3 +1,4 @@
+import { budgetRange } from "../dist/v1/budget.js";
 import React from "react";
 import { useText } from "./language.js";
 const h = React.createElement;
@@ -26,8 +27,7 @@ export function CostSettings({ doc, change, select, budget, field, plan }) {
       t("total"),
       h("input", {
         type: "number",
-        min: 1,
-        max: 65536,
+        ...budgetRange,
         placeholder: budget.placeholder ?? t("modeDefault"),
         style: field,
         value: budget.value,
