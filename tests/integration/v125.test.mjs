@@ -413,3 +413,51 @@ test("Opt-in profile export preserves an explicit glossary clear across reimport
   assert.equal(next.text, plan.text);
   assert.equal(next.used, plan.used);
 });
+
+test("Nested delegation remembers the applied local fallback instead of a stale or rejected parent", () => {
+  const shared = (id, text) => ({ id, text, delegate: true });
+  const large = "oversized-parent-".repeat(6);
+  const doc = api.validateConfig({
+    schemaVersion: 1,
+    children: "delegate",
+    childBudget: 140,
+    sessions: {
+      first: { instructions: [shared("old", "old-parent")] },
+      main: { instructions: [shared("large", large)] },
+      child: {
+        instructions: [
+          shared("own", "child-shared"),
+          { id: "private", text: "child-only" },
+        ],
+      },
+    },
+  });
+  const run = runtime({ document: JSON.stringify(doc) });
+  const leaf = { ...header, id: "leaf", parentSession: "child" };
+
+  run({ ...parent, id: "first" });
+  const initial = run({ ...header, parentSession: "first" });
+  assert.equal(initial.error, "");
+  assert.match(initial.plan.text, /old-parent/);
+  const inherited = run(leaf);
+  assert.equal(inherited.error, "");
+  assert.match(inherited.plan.text, /old-parent/);
+  assert.match(inherited.plan.text, /child-shared/);
+  assert.doesNotMatch(inherited.plan.text, /child-only/);
+
+  assert.ok(run(parent).plan.text.includes(large));
+  const fallback = run(header);
+  assert.match(fallback.error, /예산.*budget:/);
+  assert.deepEqual(
+    fallback.plan,
+    api.compilePlan(api.resolveProfile(doc, header)),
+  );
+  assert.match(fallback.plan.text, /child-only/);
+
+  const next = run(leaf);
+  assert.equal(next.error, "");
+  assert.equal(next.plan.budget, doc.childBudget);
+  assert.equal(next.plan.sources["instruction:own"], "parent");
+  assert.match(next.plan.text, /child-shared/);
+  assert.doesNotMatch(next.plan.text, /old-parent|oversized-parent|child-only/);
+});
