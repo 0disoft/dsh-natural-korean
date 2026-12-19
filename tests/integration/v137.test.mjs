@@ -271,3 +271,51 @@ test("Recover the final answer after a failed rename without another generation"
   );
   assert.equal(existsSync(pending), false);
 });
+
+test("A truncated assembly log does not cause another generation on resume", (t) => {
+  const dir = temp(t);
+  const file = join(dir, "answers.json"),
+    cli = join(dir, "host.mjs"),
+    calls = join(dir, "calls");
+  writeFileSync(
+    cli,
+    `
+    import {readFileSync,writeFileSync,appendFileSync} from "node:fs";
+    const a = process.argv;
+    if (a.includes("--version")) console.log("test");
+    else if (a.includes("--dump-config")) console.log(readFileSync(a[a.indexOf("--patch")+1],"utf8"));
+    else if (a.includes("--dump-config-schema")) console.log("한국어 문체 지침 사용");
+    else {
+      appendFileSync(${JSON.stringify(calls)},"x");
+      writeFileSync(process.env.NK_OBSERVATIONS,'{"hash":"first"}\\n{"hash":');
+      console.log("completed");
+    }
+  `,
+  );
+  const run = () =>
+    execFileSync(
+      process.execPath,
+      ["benchmarks/run.mjs", cli, "natural", "1", file],
+      {
+        encoding: "utf8",
+        stdio: "pipe",
+        env: {
+          ...process.env,
+          NK_SPLIT: "contrast",
+          NK_VALIDATE_ONLY: "0",
+          NK_EXPERIMENT: "",
+        },
+      },
+    );
+  const id = contrast[0].id;
+  assert.throws(run, (error) => {
+    assert.ok(error.stderr.includes("without assembly evidence for " + id));
+    assert.match(error.stderr, /SyntaxError/);
+    return true;
+  });
+  assert.deepEqual(read(file), { [id]: "completed" });
+  const record = read(file + ".assembly.json")[id];
+  assert.deepEqual(record.events, []);
+  assert.equal(JSON.parse(run()).remaining, 0);
+  assert.equal(readFileSync(calls, "utf8"), "x");
+});

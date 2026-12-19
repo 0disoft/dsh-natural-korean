@@ -232,16 +232,23 @@ try {
         if (text.trim()) break;
       }
       if (!text.trim()) throw Error(row.id);
-      save(
-        row.id,
-        text,
-        existsSync(observations)
-          ? readFileSync(observations, "utf8")
-              .trim()
-              .split("\n")
-              .map((line) => JSON.parse(line))
-          : [],
-      );
+      let events = [];
+      try {
+        if (existsSync(observations))
+          events = readFileSync(observations, "utf8")
+            .trim()
+            .split("\n")
+            .map((line) => JSON.parse(line));
+      } catch (cause) {
+        // A partial event stream cannot verify assembly. Keep the completed
+        // generation and stop before issuing another request.
+        save(row.id, text, []);
+        throw new Error(
+          "Saved answer without assembly evidence for " + row.id,
+          { cause },
+        );
+      }
+      save(row.id, text, events);
     }
   }
 } finally {
