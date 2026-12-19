@@ -32,48 +32,78 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
     { style: { marginBlock: 12 } },
     h("summary", null, t("precisionTitle")),
     h("p", null, t("precisionHelp")),
-    ...options.map(({ key, id, selected, blocked, toggle }) => {
-      const included =
-        selected &&
-        plan?.enabled &&
-        profile.instructions.some(
-          (x) => x.id === id && x.text === guidance[key],
-        ) &&
-        plan.decisions.some(
-          (d) => d.id === "instruction:" + id && d.reason === "selected",
-        );
-      return h(
-        "div",
-        { key, style: { marginBlock: 10 } },
-        h(
-          "label",
-          null,
-          h("input", {
-            type: "checkbox",
-            checked: selected,
-            disabled:
-              blocked ||
-              (doc.instructions !== undefined &&
-                !Array.isArray(doc.instructions)),
-            onChange: () => change({ instructions: toggle() }),
-          }),
-          t("precision_" + key),
-        ),
-        h(
-          "small",
-          { style: { display: "block", marginInlineStart: 22 }, lang: "ko" },
-          guidance[key],
-        ),
-        blocked && h("small", null, t("precisionBlocked")),
-        selected &&
-          plan &&
+    ...options.map(
+      ({
+        key,
+        id,
+        selected,
+        blocked,
+        toggle,
+        text,
+        version,
+        canSwitch,
+        switchVersion,
+      }) => {
+        const included =
+          selected &&
+          plan?.enabled &&
+          profile.instructions.some((x) => x.id === id && x.text === text) &&
+          plan.decisions.some(
+            (d) => d.id === "instruction:" + id && d.reason === "selected",
+          );
+        return h(
+          "div",
+          { key, style: { marginBlock: 10 } },
+          h(
+            "label",
+            null,
+            h("input", {
+              type: "checkbox",
+              checked: selected,
+              disabled:
+                blocked ||
+                (doc.instructions !== undefined &&
+                  !Array.isArray(doc.instructions)),
+              onChange: () => change({ instructions: toggle() }),
+            }),
+            t("precision_" + key),
+          ),
           h(
             "small",
-            { role: "status" },
-            t(included ? "precisionIncluded" : "precisionOmitted"),
+            { style: { display: "block", marginInlineStart: 22 }, lang: "ko" },
+            text,
           ),
-      );
-    }),
+          version &&
+            h(
+              "label",
+              { style: { display: "block", marginInlineStart: 22 } },
+              t("precisionVersion") + " ",
+              h(
+                "select",
+                {
+                  "aria-label":
+                    t("precision_" + key) + " · " + t("precisionVersion"),
+                  value: version,
+                  disabled: !canSwitch,
+                  onChange: () => change({ instructions: switchVersion() }),
+                },
+                ...["1.48", "1.49"].map((v) =>
+                  h("option", { key: v, value: v }, "v" + v),
+                ),
+              ),
+            ),
+          (blocked || (version && !canSwitch)) &&
+            h("small", null, t("precisionBlocked")),
+          selected &&
+            plan &&
+            h(
+              "small",
+              { role: "status" },
+              t(included ? "precisionIncluded" : "precisionOmitted"),
+            ),
+        );
+      },
+    ),
     skipped.length > 0 &&
       h("p", { role: "status" }, t("budget") + " · " + skipped.join(", ")),
     full > plan?.budget &&

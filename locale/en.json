@@ -256,6 +256,7 @@
     "precisionTitle": "Precision options",
     "precisionHelp": "Add the selected Korean text as preferred global instructions. A tight budget can displace other instructions. Budget changes remain after deselection.",
     "precision_roles": "Keep people’s roles distinct",
+    "precisionVersion": "Instruction version",
     "precision_order": "Follow the requested comparison order",
     "precision_sentence": "Use complete sentences when requested",
     "precisionIncluded": "Included in the global preview",

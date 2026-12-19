@@ -173,3 +173,16 @@ The baseline uses the unchanged default wording. Each of the next three arms app
 The 12 development prompts cover four cases each for people’s roles, ordering and sentence completion. Each arm sees every question, including the title control. One authorized live round would require 60 requests with no automatic retries. Keep the independent audit separate.
 
 Review the full text against the facts in `meaningChecks.check`. Trace the sender and recipient of each action separately. Check which comparison appears first and whether the reference subject changed. For records, check the predicate as well as the number, sign and unit. A sentence counter cannot distinguish a complete statement from a punctuated fragment. Check the exact title separately. For JSON controls, review the decoded answer and the container.
+
+## Comparison and sentence checks in 1.49
+
+Use the focus split to compare the saved and revised wording on identical prompts. The original precision command uses the current settings templates.
+
+```sh
+trial=$(node benchmarks/precision.mjs focus)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+These commands prepare six arms and run a preflight without sending prompts. A live round requires separate authorization for 72 calls with no retries. Compare each revised option with its 1.48 counterpart and the unchanged baseline. The combined arm uses both revised instructions without the roles option.
+
+Read all 12 answers per arm. For reversed comparisons, identify the requested subject, invert each inequality and preserve equality. Check coverage and order separately. The single-attribute control must omit the other attribute. Review numeric records for complete predicates and distinguish a target from an observed result. Preserve the exact title. The format checker flags missing or reordered literal labels and bare values at the end of records, including decoded JSON answers. These hints cannot establish semantic correctness.

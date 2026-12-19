@@ -1,3 +1,4 @@
+import { focus } from "./datasets/focus.mjs";
 import { precision } from "./datasets/precision.mjs";
 import { technical } from "./datasets/technical.mjs";
 import { preservation } from "./datasets/preservation.mjs";
@@ -70,12 +71,15 @@ const sets = new Map(
     acceptance,
     contrast,
     technical,
+    focus,
     precision,
   }),
 );
 const dataset = (sets.get(split) ?? full).filter(
   (r) => !split || r.split === split,
 );
+if (split === "focus" && +limit !== focus.length)
+  throw Error("Incomplete focus comparison");
 if (split === "precision" && +limit !== precision.length)
   throw Error("Incomplete precision comparison");
 if (split === "technical" && +limit !== technical.length)

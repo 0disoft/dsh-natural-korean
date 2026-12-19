@@ -1,3 +1,4 @@
+import { focus } from "./datasets/focus.mjs";
 import { precision } from "./datasets/precision.mjs";
 import { technical } from "./datasets/technical.mjs";
 import { preservation } from "./datasets/preservation.mjs";
@@ -32,6 +33,26 @@ export function reviewFormat(row, text) {
   }
   if (row.constraints?.exactTitle && text !== row.constraints.exactTitle)
     issues.push("제목 원문 확인");
+  const { orderedTerms, recordValue } = row.constraints ?? {};
+  if (orderedTerms) {
+    const missing = orderedTerms.filter((term) => !text.includes(term));
+    if (missing.length) issues.push("비교 항목 누락: " + missing.join(", "));
+    else if (
+      orderedTerms.some(
+        (term, i) =>
+          i > 0 && text.indexOf(term) < text.indexOf(orderedTerms[i - 1]),
+      )
+    )
+      issues.push("비교 항목 순서 확인");
+  }
+  if (
+    recordValue &&
+    text
+      .trim()
+      .replace(/[.!?。]+$/u, "")
+      .endsWith(recordValue)
+  )
+    issues.push("수치 뒤 서술어 확인");
   const { sentences: count, paragraphs, endQuestion } = row.constraints ?? {};
   if (
     row.constraints?.firstLine &&
@@ -66,6 +87,7 @@ if (import.meta.main) {
     ...situations,
     ...preservation,
     ...technical,
+    ...focus,
     ...precision,
   ].filter((row) => Object.hasOwn(answers, row.id));
   if (!rows.length) throw Error("문항 ID별 답변 파일이 필요합니다.");

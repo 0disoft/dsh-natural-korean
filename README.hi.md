@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 यदि आपका पैकेज मैनेजर नए रिलीज़ में देरी करता है, तो [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) से आर्काइव डाउनलोड करें और डाउनलोड निर्देशिका से निम्न कमांड चलाएँ।
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.48.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.49.0.tgz
 ```
 
 ## एक शैली चुनें
@@ -27,6 +27,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.48.0.tgz
 3. **सेटिंग्स लागू करें** चुनें। नई चैट में उस सत्र के निर्देश देखने के लिए `/natural-korean` चलाएँ।
 
 **सटीक अभिव्यक्ति के विकल्प** में व्यक्ति की भूमिका, तुलना का क्रम और पूरे वाक्य अलग-अलग चुन सकते हैं। शुरू में तीनों बंद हैं। वैश्विक पूर्वावलोकन में छूटे निर्देश देखें। सभी वैश्विक निर्देश शामिल करने के लिए बजट बटन से सीमा बढ़ाएँ। विकल्प हटाने पर भी नई सीमा बनी रहती है।
+
+v1.48 में सहेजे गए निर्देश बने रहते हैं। तुलना के क्रम और पूरे वाक्यों के लिए **निर्देश का संस्करण** में v1.48 या v1.49 चुनें। इन विकल्पों को चालू करने पर v1.49 लागू होता है।
 
 ![Natural Korean settings in DeepSeek Harness](docs/images/settings-hi.png)
 

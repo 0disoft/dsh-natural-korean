@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.49.0
+
+- Update the optional comparison instruction to reverse inequalities when the subject changes, preserve equality and cover the requested attributes in order.
+- Ask for a predicate after measurements in complete sentences while respecting titles, tables, code and explicit formats.
+- Keep default guidance and saved instructions unchanged. Switch each revised instruction between v1.48 and v1.49 in all six interface languages.
+- Add a 12-question development set with separate checks for missing terms, ordering and records ending in bare values.
+
 ## v1.48.0
 
 - Add three optional Korean instructions for people’s roles, comparison order and complete sentences. The default rule text, budgets and configuration schema remain unchanged.

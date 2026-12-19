@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 패키지 관리자가 새 릴리스를 늦게 반영하는 경우 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases)에서 아카이브를 다운로드한 뒤 다운로드 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.48.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.49.0.tgz
 ```
 
 ## 문체 선택
@@ -27,6 +27,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.48.0.tgz
 3. **설정 적용**을 선택합니다. 새 채팅에서 `/natural-korean`을 실행하면 해당 세션에 적용된 지침을 확인할 수 있습니다.
 
 **정확한 표현 (선택)**에서 인물 관계 유지, 비교 순서 유지, 문장 완결성을 따로 켤 수 있습니다. 처음에는 모두 꺼져 있습니다. 전역 미리보기에서 빠진 지침이 있는지 확인하세요. 예산 변경 버튼을 누르면 전역 지침을 모두 담을 수 있도록 한도를 올립니다. 선택을 해제해도 변경한 한도는 유지됩니다.
+
+저장한 v1.48 지침은 그대로 유지됩니다. 비교 순서와 문장 완결성은 **지침 버전**에서 v1.48과 v1.49를 오갈 수 있습니다. 새로 켜면 v1.49가 적용됩니다.
 
 ![DeepSeek Harness의 Natural Korean 설정 화면](docs/images/settings-ko.png)
 

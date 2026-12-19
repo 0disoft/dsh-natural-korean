@@ -1,3 +1,4 @@
+import { guidance, previousGuidance } from "../client/precision.js";
 import { workload } from "../benchmarks/personalized.mjs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
@@ -123,17 +124,30 @@ try {
       .locator("xpath=../..")
       .screenshot({ path: process.env.NK_CAPTURE });
   console.log("Verified draft preservation across six interface languages");
-  const precisionPanel = page
-    .locator("details")
-    .filter({
-      has: page.locator("summary").filter({ hasText: "정확한 표현 (선택)" }),
-    });
+  const precisionPanel = page.locator("details").filter({
+    has: page.locator("summary").filter({ hasText: "정확한 표현 (선택)" }),
+  });
   await precisionPanel.locator("summary").click();
   const checks = precisionPanel.getByRole("checkbox");
   assert.equal(await checks.count(), 3);
   for (let i = 0; i < 3; i++) {
     assert.equal(await checks.nth(i).isChecked(), false);
     await checks.nth(i).check();
+  }
+  const versions = precisionPanel.getByRole("combobox");
+  assert.equal(await versions.count(), 2);
+  for (const [index, key] of ["order", "sentence"].entries()) {
+    for (const [version, templates] of [
+      ["1.48", previousGuidance],
+      ["1.49", guidance],
+    ]) {
+      await versions.nth(index).selectOption(version);
+      await precisionPanel.getByText(templates[key], { exact: true }).waitFor();
+      assert.equal(
+        JSON.parse(await draftText()).instructions[index + 1].text,
+        templates[key],
+      );
+    }
   }
   const fit = precisionPanel.getByRole("button");
   await fit.waitFor();

@@ -1,7 +1,8 @@
+import { focus } from "./datasets/focus.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { guidance, precisionOption } from "../client/precision.js";
+import { precisionOption } from "../client/precision.js";
 import {
   validateConfig,
   previewContext,
@@ -11,9 +12,29 @@ import {
 import { precision } from "./datasets/precision.mjs";
 
 // All arms get the same cap. A missing default rule would confound the comparison.
-export function preparePrecision() {
-  const keys = Object.keys(guidance);
+export function preparePrecision(split = "precision") {
+  assert.ok(["precision", "focus"].includes(split));
+  const dataset = split === "focus" ? focus : precision;
+  const keys = ["roles", "order", "sentence"];
   const all = keys.map((key) => precisionOption(key, []).toggle()[0]);
+  const [roles, order, sentence] = all;
+  const groups =
+    split === "focus"
+      ? {
+          baseline: [],
+          order148: precisionOption("order", [order]).switchVersion(),
+          order: [order],
+          sentence148: precisionOption("sentence", [sentence]).switchVersion(),
+          sentence: [sentence],
+          combined: [order, sentence],
+        }
+      : {
+          baseline: [],
+          roles: [roles],
+          order: [order],
+          sentence: [sentence],
+          combined: all,
+        };
   const { profile, plan } = previewContext(
     validateConfig({ schemaVersion: 1, instructions: all }),
   );
@@ -31,13 +52,7 @@ export function preparePrecision() {
   };
   const original = previewContext(validateConfig({ schemaVersion: 1 })).plan;
   const receipts = {};
-  const arms = ["baseline", ...keys, "combined"].map((id) => {
-    const instructions =
-      id === "baseline"
-        ? []
-        : id === "combined"
-          ? all
-          : [all[keys.indexOf(id)]];
+  const arms = Object.entries(groups).map(([id, instructions]) => {
     const config = validateConfig({
       schemaVersion: 1,
       budget: { maxTokens: fullBudget },
@@ -57,12 +72,12 @@ export function preparePrecision() {
     provider: "deepseek-official",
     model: "deepseek-flash",
     style: "general",
-    split: "precision",
-    limit: precision.length,
-    maxCalls: precision.length * arms.length,
+    split,
+    limit: dataset.length,
+    maxCalls: dataset.length * arms.length,
     emptyRetries: 0,
     arms,
   });
   return dir;
 }
-if (import.meta.main) console.log(preparePrecision());
+if (import.meta.main) console.log(preparePrecision(process.argv[2]));

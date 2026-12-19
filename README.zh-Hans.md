@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 如果你的包管理器延迟了新版本的发布，请从 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) 下载归档文件，并在下载目录中运行以下命令。
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.48.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.49.0.tgz
 ```
 
 ## 选择风格
@@ -27,6 +27,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.48.0.tgz
 3. 选择**应用设置**。在新的聊天中运行 `/natural-korean` 以查看该会话的指令。
 
 在**精确表达（可选）**中，可以分别开启人物关系、比较顺序和完整句子选项。三项默认关闭。请在全局预览中检查省略的指令。点击预算按钮可提高上限以容纳所有全局指令。取消选择后，新上限仍然保留。
+
+已保存的 v1.48 指令保持不变。比较顺序和完整句子选项可以通过**指令版本**在 v1.48 和 v1.49 之间切换。新开启时使用 v1.49。
 
 ![Natural Korean settings in DeepSeek Harness](docs/images/settings-zh.png)
 

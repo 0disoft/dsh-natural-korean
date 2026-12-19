@@ -136,3 +136,20 @@ The following measurements use the default style, no glossary and a common cap o
 | All three | 696 | 393 |
 
 All eight combinations were exercised under both cost models with an inherited budget and a project clearing its instructions. A five-arm preflight on Harness 0.3.0-rc.4 matched the prepared plan IDs. The [development protocol](../benchmarks/README.md#precision-options-in-148) made no model calls. Response quality for these options has not been measured.
+
+## Version 1.49
+
+The existing 280-unit default and all six default rules stay in place. Both revised instructions are opt-in. The settings panel recognizes the exact 1.48 templates and lets users switch each independently. Edited instructions retain their text. The regression suite checks the original 1.48 receipt with all three options at a cap of 696, then changes one instruction and switches it back.
+
+The focus preflight on Harness 0.3.0-rc.4 matched all six prepared plan IDs at a common cap of 694. The counts below use the same tokenizer and scope as the 1.48 table. The combined arm excludes roles.
+
+| Instruction | Planner units used | Measured tokens |
+| --- | ---: | ---: |
+| Off | 280 | 274 |
+| Comparison order 1.48 | 417 | 312 |
+| Comparison order 1.49 | 415 | 313 |
+| Complete sentences 1.48 | 432 | 319 |
+| Complete sentences 1.49 | 432 | 318 |
+| Both revised instructions | 567 | 357 |
+
+The preflight made no model calls. Actual response quality for the revised wording remains unmeasured.
