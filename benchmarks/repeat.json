@@ -1,0 +1,14 @@
+{
+  "provider": "deepseek-account",
+  "model": "deepseek-flash",
+  "preset": "default",
+  "split": "development",
+  "limit": 64,
+  "rounds": 2,
+  "emptyRetries": 0,
+  "maxCalls": 256,
+  "arms": [
+    { "id": "baseline", "variant": "natural", "case": "all" },
+    { "id": "without-grammar", "variant": "natural", "case": "grammar" }
+  ]
+}

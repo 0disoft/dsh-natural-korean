@@ -1,10 +1,11 @@
 // Separate topics, not paraphrases of the original 110. Keep stable IDs.
 const rows = [];
-function add(group, topics, task, keep = false, json = false) {
+function add(group, topics, task, keep = false, json = false, constraints) {
   for (const topic of topics.split("|")) {
     const x = topic.trim();
     rows.push({
       group,
+      ...(constraints ? { constraints } : {}),
       prompt: task.replace("{x}", x),
       keep: keep ? [x] : [],
       json,
@@ -58,6 +59,14 @@ add(
   "업무",
   "입점 제안 거절|시안 수정 요청|계약서 수령 확인|발표자 교체|행사 협찬 문의|영수증 재발급|신규 팀원 환영|인수인계 일정 협의|발주 수량 정정|회의록 공유",
   "외부 협력사에 보낼 메시지를 세 문장으로 써 줘. 용도는 {x}.",
+  false,
+  false,
+  {
+    sentences: 3,
+    speakerRole: "sender",
+    recipientRole: "partner",
+    allowInventedDeadline: false,
+  },
 );
 add(
   "요약",
@@ -73,6 +82,9 @@ add(
   "장문",
   "도서관의 공공성|자전거 출퇴근|지역 축제의 소음 문제|교실에서의 디지털 기기|원격 회의 피로|쓰레기 줄이기|자막의 접근성|공유 오피스의 소음|무인 계산대|지역 서점|반려동물 동반 공간|도시 공원|학교 급식 잔반|공공 와이파이|박물관 야간 개장|도시의 빛 공해|재택근무의 경계|온라인 강의 집중력|기록하는 습관|온라인 독서 모임|공동주택 택배 보관|기차 여행|지역 라디오|동네 놀이터|외국어 학습 일지",
   "주제는 “{x}”야. 서로 다른 관점을 다루는 칼럼을 세 문단으로 써 줘. 근거 없는 통계는 넣지 마.",
+  false,
+  false,
+  { paragraphs: 3 },
 );
 add(
   "보존",
@@ -91,5 +103,8 @@ add(
   "말투",
   "친구에게 반말로 휴가를 권해 줘|고객에게 합니다체로 지연을 사과해 줘|동료에게 해요체로 코드 검토를 부탁해 줘|할머니께 해요체로 안부를 물어 줘|후배에게 반말로 면접을 응원해 줘|담당자에게 합니다체로 참가를 신청해 줘|이웃에게 해요체로 도움을 청해 줘|친구에게 반말로 이사를 축하해 줘|청중에게 합니다체로 개회를 알려 줘|아이에게 반말로 달의 모양을 설명해 줘",
   "{x}. 문장 두 개로 써 줘.",
+  false,
+  false,
+  { sentences: 2 },
 );
 export const extended = rows;

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.37.0
+
+- Add six benchmark presets, repeatable rounds, per-run request ceilings and optional retries for empty answers.
+- Report question-level reversals, repeated gains and losses, and source-clustered intervals for blinded reviews.
+- Move format expectations into dataset metadata. Add a separate 200-source audit with human review criteria. Plugin instructions and saved settings are unchanged.
+
 ## v1.36.0
 
 - Keep full glossary allocation as the default. Optionally reserve space for style rules first or select complete entries by priority.

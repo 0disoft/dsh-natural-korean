@@ -1,3 +1,9 @@
+// Rubric prompts for human reviewers, never automatic semantic verdicts.
+export function meaningChecks({ constraints = {} }) {
+  const { sentences, paragraphs, endQuestion, ...manual } = constraints;
+  return manual;
+}
+
 export function evaluate(row, text) {
   if (typeof text !== "string" || !text.trim())
     throw Error("빈 응답 " + row.id);

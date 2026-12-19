@@ -13,12 +13,14 @@ import {
   rmdirSync,
 } from "node:fs";
 import { join } from "node:path";
+import { audit } from "./datasets/audit.mjs";
 import { full } from "./datasets/full.mjs";
+import { meaningChecks } from "./evaluate.mjs";
 import { compare } from "./compare.mjs";
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
 const [first, second, dir] = process.argv.slice(2);
 const sources = [first, second].map(read);
-const subset = [...full, ...contrast].filter((r) =>
+const subset = [...full, ...contrast, ...audit].filter((r) =>
   Object.hasOwn(sources[0], r.id),
 );
 if (
@@ -33,7 +35,7 @@ verifyPair(
   subset.map((r) => r.id),
 );
 const key = {};
-const rows = subset.map(({ id, prompt }) => {
+const rows = subset.map(({ id, prompt, constraints }) => {
   const a = randomInt(2);
   key[id] = a ? "B" : "A";
   return {
@@ -41,6 +43,7 @@ const rows = subset.map(({ id, prompt }) => {
     prompt,
     A: sources[a][id],
     B: sources[1 - a][id],
+    ...(constraints ? { meaningChecks: meaningChecks({ constraints }) } : {}),
     vote: "",
     criteria: Object.fromEntries(axes.map((k) => [k, ""])),
   };

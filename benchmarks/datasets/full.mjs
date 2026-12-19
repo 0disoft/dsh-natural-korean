@@ -67,15 +67,21 @@ for (const [i, r] of base.entries()) {
   r.source = r.id;
   r.split = i % 5 === 0 ? "holdout" : "development";
 }
-export const legacyFull = [
+const expanded = [
   ...base,
   ...base.flatMap((r) =>
     contexts[r.group].map((context, i) => ({
       ...r,
       id: r.id + "-" + (i + 1),
+      ...(r.constraints?.paragraphs && i === 3
+        ? { constraints: { ...r.constraints, endQuestion: true } }
+        : {}),
       prompt: context + " " + r.prompt,
     })),
   ),
 ];
-export const full = [...legacyFull, ...independent];
+// Reconstruct earlier dataset signatures for previously collected reviews.
+export const legacyFull = expanded.map(({ constraints, ...row }) => row);
+export const previousFull = [...legacyFull, ...independent];
+export const full = [...expanded, ...independent];
 if (import.meta.main) console.log(JSON.stringify(full, null, 2));

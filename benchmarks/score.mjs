@@ -3,12 +3,16 @@ import { contrast } from "./datasets/contrast.mjs";
 import { axes, identity, verifyPair, interval } from "./protocol.mjs";
 import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { audit } from "./datasets/audit.mjs";
 import { full } from "./datasets/full.mjs";
 export function summarize(rows) {
   const groups = Object.groupBy(rows, (r) => r.group);
   function stats(data) {
     const clusters = Object.values(
-      Object.groupBy(data, (r) => r.id.split("-").slice(0, 2).join("-")),
+      Object.groupBy(
+        data,
+        (r) => r.source ?? r.id.split("-").slice(0, 2).join("-"),
+      ),
     );
     const means = clusters.map(
       (c) => c.filter((r) => r.result === "first").length / c.length,
@@ -66,7 +70,7 @@ export function readReview(dir, files = []) {
     );
     if (votes.size !== rows.length || votes.size !== Object.keys(key).length)
       throw Error("평가 ID 중복 또는 누락");
-    return [...full, ...contrast]
+    return [...full, ...contrast, ...audit]
       .filter((r) => Object.hasOwn(key, r.id))
       .map((r) => {
         const vote = votes.get(r.id);

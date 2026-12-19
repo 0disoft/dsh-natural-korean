@@ -8,16 +8,36 @@ import {
 import { optional } from "../dist/rules/registry.js";
 import { full } from "./datasets/full.mjs";
 import { digest } from "./session.mjs";
-export function experiments(style = "technical", model = "deepseek-flash") {
+export const presets = {
+  default: {},
+  light: { mode: "light" },
+  detailed: { mode: "detailed" },
+  business: { style: "business" },
+  development: { style: "technical" },
+  glossary: {
+    glossary: [
+      { term: "Codex" },
+      { term: "Repository", translation: "저장소" },
+    ],
+  },
+};
+export function experiments(
+  style = "technical",
+  model = "deepseek-flash",
+  preset,
+) {
+  if (preset !== undefined && !Object.hasOwn(presets, preset))
+    throw Error("Unknown preset");
   const dataset = digest(full.filter((x) => x.split === "development"));
   const common = {
     schemaVersion: 1,
-    adaptive: true,
+    adaptive: preset === undefined,
     ...(modelCost(model) === "utf8"
       ? { costModel: "utf8", budget: { maxTokens: 1500 } }
       : {}),
-    children: "local",
-    defaults: { style, mode: "detailed" },
+    ...(preset
+      ? { defaults: presets[preset] }
+      : { children: "local", defaults: { style, mode: "detailed" } }),
   };
   function sample(disabled, variants = {}) {
     const config = validateConfig({
@@ -37,6 +57,7 @@ export function experiments(style = "technical", model = "deepseek-flash") {
     cases[id] = sample([id]);
     for (const other of selected.slice(i + 1))
       cases[id + "+" + other] = sample([id, other]);
+    if (!common.adaptive) continue;
     for (const variant of [
       "compact",
       "standard",
@@ -70,5 +91,9 @@ export function experiments(style = "technical", model = "deepseek-flash") {
 }
 if (import.meta.main)
   console.log(
-    JSON.stringify(experiments(process.argv[2], process.argv[3]), null, 2),
+    JSON.stringify(
+      experiments(process.argv[2], process.argv[3], process.argv[4]),
+      null,
+      2,
+    ),
   );

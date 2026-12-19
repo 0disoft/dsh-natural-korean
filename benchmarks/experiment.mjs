@@ -9,7 +9,7 @@ import {
 import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { z } from "zod";
-import { experiments } from "./ablation.mjs";
+import { experiments, presets } from "./ablation.mjs";
 import { digest } from "./session.mjs";
 const label = z.string().trim().min(1);
 const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/);
@@ -18,7 +18,10 @@ export const schema = z
     provider: label,
     model: label,
     style: label.default("technical"),
-    split: z.enum(["development", "holdout", "contrast"]),
+    preset: z.enum(Object.keys(presets)).optional(),
+    rounds: z.int().min(1).max(20).default(1),
+    emptyRetries: z.int().min(0).max(2).default(0),
+    split: z.enum(["development", "holdout", "contrast", "audit"]),
     limit: z.int().positive(),
     maxCalls: z.int().nonnegative(),
     arms: z
@@ -31,6 +34,7 @@ export const schema = z
             variant: z.literal("natural"),
             entry: label.optional(),
             case: label.optional(),
+            preset: z.enum(Object.keys(presets)).optional(),
             config: label.optional(),
           }),
         ]),
@@ -45,64 +49,100 @@ export const schema = z
 export function experiment(cli, raw, dir, execute = false) {
   const plan = schema.parse(raw);
   const { model, provider, limit, split, style, maxCalls, arms } = plan;
-  const cases = experiments(style, model);
+  const { rounds, emptyRetries, preset } = plan;
+  if (split === "audit" && limit !== 200)
+    throw Error("Audit requires all 200 questions");
+  const catalog = new Map();
+  const matrix = arms.map((arm) => {
+    const name = arm.preset ?? preset;
+    if (arm.variant !== "natural") return;
+    if (name && (arm.config || arm.entry))
+      throw Error("Preset conflicts with custom config or entry");
+    if (!catalog.has(name)) catalog.set(name, experiments(style, model, name));
+    return catalog.get(name);
+  });
   const tmp = mkdtempSync(join(tmpdir(), "nk-plan-"));
   try {
-    const jobs = arms.map((arm) => {
-      const { id, variant, entry = "" } = arm;
-      let config = arm.config || "";
-      if (arm.case) {
-        if (config || entry || !Object.hasOwn(cases, arm.case))
-          throw Error("실험 이름 또는 설정 오류 " + id);
-        config = join(tmp, id + ".json");
-        writeFileSync(config, JSON.stringify(cases[arm.case].config));
-      }
-      const run = (dry, cap = 0) =>
-        execFileSync(
-          process.execPath,
-          [
-            resolve(import.meta.dirname, "run.mjs"),
-            cli,
-            variant,
-            String(limit),
-            join(dir, id + ".json"),
-            provider,
-            model,
-          ],
-          {
-            encoding: "utf8",
-            stdio: ["ignore", dry ? "pipe" : "inherit", "inherit"],
-            env: {
-              ...process.env,
-              NK_DETAIL: "",
-              NK_ENTRY: variant === "natural" ? entry : "",
-              FLUENT_ENTRY: variant === "fluent" ? entry : "",
-              NK_CONFIG: config,
-              NK_SPLIT: split,
-              NK_VALIDATE_ONLY: dry ? "1" : "0",
-              NK_MAX_CALLS: String(cap),
-              NK_EXPERIMENT: digest({ style, arms, limit, split }),
-            },
-          },
-        );
-      const status = JSON.parse(run(true));
-      if (arm.case && status.planId !== cases[arm.case].receipt.planId)
-        throw Error("계획 ID 불일치");
-      return { run, status: { id, ...status } };
-    });
+    const jobs = Array.from({ length: rounds }, (_, i) => i + 1).flatMap(
+      (round) =>
+        arms.map((arm, index) => {
+          const cases = matrix[index];
+          const folder = rounds === 1 ? dir : join(dir, "round-" + round);
+          const trial =
+            arm.case ?? (cases && (arm.preset ?? preset) ? "all" : undefined);
+          const { id, variant, entry = "" } = arm;
+          let config = arm.config || "";
+          if (trial) {
+            if (config || entry || !Object.hasOwn(cases, trial))
+              throw Error("실험 이름 또는 설정 오류 " + id);
+            config = join(tmp, id + ".json");
+            writeFileSync(config, JSON.stringify(cases[trial].config));
+          }
+          const run = (dry, cap = 0) =>
+            execFileSync(
+              process.execPath,
+              [
+                resolve(import.meta.dirname, "run.mjs"),
+                cli,
+                variant,
+                String(limit),
+                join(folder, id + ".json"),
+                provider,
+                model,
+              ],
+              {
+                encoding: "utf8",
+                stdio: ["ignore", dry ? "pipe" : "inherit", "inherit"],
+                env: {
+                  ...process.env,
+                  NK_DETAIL: "",
+                  NK_ENTRY: variant === "natural" ? entry : "",
+                  FLUENT_ENTRY: variant === "fluent" ? entry : "",
+                  NK_CONFIG: config,
+                  NK_SPLIT: split,
+                  NK_VALIDATE_ONLY: dry ? "1" : "0",
+                  NK_MAX_CALLS: String(cap),
+                  NK_ROUND: rounds === 1 ? "" : String(round),
+                  NK_ROUNDS: String(rounds),
+                  NK_EMPTY_RETRIES: String(emptyRetries),
+                  NK_EXPERIMENT: digest({
+                    style,
+                    arms,
+                    limit,
+                    split,
+                    preset,
+                    ...(rounds > 1 ? { rounds } : {}),
+                  }),
+                },
+              },
+            );
+          const status = JSON.parse(run(true));
+          if (trial && status.planId !== cases[trial].receipt.planId)
+            throw Error("계획 ID 불일치");
+          return { run, folder, status: { id, round, ...status } };
+        }),
+    );
     const remaining = jobs.reduce((n, j) => n + j.status.remaining, 0);
     const summary = {
       arms: jobs.map((j) => j.status),
       remaining,
       maxCalls,
-      withinBudget: remaining <= maxCalls,
+      rounds,
+      totalCalls: limit * arms.length * rounds,
+      emptyRetries,
+      retryCeiling: remaining * emptyRetries,
+      maximumCalls: remaining * (1 + emptyRetries),
+      withinBudget: remaining * (1 + emptyRetries) <= maxCalls,
     };
     console.log(JSON.stringify(summary, null, 2));
     if (execute) {
       if (!summary.withinBudget) throw Error("호출 한도 초과");
       mkdirSync(dir, { recursive: true, mode: 0o700 });
       for (const job of jobs)
-        if (job.status.remaining) job.run(false, job.status.remaining);
+        if (job.status.remaining) {
+          mkdirSync(job.folder, { recursive: true, mode: 0o700 });
+          job.run(false, job.status.remaining * (1 + emptyRetries));
+        }
     }
     return summary;
   } finally {

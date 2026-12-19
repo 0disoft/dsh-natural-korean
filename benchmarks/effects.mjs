@@ -7,11 +7,11 @@ import { evaluate, regressed } from "./evaluate.mjs";
 import { readFileSync } from "node:fs";
 import { experiments } from "./ablation.mjs";
 import { full } from "./datasets/full.mjs";
-const development = new Set(
-  full.filter((r) => r.split === "development").map((r) => r.id),
+const development = new Map(
+  full.filter((r) => r.split === "development").map((r) => [r.id, r.source]),
 );
-export function effects({ style, model, results }) {
-  const cases = experiments(style, model);
+export function effects({ style, model, preset, results }) {
+  const cases = experiments(style, model, preset);
   const scores = {},
     pairs = {},
     candidates = {};
@@ -19,7 +19,7 @@ export function effects({ style, model, results }) {
   if (!keys.length || keys.some((k) => !development.has(k)))
     throw Error("개발 집합만 허용");
   const groups = Object.values(
-    Object.groupBy(keys, (id) => id.split("-").slice(0, 2).join("-")),
+    Object.groupBy(keys, (id) => development.get(id)),
   );
   for (const [key, { ratings, planId }] of Object.entries(results)) {
     if (
@@ -50,6 +50,7 @@ export function effects({ style, model, results }) {
   return {
     model,
     style,
+    ...(preset ? { preset } : {}),
     questions: groups.length,
     scores,
     pairs,
@@ -76,11 +77,12 @@ export function assess({
   style = "technical",
   model = "deepseek-flash",
   candidate,
+  preset,
   development,
   holdout,
   counterexamples,
 }) {
-  const cases = experiments(style, model);
+  const cases = experiments(style, model, preset);
   if (!Object.hasOwn(cases, candidate) || candidate === "all")
     throw Error("후보 이름 오류");
   const nuance = candidate.endsWith(":nuance");
@@ -200,6 +202,7 @@ export function assess({
   return {
     model,
     style,
+    ...(preset ? { preset } : {}),
     candidate,
     status,
     development: dev,

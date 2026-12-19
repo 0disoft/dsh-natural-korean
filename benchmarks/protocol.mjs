@@ -1,11 +1,13 @@
 import { contrast, legacyContrast } from "./datasets/contrast.mjs";
 import { digest } from "./session.mjs";
-import { full, legacyFull } from "./datasets/full.mjs";
+import { audit } from "./datasets/audit.mjs";
+import { full, legacyFull, previousFull } from "./datasets/full.mjs";
 // Old reviews remain readable, but new selection uses only the current split hashes.
 const datasets = [
+  audit,
   contrast,
   legacyContrast,
-  ...[full, legacyFull].flatMap((rows) => [
+  ...[full, previousFull, legacyFull].flatMap((rows) => [
     rows,
     ...["development", "holdout"].map((split) =>
       rows.filter((r) => r.split === split),
@@ -20,7 +22,17 @@ export function verifyPair(metadata, ids) {
     for (const k of ["provider", "model", "host", "dataset"])
       if (!m[k] || m[k] !== metadata[0][k])
         throw Error("평가 조건 불일치 " + k);
+    for (const field of ["round", "rounds"])
+      if (m[field] !== metadata[0][field]) throw Error("Round mismatch");
+    if (
+      m.round !== undefined &&
+      (m.experiment !== metadata[0].experiment ||
+        m.questions !== digest([...ids].sort()))
+    )
+      throw Error("Incomplete or mismatched round");
     const dataset = datasets.find((d) => digest(d) === m.dataset);
+    if (dataset === audit && ids.length !== audit.length)
+      throw Error("Incomplete audit");
     if (!dataset || ids.some((id) => !dataset.some((row) => row.id === id)))
       throw Error("데이터셋 불일치");
     if (m.variant === "natural") {

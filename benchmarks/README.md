@@ -5,3 +5,47 @@ Run `node benchmarks/combinations.mjs --personal` from the repository root after
 For saved responses, `evaluate.mjs` checks protected strings, prohibited expressions and JSON structure. `format-review.mjs` flags formatting that needs review. Keep those checks separate from judgments of naturalness.
 
 Live experiments in `run.mjs` and `experiment.mjs` can incur provider charges. Review the model, dataset, call limit and resume files before starting a run. Keep raw responses and private session data under `.local/`. See the [evaluation record](../docs/verification.md) for limitations.
+
+## Reproducible runs
+
+Build with `npm run build`. Preview the included plan without generating answers.
+
+```sh
+node benchmarks/experiment.mjs "$DSH_BIN_JS" benchmarks/repeat.json .local/trial
+```
+
+Only append `--execute` after reviewing costs. Two arms × 64 questions × two rounds schedule 256 requests. `totalCalls` counts all generation jobs, `remaining` excludes checkpointed answers, and `maximumCalls` adds the worst-case retry allowance for the remaining jobs. `emptyRetries` defaults to zero and accepts 0–2 per unanswered question per invocation. Only blank answers qualify. Errors stop the run. `maxCalls` bounds the invocation, including retries. Resuming starts a new invocation. Counts refer to Harness generation commands, excluding any provider-internal requests. Authentication remains unverified in previews.
+
+Choose `preset` globally or per natural arm. Use `default`, `light`, `detailed`, `business`, `development` (technical writing), or `glossary` (Codex and Repository). The split called `development` is independent of the writing preset. Set `case` to `all` or an active removable rule. Use `node benchmarks/ablation.mjs technical deepseek-flash default` to list cases. Light has no optional rules. Without a preset, named cases retain the legacy adaptive detailed configuration. Avoid attributing a change solely to a removed rule when the freed budget admits another rule. Inspect the plan receipts.
+
+## Reviewing repeated results
+
+One round retains the original paths. For 2–20 rounds, create one blind review per round with the candidate first and a fixed comparator second. For the sample, treat the removal as the candidate.
+
+```sh
+for n in 1 2; do
+  d=".local/trial/round-$n"
+  node benchmarks/blind.mjs "$d/without-grammar.json" "$d/baseline.json" "$d/review"
+done
+```
+
+Distribute only copies of `rows.json` to reviewers. Keep key, metadata and raw answers private. Fill in A, B or tie for each vote and criterion. Save each completed file inside its review directory. Record the following in `.local/reviews.json`.
+
+```json
+{
+  "current": [
+    { "dir": ".local/trial/round-1/review", "files": ["rater.json"] },
+    { "dir": ".local/trial/round-2/review", "files": ["rater.json"] }
+  ]
+}
+```
+
+Run `node benchmarks/trends.mjs .local/reviews.json`. Optionally add a `previous` array of the same form for a prior version against the same opponent. Each vote contributes +1, 0 or −1 for the first arm. Average across reviewers, then rounds, then paraphrases of each original. The deterministic 95% bootstrap resamples original sources 2,000 times. A single source yields no interval. Per-round win shares use the sign of the mean reviewer vote.
+
+Without a previous version, transitions compare the first and last rounds. Repeated wins or losses require the same strict sign in every round. With a previous version, transitions compare version means and repeated changes require strict improvement or decline in every matched round. Unequal round counts allow aggregate comparison only. `newLosses` includes ties turning into losses. `winsToLosses` is the narrower reversal count. Inspect assembly warnings, literal regressions and format flags before interpreting these descriptive results. No report promotes a rule automatically.
+
+## Independent audit
+
+Use split `audit` and limit 200 only after freezing all settings. Budget for every arm and round. The audit has ten groups of twenty original situations and no development paraphrases. Keep generated data under `.local/`. Separate the operator holding the key from reviewers. Finish and lock all votes before decoding results or sharing any aggregate with developers. Use a fresh independent set once findings guide changes.
+
+`constraints.sentences`, `paragraphs` and `endQuestion` drive format diagnostics independently of prompt wording. Sentence segmentation can be ambiguous. Human reviewers judge speaker and recipient roles, ownership, comparison direction, status, conditions, uncertainty and invented deadlines. A preserved literal alone cannot establish semantic accuracy. Earlier dataset signatures remain readable for historical scoring. Use new output directories after changing dataset metadata.

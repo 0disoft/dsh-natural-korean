@@ -18,6 +18,12 @@ With the same two terms as in 1.35, style-first allocation keeps all six active 
 
 The 10,368 personal-instruction combinations produced byte-identical output to 1.35. Maximum measured Flash counts remain 117, 274 and 490 for light, standard and detailed modes. This comparison measures prompt assembly only.
 
+## Version 1.37
+
+The [benchmark protocol](https://github.com/0disoft/dsh-natural-korean/blob/main/benchmarks/README.md) separates the 200-source audit from development, the 330-item holdout and the 112 counterexamples. Freeze the candidate, comparator, model, rubric and review plan before running the audit. Keep outcomes private until review closes. The source prompts are public and can be read by developers. Retire the split from independent use once its results inform tuning.
+
+The two-round sample preflight on Harness 0.3.0-rc.4 planned 256 generation requests with no retries. The preflight made no model requests. Synthetic reviews exercise reversal detection and confidence intervals. Version 1.37 changes evaluation tooling only and makes no new claim about model quality.
+
 ## Version 1.35
 
 With the default budget of 280, adding the project glossary entries `Codex` and `Repository → 저장소` uses 92 units and displaces both discourse and translation guidance. In 1.35 the mandatory preservation rule still covers sender, recipient, owner, status and requested contrast. The glossary allocation policy is unchanged.

@@ -1,4 +1,5 @@
 import { hostSchema } from "./host-schema.mjs";
+import { audit } from "./datasets/audit.mjs";
 import { contrast } from "./datasets/contrast.mjs";
 // Opt-in only. The host may persist benchmark sessions in its own history.
 import { execFileSync } from "node:child_process";
@@ -54,9 +55,17 @@ const options =
       : process.env.NK_DETAIL === "1"
         ? { style: "개발", mode: "상세" }
         : {};
-const dataset = (process.env.NK_SPLIT === "contrast" ? contrast : full).filter(
-  (r) => !process.env.NK_SPLIT || r.split === process.env.NK_SPLIT,
-);
+const dataset = (
+  process.env.NK_SPLIT === "audit"
+    ? audit
+    : process.env.NK_SPLIT === "contrast"
+      ? contrast
+      : full
+).filter((r) => !process.env.NK_SPLIT || r.split === process.env.NK_SPLIT);
+const retries = Number(process.env.NK_EMPTY_RETRIES ?? 0);
+if (![0, 1, 2].includes(retries)) throw Error("Invalid empty retry limit");
+if (process.env.NK_SPLIT === "audit" && +limit !== audit.length)
+  throw Error("Incomplete audit");
 if (!dataset.length || Number(limit) > dataset.length)
   throw Error("평가 집합과 요청 개수를 확인하세요.");
 if (variant === "natural") {
@@ -149,6 +158,12 @@ try {
     ...(process.env.NK_EXPERIMENT
       ? {
           experiment: process.env.NK_EXPERIMENT,
+          ...(process.env.NK_ROUND
+            ? {
+                round: Number(process.env.NK_ROUND),
+                rounds: Number(process.env.NK_ROUNDS),
+              }
+            : {}),
           questions: digest(rows.map((r) => r.id).sort()),
         }
       : {}),
@@ -161,7 +176,10 @@ try {
   )
     throw Error("실험 범위 밖의 응답");
   const remaining = rows.filter((r) => !answers[r.id]).length;
-  if (!preview && remaining > Number(process.env.NK_MAX_CALLS ?? Infinity))
+  if (
+    !preview &&
+    remaining * (1 + retries) > Number(process.env.NK_MAX_CALLS ?? Infinity)
+  )
     throw Error("실행 한도 초과");
   console.log(
     JSON.stringify({
@@ -181,22 +199,25 @@ try {
     for (const row of rows) {
       if (typeof answers[row.id] === "string" && answers[row.id].trim())
         continue;
-      rmSync(observations, { force: true });
       let text;
-      try {
-        text = run(
-          "--permission-mode",
-          "read-only",
-          "--approval-policy",
-          "never",
-          "도구를 사용하지 말고 답변만 작성하세요. " + row.prompt,
-        ).replace(/\r?\n$/, "");
-      } catch (error) {
-        if (String(error.stderr).includes("ACCOUNT_SIGN_IN_REQUIRED"))
-          throw Error(
-            "ACCOUNT_SIGN_IN_REQUIRED · DSH에서 로그인한 뒤 같은 명령으로 재개하세요.",
-          );
-        throw error;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        rmSync(observations, { force: true });
+        try {
+          text = run(
+            "--permission-mode",
+            "read-only",
+            "--approval-policy",
+            "never",
+            "도구를 사용하지 말고 답변만 작성하세요. " + row.prompt,
+          ).replace(/\r?\n$/, "");
+        } catch (error) {
+          if (String(error.stderr).includes("ACCOUNT_SIGN_IN_REQUIRED"))
+            throw Error(
+              "ACCOUNT_SIGN_IN_REQUIRED · DSH에서 로그인한 뒤 같은 명령으로 재개하세요.",
+            );
+          throw error;
+        }
+        if (text.trim()) break;
       }
       if (!text.trim()) throw Error(row.id);
       save(

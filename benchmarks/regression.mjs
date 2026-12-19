@@ -1,12 +1,15 @@
 import { contrast } from "./datasets/contrast.mjs";
 import { verifyPair } from "./protocol.mjs";
+import { audit } from "./datasets/audit.mjs";
 import { full } from "./datasets/full.mjs";
 import { readFileSync } from "node:fs";
 import { evaluate, regressed } from "./evaluate.mjs";
 const [before, after] = process.argv
   .slice(2)
   .map((file) => JSON.parse(readFileSync(file, "utf8")));
-const rows = [...full, ...contrast].filter((r) => Object.hasOwn(before, r.id));
+const rows = [...full, ...contrast, ...audit].filter((r) =>
+  Object.hasOwn(before, r.id),
+);
 if (
   !rows.length ||
   rows.length !== Object.keys(before).length ||
