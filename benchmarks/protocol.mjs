@@ -1,3 +1,4 @@
+import { precision } from "./datasets/precision.mjs";
 import { technical } from "./datasets/technical.mjs";
 import { preservation } from "./datasets/preservation.mjs";
 import { z } from "zod";
@@ -14,6 +15,7 @@ const additionalDatasets = [
   situations,
   preservation,
   technical,
+  precision,
 ];
 const currentRows = [full, ...additionalDatasets].flat();
 
@@ -99,6 +101,8 @@ export function verifyPair(metadata, ids) {
       throw Error("Incomplete situation pairs");
     if (dataset === preservation && ids.length !== preservation.length)
       throw Error("Incomplete preservation pairs");
+    if (dataset === precision && ids.length !== precision.length)
+      throw Error("Incomplete precision comparison");
     if (dataset === technical && ids.length !== technical.length)
       throw Error("Incomplete technical comparison");
     if (

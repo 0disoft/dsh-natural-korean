@@ -252,6 +252,15 @@
     "styleMismatch": "No se aplica a este tipo de documento",
     "modeMismatch": "No se aplica a esta extensión de las instrucciones",
     "missingDependency": "Regla previa inactiva",
-    "formatConflict": "El formato explícito tiene prioridad"
+    "formatConflict": "El formato explícito tiene prioridad",
+    "precisionTitle": "Opciones de precisión",
+    "precisionHelp": "Añade el texto coreano seleccionado como instrucciones globales preferentes. Si falta presupuesto, podrían omitirse otras instrucciones. Al desmarcar las opciones se conserva el presupuesto modificado.",
+    "precision_roles": "Conservar los roles de cada persona",
+    "precision_order": "Respetar el orden de comparación solicitado",
+    "precision_sentence": "Usar oraciones completas cuando se soliciten",
+    "precisionIncluded": "Incluida en la vista previa global",
+    "precisionOmitted": "Excluida de la vista previa global",
+    "precisionBlocked": "Revisa los nombres de las instrucciones, los textos duplicados o el límite de elementos en los ajustes avanzados.",
+    "precisionFit": "Fijar el presupuesto en {count} para incluir todas las instrucciones globales"
   }
 }

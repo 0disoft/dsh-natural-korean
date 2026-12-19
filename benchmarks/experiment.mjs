@@ -1,3 +1,4 @@
+import { precision } from "./datasets/precision.mjs";
 import { technical } from "./datasets/technical.mjs";
 import { preservation } from "./datasets/preservation.mjs";
 import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
@@ -34,6 +35,7 @@ export const schema = z
       "situations",
       "preservation",
       "technical",
+      "precision",
     ]),
     limit: z.int().positive(),
     maxCalls: z.int().nonnegative(),
@@ -69,6 +71,8 @@ export function experiment(cli, raw, dir, execute = false) {
     throw Error("Incomplete situation pairs");
   if (split === "preservation" && limit !== preservation.length)
     throw Error("Incomplete preservation pairs");
+  if (split === "precision" && limit !== precision.length)
+    throw Error("Incomplete precision comparison");
   if (split === "technical" && limit !== technical.length)
     throw Error("Incomplete technical comparison");
   const catalog = new Map();

@@ -1,3 +1,4 @@
+import { PrecisionPanel } from "./precision-panel.js";
 import { CostSettings } from "./cost.js";
 import {
   useText,
@@ -251,6 +252,12 @@ function Editor({ face, state }) {
             t("enable"),
           ),
           h(QuickStyle, { doc, settings, change, select }),
+          h(PrecisionPanel, {
+            doc,
+            change,
+            budget,
+            checked: pending ? null : checked,
+          }),
           h(
             "details",
             { style: { marginBlock: 12 } },

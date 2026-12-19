@@ -252,6 +252,15 @@
     "styleMismatch": "Does not apply to this document type",
     "modeMismatch": "Does not apply at this instruction length",
     "missingDependency": "Prerequisite rule inactive",
-    "formatConflict": "Explicit formatting takes priority"
+    "formatConflict": "Explicit formatting takes priority",
+    "precisionTitle": "Precision options",
+    "precisionHelp": "Add the selected Korean text as preferred global instructions. A tight budget can displace other instructions. Budget changes remain after deselection.",
+    "precision_roles": "Keep people’s roles distinct",
+    "precision_order": "Follow the requested comparison order",
+    "precision_sentence": "Use complete sentences when requested",
+    "precisionIncluded": "Included in the global preview",
+    "precisionOmitted": "Omitted from the global preview",
+    "precisionBlocked": "Check instruction names, duplicate text or the item limit in advanced settings.",
+    "precisionFit": "Set budget to {count} to fit all global instructions"
   }
 }

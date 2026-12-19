@@ -1,3 +1,4 @@
+import { precision } from "./datasets/precision.mjs";
 import { technical } from "./datasets/technical.mjs";
 import { preservation } from "./datasets/preservation.mjs";
 import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
@@ -69,11 +70,14 @@ const sets = new Map(
     acceptance,
     contrast,
     technical,
+    precision,
   }),
 );
 const dataset = (sets.get(split) ?? full).filter(
   (r) => !split || r.split === split,
 );
+if (split === "precision" && +limit !== precision.length)
+  throw Error("Incomplete precision comparison");
 if (split === "technical" && +limit !== technical.length)
   throw Error("Incomplete technical comparison");
 if (

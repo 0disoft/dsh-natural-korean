@@ -252,6 +252,15 @@
     "styleMismatch": "不适用于所选文档类型",
     "modeMismatch": "不适用于所选指令长度",
     "missingDependency": "前置规则未生效",
-    "formatConflict": "优先使用手动指定的格式"
+    "formatConflict": "优先使用手动指定的格式",
+    "precisionTitle": "精确表达（可选）",
+    "precisionHelp": "将选中的韩语文本添加为全局偏好指令。预算不足时可能会省略部分指令。取消选择后，预算更改仍然保留。",
+    "precision_roles": "保留人物关系",
+    "precision_order": "按指定顺序比较",
+    "precision_sentence": "按要求写完整句子",
+    "precisionIncluded": "已包含在全局预览中",
+    "precisionOmitted": "未包含在全局预览中",
+    "precisionBlocked": "请在高级设置中检查指令名称、重复文本或数量限制。",
+    "precisionFit": "将预算设为 {count} 以容纳所有全局指令"
   }
 }

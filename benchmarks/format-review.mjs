@@ -1,3 +1,4 @@
+import { precision } from "./datasets/precision.mjs";
 import { technical } from "./datasets/technical.mjs";
 import { preservation } from "./datasets/preservation.mjs";
 import { situations } from "./datasets/situations.mjs";
@@ -29,6 +30,8 @@ export function reviewFormat(row, text) {
       issues.push("JSON 키·값·자료형 또는 단독 출력");
     return issues;
   }
+  if (row.constraints?.exactTitle && text !== row.constraints.exactTitle)
+    issues.push("제목 원문 확인");
   const { sentences: count, paragraphs, endQuestion } = row.constraints ?? {};
   if (
     row.constraints?.firstLine &&
@@ -63,6 +66,7 @@ if (import.meta.main) {
     ...situations,
     ...preservation,
     ...technical,
+    ...precision,
   ].filter((row) => Object.hasOwn(answers, row.id));
   if (!rows.length) throw Error("문항 ID별 답변 파일이 필요합니다.");
   for (const row of rows) {

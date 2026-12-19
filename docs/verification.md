@@ -118,3 +118,21 @@ On Node 26.15.1, cancellation p95 was under 0.02 ms in each batch of 100 trials.
 The [adoption protocol](../benchmarks/README.md#default-adoption-review-for-147) preserves all 200 sources and adds a JSON output constraint to 20 of them. A dry run on Harness 0.3.0-rc.4 verified distinct plan IDs for the 1.40.0 package and a candidate combining the two default-rule changes. Both selected the same six rules with identical allocation decisions. The plan allows one round of 400 official Flash requests and zero retries. The preflight sent zero requests and did not check authentication.
 
 Synthetic integration checks exercise the review and scoring workflow only. There are no live scores, independent votes or measured quality gains for this candidate yet.
+
+## Version 1.48
+
+The three precision options use ordinary preferred instructions. Existing profiles need no migration. The controls start off. A custom instruction with the same ID and different text, priority or delegation setting is preserved. A project or session can still clear or override inherited instructions. The global preview cannot promise delivery in every scope.
+
+The default Flash budget is 280 units. Preferred instructions can displace optional rules or be omitted under that cap. The settings panel lists budget omissions and offers an explicit increase to fit the full global plan. That increase can also restore other eligible instructions and remains after removing an option. Use the advanced budget field to return to the mode default.
+
+The following measurements use the default style, no glossary and a common cap of 696 units. The planner conservatively prices personal text by UTF-8 size. The measured column counts only the assembled Korean guidance with the pinned Flash tokenizer.
+
+| Options | Planner units used | Measured tokens |
+| --- | ---: | ---: |
+| Off | 280 | 274 |
+| Roles | 407 | 310 |
+| Comparison order | 417 | 312 |
+| Complete sentences | 432 | 319 |
+| All three | 696 | 393 |
+
+All eight combinations were exercised under both cost models with an inherited budget and a project clearing its instructions. A five-arm preflight on Harness 0.3.0-rc.4 matched the prepared plan IDs. The [development protocol](../benchmarks/README.md#precision-options-in-148) made no model calls. Response quality for these options has not been measured.

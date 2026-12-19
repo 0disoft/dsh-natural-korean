@@ -123,6 +123,40 @@ try {
       .locator("xpath=../..")
       .screenshot({ path: process.env.NK_CAPTURE });
   console.log("Verified draft preservation across six interface languages");
+  const precisionPanel = page
+    .locator("details")
+    .filter({
+      has: page.locator("summary").filter({ hasText: "정확한 표현 (선택)" }),
+    });
+  await precisionPanel.locator("summary").click();
+  const checks = precisionPanel.getByRole("checkbox");
+  assert.equal(await checks.count(), 3);
+  for (let i = 0; i < 3; i++) {
+    assert.equal(await checks.nth(i).isChecked(), false);
+    await checks.nth(i).check();
+  }
+  const fit = precisionPanel.getByRole("button");
+  await fit.waitFor();
+  const cap = Number((await fit.innerText()).match(/\d+/)[0]);
+  const beforeFit = JSON.parse(await draftText());
+  assert.equal(beforeFit.instructions.length, 3);
+  assert.equal(beforeFit.budget, undefined);
+  await fit.click();
+  await fit.waitFor({ state: "detached" });
+  await precisionPanel.getByText("전역 미리보기에 포함됨").nth(2).waitFor();
+  assert.equal(JSON.parse(await draftText()).budget.maxTokens, cap);
+  for (let i = 0; i < 3; i++) await checks.nth(i).uncheck();
+  assert.deepEqual(JSON.parse(await draftText()).instructions, []);
+  await page
+    .getByRole("button", { name: "다시 불러오기", exact: true })
+    .click();
+  await page.waitForFunction(
+    () =>
+      !JSON.parse(
+        [...document.querySelectorAll("details textarea")].at(-1).value,
+      ).budget,
+  );
+  console.log("Verified opt-in Korean guidance, explicit budget and removal");
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
   const box = (name) => page.getByRole("combobox", { name, exact: true });
   const preset = box("추천 문체");

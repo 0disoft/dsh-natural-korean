@@ -252,6 +252,15 @@
     "styleMismatch": "Ne s’applique pas à ce type de document",
     "modeMismatch": "Ne s’applique pas à cette longueur de consignes",
     "missingDependency": "Règle requise inactive",
-    "formatConflict": "Le format choisi est prioritaire"
+    "formatConflict": "Le format choisi est prioritaire",
+    "precisionTitle": "Options de précision",
+    "precisionHelp": "Ajoutez les textes coréens sélectionnés aux consignes globales préférées. Un budget insuffisant peut exclure certaines consignes. Le budget modifié est conservé après désélection.",
+    "precision_roles": "Préserver le rôle de chaque personne",
+    "precision_order": "Respecter l’ordre de comparaison demandé",
+    "precision_sentence": "Rédiger des phrases complètes sur demande",
+    "precisionIncluded": "Incluse dans l’aperçu global",
+    "precisionOmitted": "Absente de l’aperçu global",
+    "precisionBlocked": "Vérifiez les noms des consignes, les doublons ou la limite du nombre de consignes dans les paramètres avancés.",
+    "precisionFit": "Fixer le budget à {count} pour inclure toutes les consignes globales"
   }
 }

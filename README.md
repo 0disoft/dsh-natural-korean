@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.47.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.48.0.tgz
 ```
 
 ## Choose a style
@@ -25,6 +25,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.47.0.tgz
 1. Restart DeepSeek Harness and open **Plugins → Natural Korean**.
 2. Pick a **Style preset** and compare the built-in examples. Changing the interface language leaves the Korean instructions and examples intact.
 3. Select **Apply settings**. In a new chat, run `/natural-korean` to inspect the instructions for that session.
+
+Under **Precision options**, select any combination of people’s roles, comparison order and complete sentences. All three start off. Check the global preview for omitted instructions. The budget button raises the limit for the full global plan only when you select it. Turning the options off leaves that limit in place.
 
 ![Natural Korean settings in DeepSeek Harness](docs/images/settings-en.png)
 

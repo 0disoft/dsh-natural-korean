@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.48.0
+
+- Add three optional Korean instructions for people’s roles, comparison order and complete sentences. The default rule text, budgets and configuration schema remain unchanged.
+- Show which options fit the global preview in all six interface languages. Offer an explicit budget increase and preserve edited instructions.
+- Add a 12-question development comparison with isolated and combined options and a title control.
+
 ## v1.47.0
 
 - Freeze a 200-source comparison of the 1.40.0 default and the combined preservation and explanation candidate. Include 20 JSON controls without increasing the request budget.
