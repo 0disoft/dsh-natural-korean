@@ -161,3 +161,47 @@ test("예산 편집은 연결 프로필보다 우선하고 삭제하면 상속�
   assert.equal(edit(global, "600").budget.maxTokens, 600);
   assert.equal(edit(global, "").budget, undefined);
 });
+
+test("An invalid first document keeps instructions off until a live configuration succeeds", () => {
+  const input = { document: "{", extra: "legacy fallback" };
+  const run = runtime(input);
+  const header = { id: "active" };
+  function stopped(result) {
+    assert.match(result.error, /설정 거부.*지침 중지/);
+    assert.equal(result.plan.enabled, false);
+    assert.equal(result.plan.text, "");
+    assert.deepEqual(result.plan.active, []);
+    assert.equal(result.plan.used, 0);
+  }
+  stopped(run(header, false));
+  stopped(run(header));
+  stopped(run(header));
+
+  const valid = JSON.stringify({
+    schemaVersion: 1,
+    revision: 7,
+    sessions: { active: { instructions: [{ id: "memo", text: "approved" }] } },
+  });
+  input.document = valid;
+  const preview = run(header, false);
+  assert.equal(preview.error, "");
+  assert.match(preview.plan.text, /approved/);
+
+  // An invalid sibling rejects the whole document, even for the valid header.
+  const invalid = JSON.stringify({
+    ...JSON.parse(valid),
+    projects: { "/other": { budget: { maxTokens: 1 } } },
+  });
+  input.document = invalid;
+  stopped(run(header));
+  input.document = valid;
+  const live = run(header);
+  assert.deepEqual(live, preview);
+  assert.equal(live.plan.revision, 7);
+  assert.doesNotMatch(live.plan.text, /legacy fallback/);
+
+  input.document = invalid;
+  const retained = run(header);
+  assert.match(retained.error, /이전 설정 유지.*budget/);
+  assert.deepEqual(retained.plan, live.plan);
+});
