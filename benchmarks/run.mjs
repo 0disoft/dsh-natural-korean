@@ -1,5 +1,5 @@
 import { situations } from "./datasets/situations.mjs";
-import { hostSchema } from "./host-schema.mjs";
+import { hostSchema, hostVersion } from "./host-schema.mjs";
 import { audit } from "./datasets/audit.mjs";
 import { contrast } from "./datasets/contrast.mjs";
 // Opt-in only. The host may persist benchmark sessions in its own history.
@@ -161,9 +161,7 @@ try {
     plan,
     prompt:
       plan?.contentHash ?? (main ? digest(readFileSync(main, "utf8")) : null),
-    host: execFileSync(process.execPath, [resolve(cli), "--version"], {
-      encoding: "utf8",
-    }).trim(),
+    host: hostVersion(resolve(cli)),
     ...(process.env.NK_EXPERIMENT
       ? {
           experiment: process.env.NK_EXPERIMENT,

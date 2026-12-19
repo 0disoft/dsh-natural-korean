@@ -1,3 +1,4 @@
+import { hostVersion } from "../benchmarks/host-schema.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -65,7 +66,7 @@ stage("budget", () => {
   return rows.length;
 });
 for (const host of hosts)
-  stage("web-" + node(host, "--version").trim(), () =>
+  stage("web-" + hostVersion(host), () =>
     node("scripts/web.mjs", host, file).trim(),
   );
 if (process.env.NK_BEFORE || process.env.NK_AFTER)

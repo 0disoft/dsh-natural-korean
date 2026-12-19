@@ -10,6 +10,7 @@ import {
   writeFileSync,
   readFileSync,
 } from "node:fs";
+import { hostVersion } from "../../benchmarks/host-schema.mjs";
 import { contrast } from "../../benchmarks/datasets/contrast.mjs";
 import { evaluate } from "../../benchmarks/evaluate.mjs";
 import { digest, resume } from "../../benchmarks/session.mjs";
@@ -243,4 +244,19 @@ test("Reserved record names cannot silently disappear from settings or task bind
       /tasks\.__proto__/,
     );
     assert.equal(existsSync(output), false);
+  }));
+
+test("Host version lookup times out on a stalled CLI and preserves normal version output", () =>
+  temp((path) => {
+    const cli = path("version.mjs");
+    writeFileSync(
+      cli,
+      'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000);',
+    );
+    assert.throws(() => hostVersion(cli, 1000), { code: "ETIMEDOUT" });
+    writeFileSync(
+      cli,
+      'if (process.argv[2] === "--version") console.log("0.3.0-rc.4");',
+    );
+    assert.equal(hostVersion(cli), "0.3.0-rc.4");
   }));

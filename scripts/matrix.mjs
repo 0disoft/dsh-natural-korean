@@ -1,12 +1,11 @@
+import { hostVersion } from "../benchmarks/host-schema.mjs";
 import hosts from "./test-hosts.json" with { type: "json" };
 import { execFileSync } from "node:child_process";
 import pkg from "../package.json" with { type: "json" };
 import assert from "node:assert/strict";
 const versions = new Set(hosts);
 for (const cli of process.argv.slice(2)) {
-  const v = execFileSync(process.execPath, [cli, "--version"], {
-    encoding: "utf8",
-  }).trim();
+  const v = hostVersion(cli);
   assert.ok(versions.delete(v), v);
   execFileSync(
     process.execPath,

@@ -1,4 +1,14 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+
+export function hostVersion(cli, timeout = 30_000) {
+  return execFileSync(process.execPath, [cli, "--version"], {
+    encoding: "utf8",
+    timeout,
+    killSignal: "SIGKILL",
+  }).trim();
+}
+
 export function hostSchema(run) {
   let schema;
   try {
