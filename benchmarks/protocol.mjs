@@ -1,10 +1,11 @@
+import { preservation } from "./datasets/preservation.mjs";
 import { z } from "zod";
 import { situations } from "./datasets/situations.mjs";
 import { contrast, legacyContrast } from "./datasets/contrast.mjs";
 import { digest } from "./session.mjs";
 import { audit } from "./datasets/audit.mjs";
 import { full, legacyFull, previousFull } from "./datasets/full.mjs";
-const additionalDatasets = [contrast, audit, situations];
+const additionalDatasets = [contrast, audit, situations, preservation];
 const currentRows = [full, ...additionalDatasets].flat();
 
 export function reviewRows(selection, { template = false } = {}) {
@@ -87,6 +88,8 @@ export function verifyPair(metadata, ids) {
     const dataset = datasets.find((d) => digest(d) === m.dataset);
     if (dataset === situations && ids.length !== situations.length)
       throw Error("Incomplete situation pairs");
+    if (dataset === preservation && ids.length !== preservation.length)
+      throw Error("Incomplete preservation pairs");
     if (dataset === audit && ids.length !== audit.length)
       throw Error("Incomplete audit");
     if (!dataset || ids.some((id) => !dataset.some((row) => row.id === id)))

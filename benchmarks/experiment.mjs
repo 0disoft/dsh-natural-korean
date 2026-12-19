@@ -1,3 +1,4 @@
+import { preservation } from "./datasets/preservation.mjs";
 import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
 import { situations } from "./datasets/situations.mjs";
 import { execFileSync } from "node:child_process";
@@ -29,6 +30,7 @@ export const schema = z
       "contrast",
       "audit",
       "situations",
+      "preservation",
     ]),
     limit: z.int().positive(),
     maxCalls: z.int().nonnegative(),
@@ -62,6 +64,8 @@ export function experiment(cli, raw, dir, execute = false) {
     throw Error("Audit requires all 200 questions");
   if (split === "situations" && limit !== situations.length)
     throw Error("Incomplete situation pairs");
+  if (split === "preservation" && limit !== preservation.length)
+    throw Error("Incomplete preservation pairs");
   const catalog = new Map();
   const matrix = arms.map((arm) => {
     const name = arm.preset ?? preset;

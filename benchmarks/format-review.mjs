@@ -1,3 +1,4 @@
+import { preservation } from "./datasets/preservation.mjs";
 import { situations } from "./datasets/situations.mjs";
 // Diagnostics for known benchmark templates only. Keep heuristic counts out of scores.
 import { readFileSync } from "node:fs";
@@ -23,6 +24,11 @@ export function reviewFormat(row, text) {
     return issues;
   }
   const { sentences: count, paragraphs, endQuestion } = row.constraints ?? {};
+  if (
+    row.constraints?.firstLine &&
+    text.split(/\r?\n/, 1)[0] !== row.constraints.firstLine
+  )
+    issues.push("첫 줄 명령 확인");
   if (count) {
     const actual = Array.from(sentences.segment(text)).filter((s) =>
       s.segment.trim(),
@@ -40,8 +46,8 @@ export function reviewFormat(row, text) {
 
 if (import.meta.main) {
   const answers = JSON.parse(readFileSync(process.argv[2], "utf8"));
-  const rows = [...full, ...audit, ...situations].filter((row) =>
-    Object.hasOwn(answers, row.id),
+  const rows = [...full, ...audit, ...situations, ...preservation].filter(
+    (row) => Object.hasOwn(answers, row.id),
   );
   if (!rows.length) throw Error("문항 ID별 답변 파일이 필요합니다.");
   for (const row of rows) {

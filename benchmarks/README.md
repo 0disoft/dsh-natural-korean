@@ -72,6 +72,20 @@ For example, when answer B reverses a requirement, fill in the review as follows
 
 After locking the votes, the operator runs `node benchmarks/score.mjs <review-dir> rater.json`. The `reviews` array counts coverage by pair and findings by side for each rater in file order. Multiple findings can refer to one answer. The CLI omits quotes and notes. For local inspection, `readReview(dir, files).raters` retains each decoded review with `first` and `second` referring to the input order of `blind.mjs`. Keep this data private.
 
+## Compare mandatory preservation wording
+
+After building, run the following commands from the checkout. The first command needs Python with the tokenizers package and the pinned Flash tokenizer. Preparation and preview make no generation requests.
+
+```sh
+python3 benchmarks/token-count.py "$NK_TOKENIZER" --preservation
+trial=$(node benchmarks/preservation.mjs)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+The plan uses two isolated plugin copies under `.local/`. Only the candidate copy substitutes the mandatory clause and its cost key. Both plans must select the same rules at the same costs, with distinct content and bundle IDs. The standard plugin and existing receipts stay unchanged. The plan covers 120 generations with no blank retries if explicitly executed.
+
+The preservation development split requires all 60 questions. Eighteen scenarios each appear twice in opposite clause order. The other 24 check commands, customer-facing register and JSON. Pass the candidate file first to `blind.mjs`. Read both answers in full and check each fact against its subject, condition and direction. Flag reversals separately from omissions, even when both sides fail. A correct set of numbers alone does not establish correct direction. Count affected answers once per side, cluster both orders by source, and inspect first-line, register and JSON regressions separately. Keep the baseline unless reversals decrease without regressions on those controls. Keep the independent audit sealed.
+
 ## Independent audit
 
 Use split `audit` and limit 200 only after freezing all settings. Budget for every arm and round. The audit has ten groups of twenty original situations and no development paraphrases. Keep generated data under `.local/`. Separate the operator holding the key from reviewers. Finish and lock all votes before decoding results or sharing any aggregate with developers. Use a fresh independent set once findings guide changes.

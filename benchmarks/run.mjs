@@ -1,3 +1,4 @@
+import { preservation } from "./datasets/preservation.mjs";
 import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
 import { situations } from "./datasets/situations.mjs";
 import { hostSchema, hostVersion } from "./host-schema.mjs";
@@ -58,13 +59,15 @@ const options =
         ? { style: "개발", mode: "상세" }
         : {};
 const dataset = (
-  process.env.NK_SPLIT === "situations"
-    ? situations
-    : process.env.NK_SPLIT === "audit"
-      ? audit
-      : process.env.NK_SPLIT === "contrast"
-        ? contrast
-        : full
+  process.env.NK_SPLIT === "preservation"
+    ? preservation
+    : process.env.NK_SPLIT === "situations"
+      ? situations
+      : process.env.NK_SPLIT === "audit"
+        ? audit
+        : process.env.NK_SPLIT === "contrast"
+          ? contrast
+          : full
 ).filter((r) => !process.env.NK_SPLIT || r.split === process.env.NK_SPLIT);
 if (
   dataset.length &&
@@ -72,6 +75,8 @@ if (
   +limit !== situations.length
 )
   throw Error("Incomplete situation pairs");
+if (process.env.NK_SPLIT === "preservation" && +limit !== preservation.length)
+  throw Error("Incomplete preservation pairs");
 const retryLimit = emptyRetryLimit.safeParse(
   process.env.NK_EMPTY_RETRIES === undefined
     ? undefined

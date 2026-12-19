@@ -15,7 +15,18 @@ def cost(text):
 prefix, expected = json.loads(subprocess.check_output(["node","--input-type=module","-e",
     "import {glossaryPrefix,prefixTokens} from './dist/v1/glossary.js';console.log(JSON.stringify([glossaryPrefix,prefixTokens]))"]))
 assert cost(prefix) == expected, "glossary prefix cost changed"
-if "--generate" in sys.argv:
+if "--preservation" in sys.argv:
+    baseline, candidate, expected = json.loads(subprocess.check_output([
+        "node", "--input-type=module", "-e",
+        """import {candidate} from './benchmarks/preservation.mjs';
+        import {rules} from './dist/rules/registry.js';
+        import {costs} from './dist/prompt/costs.js';
+        console.log(JSON.stringify([rules.preservation, candidate, costs[rules.preservation]]))"""
+    ]))
+    assert cost(candidate) == cost(baseline) == expected, "preservation rule cost changed"
+    assert len(candidate.encode()) == len(baseline.encode()), "UTF-8 budget changed"
+    print("Preservation", expected, "tokens,", len(candidate.encode()), "bytes")
+elif "--generate" in sys.argv:
     script = """import {rules} from './dist/rules/registry.js';
 import {compact,extended,contextual} from './dist/v1/variants.js';import {presets} from './dist/profiles/presets.js';
 console.log(JSON.stringify([...Object.values(compact),...Object.values(contextual),...Object.values(extended),...Object.values(rules),...Object.values(presets).flatMap(Object.values), "문체 선호 사항: "]))"""

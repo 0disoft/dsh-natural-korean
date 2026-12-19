@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.42.0
+
+- Add a 60-question development comparison for preserving obligations, exceptions and before-and-after values in short summaries. Check both clause orders and protect first-line commands, formal register and JSON output.
+- Stage alternate mandatory wording in an isolated build with matching Flash and UTF-8 budgets. Keep the installed instructions unchanged pending model evaluation.
+
 ## v1.41.0
 
 - Record full, excerpt or unknown coverage for blind reviews. Attach exact evidence to meaning reversals, omissions, accuracy issues, format problems and wording preferences.
