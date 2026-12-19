@@ -278,3 +278,31 @@ test("Multiline collisions stay literal while unrelated equal-cost lines share c
     );
   }
 });
+
+test("Late projects still reuse identical comparison shapes after 1,024 distinct pairs", () => {
+  const raw = workload("nested");
+  raw.children = "local";
+  raw.projects = Object.fromEntries(
+    Array.from({ length: 399 }, (_, i) => [
+      "/p" + i,
+      { glossary: [{ term: "Term" + i }] },
+    ]),
+  );
+  const a = config(raw);
+  const b = config({ ...raw, defaults: { length: "short" } });
+  let reads = 0;
+  // Count profile resolutions through a document field, without timing the host.
+  const counted = {
+    ...a,
+    get enabled() {
+      reads++;
+      return a.enabled;
+    },
+  };
+  const rows = impactDetails(counted, b);
+  assert.equal(rows.length, 20000);
+  assert.equal(rows.at(-1).scope, "/p398 · session:s48");
+  assert.equal(rows.at(-1).effects.main, "output");
+  // Each project needs only the default, two-byte and three-byte session shapes.
+  assert.ok(reads < 400 * 4, "Unexpected repeated resolutions: " + reads);
+});

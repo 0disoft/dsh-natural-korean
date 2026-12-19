@@ -193,11 +193,19 @@ export function* impactSteps(
     }
     const key =
       group.path.shape + ":" + group.task.shape + ":" + group.session.shape;
+    // Once all three axes reach their last matching bucket, this key
+    // cannot occur again. Leave room for later projects and sessions.
+    const last =
+      group.path.lastOfShape &&
+      group.task.lastOfShape &&
+      group.session.lastOfShape;
     let detail;
-    if (memo.has(key)) detail = memo.get(key);
-    else {
+    if (memo.has(key)) {
+      detail = memo.get(key);
+      if (last) memo.delete(key);
+    } else {
       detail = describe(group.header);
-      if (memo.size < 1024) memo.set(key, detail);
+      if (!last && memo.size < 1024) memo.set(key, detail);
     }
     if (!detail) {
       yield undefined;

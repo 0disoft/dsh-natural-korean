@@ -5,6 +5,7 @@ import type { ConfigV1, Layer } from "./schema.js";
 export type Member = { key: string | undefined; index: number };
 type Bucket = {
   shape: number;
+  lastOfShape: boolean;
   signature: string;
   members: Member[];
   changed: boolean;
@@ -51,7 +52,7 @@ function* buckets(
   dirty: Set<string>,
 ) {
   const groups = new Map<string, Bucket>();
-  const shapes = new Map<string, number>();
+  const shapes = new Map<string, Bucket>();
   const all = [undefined, ...keys];
   for (const [index, key] of all.entries()) {
     if (index % 32 === 0) yield;
@@ -98,9 +99,16 @@ function* buckets(
             (_, value) => replacements?.get(value) ?? value,
           )
         : id;
-      const shape = shapes.get(shapeKey) ?? shapes.size;
-      shapes.set(shapeKey, shape);
-      group = { shape, signature: id, members: [], changed: a !== b };
+      const previous = shapes.get(shapeKey);
+      if (previous) previous.lastOfShape = false;
+      group = {
+        shape: previous?.shape ?? shapes.size,
+        lastOfShape: true,
+        signature: id,
+        members: [],
+        changed: a !== b,
+      };
+      shapes.set(shapeKey, group);
       groups.set(id, group);
     }
     if (affected) group.changed = true;
