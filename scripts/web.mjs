@@ -1,3 +1,4 @@
+import { workload } from "../benchmarks/personalized.mjs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { recommendations } from "../client/preferences.js";
@@ -205,45 +206,65 @@ try {
       Array.from({ length: 49 }, (_, i) => ["s" + i, {}]),
     ),
   };
-  const timing = await editor.evaluate(
-    (el, value) =>
-      new Promise((resolve, reject) => {
-        const root = el.closest("section");
-        let longest = 0;
-        const start = performance.now();
-        const observer = new PerformanceObserver((entries) => {
-          for (const e of entries.getEntries())
-            if (e.startTime >= start) longest = Math.max(longest, e.duration);
-        });
-        observer.observe({ entryTypes: ["longtask"] });
-        const timeout = setTimeout(() => {
-          observer.disconnect();
-          reject(Error("영향 요약 시간 초과"));
-        }, 10000);
-        const tick = () => {
-          const summary = [...root.querySelectorAll("summary")].find((s) =>
-            s.textContent.includes("10000곳"),
-          );
-          if (!summary) {
-            requestAnimationFrame(tick);
-            return;
-          }
-          const summaryMs = performance.now() - start;
-          clearTimeout(timeout);
-          requestAnimationFrame(() => {
-            observer.disconnect();
-            resolve({ summaryMs, longest });
+  const measureEdit = (input, count) =>
+    editor.evaluate(
+      (el, { value, count }) =>
+        new Promise((resolve, reject) => {
+          const root = el.closest("section");
+          let longest = 0,
+            firstUpdateMs,
+            frames = 0,
+            worstFrameMs = 0,
+            prior = performance.now();
+          const start = performance.now();
+          const observer = new PerformanceObserver((entries) => {
+            for (const e of entries.getEntries())
+              if (e.startTime >= start) longest = Math.max(longest, e.duration);
           });
-        };
-        Object.getOwnPropertyDescriptor(
-          HTMLTextAreaElement.prototype,
-          "value",
-        ).set.call(el, value);
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        requestAnimationFrame(tick);
-      }),
-    JSON.stringify(large),
-  );
+          observer.observe({ entryTypes: ["longtask"] });
+          const timeout = setTimeout(() => {
+            observer.disconnect();
+            reject(Error("영향 요약 시간 초과"));
+          }, 10000);
+          const tick = () => {
+            const now = performance.now();
+            worstFrameMs = Math.max(worstFrameMs, now - prior);
+            prior = now;
+            frames++;
+            const summary = [...root.querySelectorAll("summary")].find((s) =>
+              s.textContent.includes("변경되는 범위"),
+            );
+            if (summary) firstUpdateMs ??= now - start;
+            if (
+              !summary?.textContent.includes(count + "곳") ||
+              summary.textContent.includes("계산 중")
+            ) {
+              requestAnimationFrame(tick);
+              return;
+            }
+            const summaryMs = performance.now() - start;
+            clearTimeout(timeout);
+            requestAnimationFrame(() => {
+              observer.disconnect();
+              resolve({
+                firstUpdateMs,
+                summaryMs,
+                longest,
+                frames,
+                worstFrameMs,
+              });
+            });
+          };
+          Object.getOwnPropertyDescriptor(
+            HTMLTextAreaElement.prototype,
+            "value",
+          ).set.call(el, value);
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          requestAnimationFrame(tick);
+        }),
+      { value: JSON.stringify(input), count },
+    );
+  const timing = await measureEdit(large, 10000);
   console.log("1만 조합 입력 후 요약과 50ms 이상 장기 작업(ms)", timing);
   const largeSummary = page.locator("summary").filter({ hasText: "10000곳" });
   await largeSummary.click();
@@ -258,6 +279,18 @@ try {
     .getByRole("button", { name: "다시 불러오기", exact: true })
     .click();
   await largeSummary.waitFor({ state: "detached" });
+  const personalized = await measureEdit(
+    { ...workload("nested"), defaults: { length: "short" } },
+    5000,
+  );
+  console.log("Personalized 5,000-context edit (ms)", personalized);
+  await page
+    .getByRole("button", { name: "다시 불러오기", exact: true })
+    .click();
+  await page
+    .locator("summary")
+    .filter({ hasText: "5000곳" })
+    .waitFor({ state: "detached" });
   await page
     .getByText(recommendations.natural.example, { exact: true })
     .waitFor();

@@ -1,5 +1,5 @@
 import { failure, diagnosticsOf } from "./diagnostics.js";
-import { contexts } from "./contexts.js";
+import { contexts, affectedProfiles, affectedLayer } from "./contexts.js";
 import { parseConfig, type ConfigV1, type Layer } from "./schema.js";
 import { freeze, resolveProfile } from "./profile.js";
 import { checkPlan } from "./planner.js";
@@ -13,8 +13,7 @@ function constraints(layer: Layer) {
     ),
   };
 }
-// Only keep successful combinations of the previous document. A changed shared
-// profile or global setting invalidates all proofs, including indirect uses.
+// Publish the profile graph and axis proofs together, only after a complete pass.
 export function validationSteps() {
   function proofs() {
     return {
@@ -23,17 +22,21 @@ export function validationSteps() {
       sessions: new Set<string>(),
     };
   }
-  let base: string | undefined,
+  let previous: ConfigV1["profiles"],
+    base: string | undefined,
     proven = proofs();
   return function* (input: unknown) {
     const doc = parseConfig(input);
-    const { projects, sessions, tasks, revision, ...global } = doc;
+    const { projects, sessions, tasks, revision, profiles, ...global } = doc;
+    const prior = proven;
+    const dirty = affectedProfiles(previous, profiles);
     const signature = JSON.stringify(global);
-    if (signature !== base)
-      for (const id of Object.keys(doc.profiles ?? {})) {
-        yield;
-        resolveProfile({ ...doc, defaults: { use: [id] } });
-      }
+    const reuse = signature === base && !affectedLayer(doc.defaults, dirty);
+    for (const id of Object.keys(profiles ?? {})) {
+      if (reuse && !dirty.has(id)) continue;
+      yield;
+      resolveProfile({ ...doc, defaults: { use: [id] } });
+    }
     // Local and delegated children start with the main plan. Disabled children
     // emit no rules. Only light mode has independent local budget constraints.
     const origins =
@@ -41,7 +44,7 @@ export function validationSteps() {
     // With no comparison document, contexts visits the full Cartesian product.
     // Publish its three axes only after every combination has succeeded.
     const next = proofs();
-    for (const group of contexts(doc, undefined, constraints)) {
+    for (const group of contexts(doc, undefined, constraints, dirty)) {
       yield;
       if (!group) continue;
       const { task, path, session } = group;
@@ -49,10 +52,13 @@ export function validationSteps() {
       next.paths.add(path.signature);
       next.sessions.add(session.signature);
       if (
-        base === signature &&
-        proven.tasks.has(task.signature) &&
-        proven.paths.has(path.signature) &&
-        proven.sessions.has(session.signature)
+        reuse &&
+        !path.changed &&
+        !task.changed &&
+        !session.changed &&
+        prior.tasks.has(task.signature) &&
+        prior.paths.has(path.signature) &&
+        prior.sessions.has(session.signature)
       )
         continue;
       for (const origin of origins) {
@@ -89,6 +95,7 @@ export function validationSteps() {
         }
       }
     }
+    previous = profiles;
     base = signature;
     proven = next;
     return freeze(doc);

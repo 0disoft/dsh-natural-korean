@@ -4,92 +4,25 @@ import { light } from "./light.js";
 import { costs } from "../prompt/costs.js";
 import { instructionCost } from "./budget.js";
 import { tokenizerInfo } from "./budget.js";
-import { compact, extended, contextual, nuance } from "./variants.js";
+import { ruleSequence, chooseVariant, reservations } from "./rule-order.js";
 import { labels } from "./schema.js";
-import { ids, meta, rules, type Id } from "../rules/registry.js";
+import { meta, type Id } from "../rules/registry.js";
 import { keys, preference } from "../profiles/presets.js";
 import { SECTION } from "../plugin/section.js";
 import { freeze, type Profile } from "./profile.js";
 type Decision = { variant?: string; id: string; reason: string; cost: number };
-const ordered = [...ids].sort((a, b) => meta[b].priority - meta[a].priority);
-function ruleSequence(policy: Profile["policy"], validating: boolean) {
-  const required = new Set(
-    ordered.filter((id) => meta[id].required || policy[id] === "require"),
-  );
-  const neededBy = new Map<Id, Id>();
-  for (const id of required)
-    for (const parent of meta[id].requires ?? []) {
-      const dependency = parent as Id;
-      if (!required.has(dependency)) neededBy.set(dependency, id);
-      required.add(dependency);
-    }
-  const sequence: Id[] = [];
-  function enqueue(id: Id) {
-    if (sequence.includes(id)) return;
-    for (const dep of meta[id].requires ?? []) enqueue(dep as Id);
-    sequence.push(id);
-  }
-  for (const id of ordered) if (required.has(id)) enqueue(id);
-  const boundary = sequence.length;
-  // Optional rules and preferred instructions follow all required dependencies.
-  if (!validating) {
-    for (const id of ordered) if (policy[id] === "prefer") enqueue(id);
-    for (const id of ordered) enqueue(id);
-  }
-  return { required, neededBy, sequence, boundary };
-}
-
-function chooseVariant(
+function createAllocation(
   profile: Profile,
-  id: Id,
-  mode: string,
-  must: boolean,
-  available: number,
-  price: (text: string, variant?: string) => number,
+  details: boolean,
+  validating: boolean,
+  lightIndex?: number,
 ) {
-  const variants: [string, string][] = [["standard", rules[id]]];
-  if (profile.adaptive) {
-    if (mode === "상세" && extended[id])
-      variants.unshift(["detailed", extended[id]]);
-    if (compact[id]) variants.push(["compact", compact[id]]);
-  }
-  const candidate = profile.experiment?.variants[id];
-  if (profile.adaptive && !must && candidate) {
-    if (candidate === "contextual" || candidate === "nuance") {
-      const text = (candidate === "nuance" ? nuance : contextual)[id];
-      if (text) variants.unshift([candidate, text]);
-    }
-    variants.sort(
-      ([a], [b]) => Number(b === candidate) - Number(a === candidate),
-    );
-  }
-  return (
-    variants.find(([kind, text]) => text && price(text, kind) <= available) ??
-    variants.at(-1)!
-  );
-}
-
-function select(profile: Profile, purpose: "plan" | "text" | "validate") {
-  const details = purpose === "plan";
-  const validating = purpose === "validate";
-  const { settings, policy, budget, enabled } = profile;
-  const local = (key: keyof typeof labels) =>
-    (labels[key] as Record<string, string>)[settings[key]];
-  const mode = local("mode"),
-    style = local("style");
-  const prefKeys = keys.filter((k) => preference(k, local(k)));
-  const prefs = prefKeys.map((k) => preference(k, local(k)));
-  const brief = mode === "경량" && prefs.length ? light(settings) : undefined;
-  const choices = brief ? [brief.text] : prefs;
-  const price = (text: string, variant?: string) =>
-    instructionCost(profile.costModel, text, variant);
-  let glossaryUsage:
-    { included: number; total: number; fullCost: number } | undefined;
+  const budget = profile.budget;
   const decisions: Decision[] = [],
     errors: string[] = [],
     blocks: string[] = [],
     tail: string[] = [];
-  const active: Id[] = [];
+
   const diagnostics: Diagnostic[] = [];
   // Boundaries refer to the rendered text. No user text is copied to receipts.
   const spans: { decision: number; start: number; length: number }[] = [];
@@ -107,7 +40,7 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
       profile.costModel,
       text,
       variant,
-      id === "profile" ? brief?.index : undefined,
+      id === "profile" ? lightIndex : undefined,
     ),
   ) {
     if (used + n > budget) {
@@ -140,6 +73,46 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
     used += n;
     return true;
   }
+  return {
+    add,
+    blocks,
+    tail,
+    decisions,
+    errors,
+    diagnostics,
+    remaining: () => budget - used,
+    finish() {
+      const text =
+        validating || errors.length ? "" : [...blocks, ...tail].join("\n");
+      return { text, spans, blockSize, decisions, errors, diagnostics, used };
+    },
+  };
+}
+
+function select(profile: Profile, purpose: "plan" | "text" | "validate") {
+  const details = purpose === "plan";
+  const validating = purpose === "validate";
+  const { settings, policy, enabled } = profile;
+  const local = (key: keyof typeof labels) =>
+    (labels[key] as Record<string, string>)[settings[key]];
+  const mode = local("mode"),
+    style = local("style");
+  const prefKeys = keys.filter((k) => preference(k, local(k)));
+  const prefs = prefKeys.map((k) => preference(k, local(k)));
+  const brief = mode === "경량" && prefs.length ? light(settings) : undefined;
+  const choices = brief ? [brief.text] : prefs;
+  const price = (text: string, variant?: string) =>
+    instructionCost(profile.costModel, text, variant);
+  let glossaryUsage:
+    { included: number; total: number; fullCost: number } | undefined;
+  const allocation = createAllocation(
+    profile,
+    details,
+    validating,
+    brief?.index,
+  );
+  const { blocks, tail, decisions, errors, diagnostics, add } = allocation;
+  const active: Id[] = [];
   if (enabled) {
     for (const text of choices) add("profile", text, true, tail);
     for (const instr of profile.instructions)
@@ -149,12 +122,15 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
       policy,
       validating,
     );
+    const reserved = profile.adaptive
+      ? reservations(sequence, boundary, price)
+      : undefined;
     function allocateGlossary() {
       if (!profile.glossary?.length) return;
       const fit = fitGlossary(
         profile.glossary,
         profile.costModel,
-        budget - used,
+        allocation.remaining(),
         profile.glossaryPolicy === "priority",
       );
       add("glossary", fit.text, false, tail, undefined, fit.cost);
@@ -212,13 +188,7 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
         }
         continue;
       }
-      const reserve = profile.adaptive
-        ? sequence
-            .slice(index + 1)
-            .filter((k) => required.has(k))
-            .reduce((n, k) => n + price(compact[k] ?? rules[k]), 0)
-        : 0;
-      const available = budget - used - reserve;
+      const available = allocation.remaining() - (reserved?.[index] ?? 0);
       const [variant, body] = chooseVariant(
         profile,
         id,
@@ -234,21 +204,7 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
     if (!validating && profile.glossaryPolicy === "styleFirst")
       allocateGlossary();
   }
-  const text =
-    validating || errors.length ? "" : [...blocks, ...tail].join("\n");
-  return {
-    text,
-    spans,
-    blockSize,
-    glossaryUsage,
-    decisions,
-    errors,
-    diagnostics,
-    brief,
-    prefKeys,
-    used,
-    active,
-  };
+  return { ...allocation.finish(), glossaryUsage, brief, prefKeys, active };
 }
 function remedies(errors: string[]) {
   return errors.map((e) =>
@@ -265,6 +221,23 @@ export function checkPlan(profile: Profile) {
   const { errors, diagnostics } = select(profile, "validate");
   return { errors, diagnostics, remedies: remedies(errors) };
 }
+// Only successful plans can share a body. Revision and provenance belong
+// to the caller and must always come from the current resolved profile.
+export function renderKey(p: Profile) {
+  return JSON.stringify([
+    p.enabled,
+    p.settings,
+    p.policy,
+    p.budget,
+    p.adaptive,
+    p.costModel,
+    p.experiment,
+    p.instructions,
+    p.glossary,
+    p.glossaryPolicy,
+  ]);
+}
+
 export function compileText(profile: Profile) {
   return select(profile, "text").text;
 }

@@ -61,3 +61,9 @@ node benchmarks/experiment.mjs "$DSH_BIN_JS" benchmarks/situations.json .local/s
 ```
 
 The plan schedules 96 generation requests across two rounds with no retries. Only an explicit `--execute` starts generation. Use `candidate.json` first and `previous.json` second when creating each blind review. For style-specific comparisons, supply the same global configuration file via `config` on both arms and use a separate directory per style. The default comparison alone cannot evaluate rules that activate only for business, reporting, technical or detailed settings. Review outcomes within each pair and keep them separate from the historical holdout and independent audit.
+
+## Personalized settings benchmark
+
+After building, run `npm run bench` for all performance scenarios or `node benchmarks/personalized.mjs` for the 5,000-context comparison. The workload includes 99 projects and 49 sessions plus their defaults. The first two scenarios compare identical and distinct preferred instructions. The third adds project glossaries and three levels of profile references. Ten projects inherit the edited profile.
+
+Each synchronous duration is the median of three measurements. `fullMs` expands all rows, `pageMs` reads the first 50, and `editMs` measures a warm profile edit. `firstUpdateMs` and `scheduledMs` measure one run through the editor scheduler in Node. Use the isolated Chrome check in `scripts/web.mjs` for frame intervals, long tasks and visible summary times. It measures pasting a complete document, including validation and rendering. Keep benchmarks separate from other CPU-heavy jobs.

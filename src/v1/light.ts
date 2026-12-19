@@ -28,3 +28,8 @@ export function lightSamples() {
     )
     .map(light);
 }
+
+const prefixes = Object.values(titles).map((title) => title + " ");
+export function mayBeLightPreference(text: string) {
+  return prefixes.some((prefix) => text.startsWith(prefix));
+}

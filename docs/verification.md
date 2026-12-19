@@ -18,6 +18,25 @@ With the same two terms as in 1.35, style-first allocation keeps all six active 
 
 The 10,368 personal-instruction combinations produced byte-identical output to 1.35. Maximum measured Flash counts remain 117, 274 and 490 for light, standard and detailed modes. This comparison measures prompt assembly only.
 
+## Version 1.40
+
+We compared the 1.39.0 package with the local build on Linux and Node 26.15.1. For each workload we alternated versions over five runs per version. Each cell below is the median of the five run medians, with three synchronous measurements per run. The same 99 projects and 49 sessions plus defaults yield 5,000 combinations.
+
+| Operation | 1.39.0 (ms) | 1.40.0 (ms) |
+| --- | ---: | ---: |
+| Expand changes with repeated instructions | 7.82 | 7.02 |
+| Expand changes with distinct instructions | 615.37 | 13.49 |
+| Expand changes with distinct instructions, glossaries and linked profiles | 671.77 | 55.60 |
+| Revalidate a shared profile edit in the linked workload | 8.23 | 3.95 |
+
+The distinct-instruction workload changes the default response length while keeping unique single-line personal instructions in place. Its full comparison ranged from 472 to 1,044 ms on 1.39 and from 10.5 to 22.1 ms on 1.40. Workstation load varied. The same speedup should not be assumed for multiline text or edits to the instructions themselves. These figures measure JavaScript execution outside the browser.
+
+The local runtime benchmark made 2,000 lookups per scenario in a separate alternating series. With 0, 100 and 500 projects the median of five P95 measurements for new paths was 0.0053, 0.0218 and 0.0180 ms respectively. Repeated-path P95 was 0.0042, 0.0037 and 0.0016 ms. The 100-project repeated case was slower than the previous 0.0025 ms. These are local observations, not latency guarantees. Paths beyond the configured projects use the default scope.
+
+The Chrome test also pastes all 5,000 personalized combinations into a fresh editor. This includes validation and creation of new scopes. It reports the first visible impact count, final summary, worst frame interval and longest observed task of at least 50 ms.
+
+Across 10,368 combinations the rendered prompts and costs matched 1.39 byte for byte. A separate local comparison checked impact rows and group order across 200 pairs of configurations and compared 400 receipts with the prior package.
+
 ## Version 1.38
 
 The pinned Flash tokenizer measured the same individual costs for all ten revised strings as in 1.37. Across 10,368 combinations with and without a preferred personal instruction, replacing those strings in the previous prompts reproduced the new prompts and planned costs. Maximum measured lengths were 117, 274 and 490 tokens for light, standard and detailed mode. The UTF-8 byte lengths of the ten strings stayed the same or decreased. Under a custom byte budget a shorter string can make space for an additional rule.

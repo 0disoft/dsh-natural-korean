@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.40.0
+
+- Revalidate direct and indirect profile users after edits. Reuse completed checks for unaffected scopes.
+- Reuse impact comparisons for equivalent instruction costs while preserving individual edits, source order and pagination.
+- Share local plans across paths within the same project. Keep delegation tied to the exact parent directory.
+- Separate rule ordering, budget reservations and prompt assembly. Add benchmarks for personalized projects, nested profiles and browser responsiveness.
+
 ## v1.39.0
 
 - Localize validation errors, delegation notices and recovery guidance in all six interface languages. Change the language without losing the current draft or error.

@@ -1,5 +1,6 @@
-import { contexts, type Member } from "./contexts.js";
-import { compileText } from "./planner.js";
+import { comparisonLayers } from "./comparison.js";
+import { axisKeys, contexts, type Member } from "./contexts.js";
+import { compileText, renderKey } from "./planner.js";
 import { fields, type ConfigV1, type Header } from "./schema.js";
 import { resolveProfile, type Profile } from "./profile.js";
 import { ids } from "../rules/registry.js";
@@ -28,26 +29,36 @@ type RoleChange = {
   effect: Effect;
 };
 
+// Config values are JSON data. Compare in declaration order, preserving
+// the ordering of sources, rules and instruction arrays without serializing.
+function equal(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a))
+    return (
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((v, i) => equal(v, b[i]))
+    );
+  if (Array.isArray(b)) return false;
+  const left = Object.entries(a),
+    right = Object.entries(b);
+  return (
+    left.length === right.length &&
+    left.every(([k, v], i) => right[i][0] === k && equal(v, right[i][1]))
+  );
+}
+
 function compareRoles(before: ConfigV1, after: ConfigV1) {
   // Compare rendered text once per repeated input. Retain only a small local cache.
   const outputs = new Map<string, string>();
   function textOf(p: Profile) {
-    const key = JSON.stringify([
-      p.enabled,
-      p.settings,
-      p.policy,
-      p.budget,
-      p.adaptive,
-      p.costModel,
-      p.experiment,
-      p.instructions,
-      p.glossary,
-      p.glossaryPolicy,
-    ]);
+    if (outputs.size >= 128) return compileText(p);
+    const key = renderKey(p);
     const hit = outputs.get(key);
     if (hit !== undefined) return hit;
     const text = compileText(p);
-    if (outputs.size < 128 && key.length < 16384) outputs.set(key, text);
+    if (key.length < 16384) outputs.set(key, text);
     return text;
   }
   const suspended = before.reset && after.reset;
@@ -65,8 +76,10 @@ function compareRoles(before: ConfigV1, after: ConfigV1) {
       ((before.children === "delegate" && a.enabled && !before.reset) ||
         (after.children === "delegate" && b.enabled && !after.reset));
     const same =
-      JSON.stringify({ ...a, revision: 0 }) ===
-      JSON.stringify({ ...b, revision: 0 });
+      a.enabled === b.enabled &&
+      a.budget === b.budget &&
+      fields.every((k) => a.settings[k] === b.settings[k]) &&
+      equal({ ...a, revision: 0 }, { ...b, revision: 0 });
     const reset = before.reset !== after.reset;
     if (!child && !limit && same && !reset) return;
 
@@ -82,8 +95,7 @@ function compareRoles(before: ConfigV1, after: ConfigV1) {
           : child ||
               actualA.costModel !== actualB.costModel ||
               actualA.adaptive !== actualB.adaptive ||
-              JSON.stringify(actualA.experiment) !==
-                JSON.stringify(actualB.experiment)
+              !equal(actualA.experiment, actualB.experiment)
             ? "settings"
             : "potential";
     } else if (delegated) effect = "conditional";
@@ -114,13 +126,9 @@ function collectChanges(
       rulesChanged.add(key);
   if (child) fieldsChanged.add("children");
   if (limit) fieldsChanged.add("childBudget");
-  if (
-    JSON.stringify(a.sources) !== JSON.stringify(b.sources) ||
-    JSON.stringify(a.trace) !== JSON.stringify(b.trace)
-  )
+  if (!equal(a.sources, b.sources) || !equal(a.trace, b.trace))
     fieldsChanged.add("sources");
-  if (JSON.stringify(a.chain) !== JSON.stringify(b.chain))
-    fieldsChanged.add("chain");
+  if (!equal(a.chain, b.chain)) fieldsChanged.add("chain");
   for (const key of [
     "instructions",
     "glossary",
@@ -131,8 +139,7 @@ function collectChanges(
     "adaptive",
     "experiment",
   ] as const)
-    if (JSON.stringify(a[key]) !== JSON.stringify(b[key]))
-      fieldsChanged.add(key);
+    if (!equal(a[key], b[key])) fieldsChanged.add(key);
 }
 
 export function* impactSteps(
@@ -145,12 +152,8 @@ export function* impactSteps(
     after.children === "local" &&
     before.childBudget === after.childBudget;
   const roles = sharedLocal ? [undefined] : [undefined, "subagent"];
-  for (const group of contexts(before, after)) {
-    if (!group) {
-      yield undefined;
-      continue;
-    }
-    const { cwd, agentPreset, id } = group.header;
+  function describe(header: Header): Detail | undefined {
+    const { cwd, agentPreset, id } = header;
     const fieldsChanged = new Set<string>(),
       rulesChanged = new Set<string>(),
       origins: Origin[] = [],
@@ -163,13 +166,36 @@ export function* impactSteps(
       collectChanges(change, fieldsChanged, rulesChanged);
       origins.push(role);
     }
-    if (!origins.length) {
-      yield undefined;
-      continue;
-    }
+    if (!origins.length) return;
     if (sharedLocal) {
       origins.push("subagent");
       effects.subagent = effects.main;
+    }
+    return {
+      origins,
+      effects,
+      fields: [...fieldsChanged],
+      rules: [...rulesChanged],
+    };
+  }
+  const shapes = yield* comparisonLayers(before, after);
+  const memo = new Map<string, Detail | undefined>();
+  for (const group of contexts(before, after, shapes)) {
+    if (!group) {
+      yield undefined;
+      continue;
+    }
+    const key =
+      group.path.shape + ":" + group.task.shape + ":" + group.session.shape;
+    let detail;
+    if (memo.has(key)) detail = memo.get(key);
+    else {
+      detail = describe(group.header);
+      if (memo.size < 1024) memo.set(key, detail);
+    }
+    if (!detail) {
+      yield undefined;
+      continue;
     }
     const paths = group.path.members,
       tasks = group.task.members,
@@ -180,10 +206,10 @@ export function* impactSteps(
       sessions,
       count: paths.length * tasks.length * sessions.length,
       detail: {
-        origins,
-        effects,
-        fields: [...fieldsChanged],
-        rules: [...rulesChanged],
+        origins: [...detail.origins],
+        effects: { ...detail.effects },
+        fields: [...detail.fields],
+        rules: [...detail.rules],
       },
     };
   }
@@ -195,13 +221,10 @@ export function* impactGroups(before: ConfigV1, after: ConfigV1) {
 function row(group: ImpactGroup, path: Member, task: Member, session: Member) {
   const { origins, effects, fields, rules } = group.detail;
   return {
-    scope: [
-      path.key ?? "global",
-      task.key && "task:" + task.key,
-      session.key && "session:" + session.key,
-    ]
-      .filter(Boolean)
-      .join(" · "),
+    scope:
+      (path.key ?? "global") +
+      (task.key ? " · task:" + task.key : "") +
+      (session.key ? " · session:" + session.key : ""),
     origins: [...origins],
     effects: { ...effects },
     fields: [...fields],
@@ -246,22 +269,20 @@ export function impactPage(
 }
 
 export function impactDetails(before: ConfigV1, after: ConfigV1) {
-  // Existing API uses original document order across nonadjacent groups.
-  const rows = [];
+  // Axis positions already encode the public document order. The context
+  // limit bounds the largest possible slot even for a sparse edit.
+  const tasks = axisKeys(before.tasks, after.tasks).length + 1;
+  const sessions = axisKeys(before.sessions, after.sessions).length + 1;
+  const rows: ReturnType<typeof row>[] = [];
   for (const group of impactGroups(before, after)) {
     for (const p of group.paths)
-      for (const t of group.tasks)
+      for (const t of group.tasks) {
+        const offset = (p.index * tasks + t.index) * sessions;
         for (const s of group.sessions)
-          rows.push({
-            p: p.index,
-            t: t.index,
-            s: s.index,
-            value: row(group, p, t, s),
-          });
+          rows[offset + s.index] = row(group, p, t, s);
+      }
   }
-  return rows
-    .sort((a, b) => a.p - b.p || a.t - b.t || a.s - b.s)
-    .map((r) => r.value);
+  return rows.filter(Boolean);
 }
 
 // Keep the compact API for callers that only need currently applicable changes.

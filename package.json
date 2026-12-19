@@ -1,6 +1,6 @@
 {
   "name": "dsh-natural-korean",
-  "version": "1.39.0",
+  "version": "1.40.0",
   "type": "module",
   "description": "Write natural Korean responses with project-specific tone and style while preserving code, commands, and technical terms.",
   "icon": "./icon.svg",
@@ -53,7 +53,7 @@
     "smoke": "node scripts/smoke.mjs",
     "upstream": "node scripts/check-upstream.mjs",
     "compare": "node benchmarks/compare.mjs",
-    "bench": "node benchmarks/performance.mjs",
+    "bench": "node benchmarks/performance.mjs && node benchmarks/personalized.mjs",
     "preview": "node dist/diagnostics/cli.js",
     "matrix": "node scripts/matrix.mjs",
     "audit-release": "node scripts/audit.mjs",

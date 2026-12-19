@@ -12,6 +12,7 @@ export function resolveExecution(
   h: Header,
   parents?: Parents,
   remember = false,
+  compile = compilePlan,
 ) {
   const local = resolveProfile(doc, h);
   const delegate =
@@ -19,7 +20,7 @@ export function resolveExecution(
   let { chosen, notice, diagnostics } = delegate
     ? parents.resolve(local, h, doc.childBudget, remember)
     : { chosen: local, notice: "", diagnostics: [] as Diagnostic[] };
-  let plan = compilePlan(chosen);
+  let plan = compile(chosen);
   if (chosen !== local && plan.errors.length) {
     notice =
       "위임 예산 또는 규칙 충돌로 현재 범위만 적용합니다. " +

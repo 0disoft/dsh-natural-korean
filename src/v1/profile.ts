@@ -14,22 +14,33 @@ export function freeze<T>(value: T): T {
   }
   return value;
 }
+// Only the nearest configured project and its ancestors can affect local
+// execution. Delegated execution still needs the exact working directory.
+export function nearestProject(doc: ConfigV1, cwd?: string) {
+  if (!cwd) return;
+  // parseConfig already canonicalizes all project keys.
+  if (Object.hasOwn(doc.projects, cwd)) return cwd;
+  return findProject(doc, pathKey(cwd));
+}
+function findProject(doc: ConfigV1, path: string) {
+  for (let p: string | undefined = path; p; p = parentPath(p)) {
+    if (Object.hasOwn(doc.projects, p)) return p;
+  }
+}
+function parentPath(path: string) {
+  if (path.endsWith("/")) return;
+  const parent = path.slice(0, path.lastIndexOf("/"));
+  return !parent || /^[A-Z]:$/.test(parent) ? parent + "/" : parent;
+}
 export function projectLayers(doc: ConfigV1, cwd?: string) {
-  const chain: [string, Layer][] = [];
-  if (cwd) {
-    let p = pathKey(cwd);
-    const parents: [string, Layer][] = [];
-    while (true) {
-      const layer = doc.projects[p];
-      if (layer) {
-        parents.unshift(["project:" + p, layer]);
-        if (layer.inheritance === "replace") break;
-      }
-      if (p.endsWith("/")) break;
-      const parent = p.slice(0, p.lastIndexOf("/"));
-      p = !parent || /^[A-Z]:$/.test(parent) ? parent + "/" : parent;
-    }
-    chain.push(...parents);
+  const chain: LayerChain = [];
+  let key = nearestProject(doc, cwd);
+  while (key) {
+    const layer = doc.projects[key];
+    chain.unshift(["project:" + key, layer]);
+    if (layer.inheritance === "replace") break;
+    const parent = parentPath(key);
+    key = parent ? findProject(doc, parent) : undefined;
   }
   return chain;
 }
@@ -62,6 +73,7 @@ function expandProfiles(
   profiles: ConfigV1["profiles"],
   chain: LayerChain,
 ): LayerChain {
+  if (!chain.some(([, layer]) => layer.use?.length)) return chain;
   const expanded: LayerChain = [];
   for (const [source, layer] of chain) {
     const seen = new Set<string>(),
