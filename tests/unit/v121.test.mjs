@@ -133,10 +133,29 @@ test("작업 중 새 입력이 오면 이전 타이머와 결과 발표를 중�
   assert.equal(count, 1);
   assert.deepEqual(events, ["current"]);
 });
-test("영향 합집합 제한을 넘으면 저장을 막지 않는 경고를 전달한다", async () => {
+test("영향 합집합 제한을 넘으면 저장을 막지 않는 경고를 전달한다", async (t) => {
   const a = doc({ projects: many(400, (i) => ["/p" + i, {}]) }),
     b = doc({ sessions: many(400, (i) => ["s" + i, {}]) });
-  const state = await new Promise((resolve) => analyze(a, b, resolve));
+  // Force progress before completion without depending on machine load.
+  let now = 0;
+  t.mock.method(performance, "now", () => (now += 10));
+  const progress = [];
+  const state = await new Promise((resolve) => {
+    const cancel = analyze(a, b, (update) => {
+      if (update.done) resolve(update);
+      else progress.push(update);
+    });
+    t.after(cancel);
+  });
+  assert.ok(progress.length > 0);
+  assert.ok(
+    progress.every((update) => update.done === false && !update.warning),
+  );
+  assert.equal(state.done, true);
+  assert.deepEqual(state.groups, []);
+  assert.deepEqual(state.diagnostics, [
+    { code: "scopeLimit", path: [], params: { count: 401 * 401, max: 100000 } },
+  ]);
   assert.match(state.warning, /조합 수 초과/);
   assert.equal(state.count, 0);
 });
