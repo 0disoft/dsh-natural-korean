@@ -9,6 +9,18 @@ export function evaluate(row, text) {
     throw Error("빈 응답 " + row.id);
   const contradictions = (row.forbid ?? []).filter((x) => text.includes(x));
   let valid = true;
+  if (row.jsonAnswer) {
+    try {
+      const obj = JSON.parse(text);
+      valid =
+        typeof obj?.answer === "string" &&
+        !!obj.answer.trim() &&
+        Object.keys(obj).length === 1;
+      if (valid) text = obj.answer;
+    } catch {
+      valid = false;
+    }
+  }
   if (row.json) {
     try {
       const obj = JSON.parse(text);

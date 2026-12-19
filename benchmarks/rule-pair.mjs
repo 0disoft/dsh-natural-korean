@@ -7,10 +7,22 @@ import { costs, nuanceCosts } from "../dist/prompt/costs.js";
 import { rules } from "../dist/rules/registry.js";
 
 const root = resolve(import.meta.dirname, "..");
-export async function preparePair({ rule, candidate, split, limit, document }) {
-  const original = rules[rule];
-  assert.equal(Buffer.byteLength(candidate), Buffer.byteLength(original));
-  assert.ok(costs[original] > 0);
+export async function preparePair({
+  rule,
+  candidate,
+  split,
+  limit,
+  document,
+  baseline = root,
+  changes = { [rule]: candidate },
+}) {
+  const substitutions = new Map();
+  for (const [name, replacement] of Object.entries(changes)) {
+    const original = rules[name];
+    assert.equal(Buffer.byteLength(replacement), Buffer.byteLength(original));
+    assert.ok(costs[original] > 0);
+    substitutions.set(original, replacement);
+  }
   mkdirSync(join(root, ".local"), { recursive: true });
   const dir = mkdtempSync(join(root, ".local", split + "-"));
   const arms = [];
@@ -21,12 +33,17 @@ export async function preparePair({ rule, candidate, split, limit, document }) {
     const base = join(dir, id);
     mkdirSync(base);
     for (const name of ["dist", "rules", "package.json"])
-      cpSync(join(root, name), join(base, name), { recursive: true });
+      cpSync(
+        join(id === "baseline" ? baseline : root, name),
+        join(base, name),
+        { recursive: true },
+      );
     if (id === "candidate") {
-      writeFileSync(join(base, "rules", rule + ".md"), candidate + "\n");
+      for (const [name, replacement] of Object.entries(changes))
+        writeFileSync(join(base, "rules", name + ".md"), replacement + "\n");
       const updated = Object.fromEntries(
         Object.entries(costs).map(([text, n]) => [
-          text === original ? candidate : text,
+          substitutions.get(text) ?? text,
           n,
         ]),
       );
@@ -59,8 +76,12 @@ export async function preparePair({ rule, candidate, split, limit, document }) {
   assert.notEqual(a.receipt.bundleId, b.receipt.bundleId);
   assert.notEqual(a.receipt.contentHash, b.receipt.contentHash);
   assert.deepEqual(a.plan.decisions, b.plan.decisions);
-  assert.equal(a.plan.text.replace(original, candidate), b.plan.text);
-  assert.ok(a.plan.active.includes(rule), "Inactive rule " + rule);
+  let expected = a.plan.text;
+  for (const [name, replacement] of Object.entries(changes)) {
+    assert.ok(a.plan.active.includes(name), "Inactive rule " + name);
+    expected = expected.replace(rules[name], replacement);
+  }
+  assert.equal(expected, b.plan.text);
   writeFileSync(
     join(dir, "receipts.json"),
     JSON.stringify(

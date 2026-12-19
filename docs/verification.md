@@ -110,3 +110,11 @@ On Linux with headless Chrome and Harness 0.3.0-rc.4, we ran two isolated profil
 At 500 projects the first page arrived 38.7% sooner at p95. Final count p95 rose 4.6%, while its median fell from 88.3 to 79.9 ms. Timing varies with workstation load and the point at which an analysis slice ends. The first-page result does not imply faster completion for every draft.
 
 On Node 26.15.1, cancellation p95 was under 0.02 ms in each batch of 100 trials. Peak group counts were 1, 101 and 501, including the global scope. No cancelled comparison published a stale update.
+
+## Version 1.47
+
+**Decision pending. The installed defaults remain unchanged.** We found a synthetic protocol rehearsal in the available local audit records. Its provider and model were both marked `test`, and all 200 votes were ties. We found no recorded model evaluation or tuning run on those sources. Local records cannot establish whether they were used elsewhere.
+
+The [adoption protocol](../benchmarks/README.md#default-adoption-review-for-147) preserves all 200 sources and adds a JSON output constraint to 20 of them. A dry run on Harness 0.3.0-rc.4 verified distinct plan IDs for the 1.40.0 package and a candidate combining the two default-rule changes. Both selected the same six rules with identical allocation decisions. The plan allows one round of 400 official Flash requests and zero retries. The preflight sent zero requests and did not check authentication.
+
+Synthetic integration checks exercise the review and scoring workflow only. There are no live scores, independent votes or measured quality gains for this candidate yet.

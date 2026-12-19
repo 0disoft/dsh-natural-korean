@@ -114,6 +114,33 @@ Use split `audit` and limit 200 only after freezing all settings. Budget for eve
 
 `constraints.sentences`, `paragraphs` and `endQuestion` drive format diagnostics independently of prompt wording. Sentence segmentation can be ambiguous. Human reviewers judge speaker and recipient roles, ownership, comparison direction, status, conditions, uncertainty and invented deadlines. A preserved literal alone cannot establish semantic accuracy. Earlier dataset signatures remain readable for historical scoring. Use new output directories after changing dataset metadata.
 
+### Default adoption review for 1.47
+
+The `acceptance` split uses the same 200 sources as `audit`. The last two prompts in each group require a JSON object with one nonempty string field named `answer`. Apply prose constraints to the decoded string. The split has 20 JSON controls and 60 protected-string checks. The two splits share sources and must never count as independent replications. Retire both after using either for tuning.
+
+Use an extracted, trusted 1.40.0 package and Harness 0.3.0-rc.4. Run from a built checkout. The following commands prepare isolated copies and preview the budget without generating answers.
+
+```sh
+trial=$(node benchmarks/acceptance.mjs prepare "$BASELINE_DIR")
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+The candidate combines the preservation wording from 1.42 and the default discourse wording from 1.44. The comparison excludes development and detailed presets. Check both plan IDs against the frozen values in `acceptance.mjs`. Do not change the plan, host or dataset after inspection. One round on official DeepSeek Flash requires 400 generations with no automatic retries. Execution requires separate approval. After an authorized run, the operator creates a randomized review in candidate-first input order.
+
+```sh
+review="$trial/review"
+node benchmarks/blind.mjs "$trial/results/candidate.json" "$trial/results/baseline.json" "$review"
+```
+
+Give each of two independent reviewers only a copy of `rows.json`. Keep the key and run metadata with the operator. Both reviewers must read every answer in full, record a vote and cite each material reversal using the evidence format above. Count a reversal once per affected answer, regardless of the number of findings. Preserve their original files as `first.json` and `second.json`. Resolve disagreements while blinded in a third complete copy named `consensus.json`. Keep agreed votes and agreed reversal flags. The operator must verify reviewer independence separately.
+
+```sh
+node benchmarks/acceptance.mjs lock "$review"
+node benchmarks/acceptance.mjs report "$review"
+```
+
+The lock records digests before decoding. Report only after the votes are final. The report uses the consensus vote once per source, with +1 for a candidate win, 0 for a tie and −1 for a loss. The lower bound of the 2,000-sample bootstrap 95% interval must exceed zero. Reversed answers cannot increase. Protected-string and JSON pass counts must each hold or improve. Missing assembly evidence blocks the decision. Eligibility does not modify any installed defaults.
+
 ## Version 1.38 situation pairs
 
 The development-only `situations` split groups 24 Korean prompts into 12 pairs. Each pair changes one condition such as the sender, evidence for a deadline, reader expertise, output format or whether a repeated phrase is intentional. Use the entire split for every arm. Bootstrap estimates have only 12 independent sources.

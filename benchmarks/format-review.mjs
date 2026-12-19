@@ -3,6 +3,7 @@ import { preservation } from "./datasets/preservation.mjs";
 import { situations } from "./datasets/situations.mjs";
 // Diagnostics for known benchmark templates only. Keep heuristic counts out of scores.
 import { readFileSync } from "node:fs";
+import { acceptance } from "./datasets/acceptance.mjs";
 import { audit } from "./datasets/audit.mjs";
 import { full } from "./datasets/full.mjs";
 import { evaluate } from "./evaluate.mjs";
@@ -19,6 +20,10 @@ function bodyParagraphs(text) {
 
 export function reviewFormat(row, text) {
   const issues = [];
+  if (row.jsonAnswer) {
+    if (!evaluate(row, text).valid) return ["JSON answer 문자열 형식"];
+    text = JSON.parse(text).answer;
+  }
   if (row.json) {
     if (!evaluate(row, text).valid)
       issues.push("JSON 키·값·자료형 또는 단독 출력");
@@ -54,6 +59,7 @@ if (import.meta.main) {
   const rows = [
     ...full,
     ...audit,
+    ...acceptance,
     ...situations,
     ...preservation,
     ...technical,

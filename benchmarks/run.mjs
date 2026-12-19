@@ -3,6 +3,7 @@ import { preservation } from "./datasets/preservation.mjs";
 import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
 import { situations } from "./datasets/situations.mjs";
 import { hostSchema, hostVersion } from "./host-schema.mjs";
+import { acceptance } from "./datasets/acceptance.mjs";
 import { audit } from "./datasets/audit.mjs";
 import { contrast } from "./datasets/contrast.mjs";
 // Opt-in only. The host may persist benchmark sessions in its own history.
@@ -61,7 +62,14 @@ const options =
         : {};
 const split = process.env.NK_SPLIT;
 const sets = new Map(
-  Object.entries({ preservation, situations, audit, contrast, technical }),
+  Object.entries({
+    preservation,
+    situations,
+    audit,
+    acceptance,
+    contrast,
+    technical,
+  }),
 );
 const dataset = (sets.get(split) ?? full).filter(
   (r) => !split || r.split === split,
@@ -83,7 +91,7 @@ const retryLimit = emptyRetryLimit.safeParse(
 );
 if (!retryLimit.success) throw Error("Invalid empty retry limit");
 const retries = retryLimit.data;
-if (process.env.NK_SPLIT === "audit" && +limit !== audit.length)
+if (["audit", "acceptance"].includes(split) && +limit !== audit.length)
   throw Error("Incomplete audit");
 if (!dataset.length || Number(limit) > dataset.length)
   throw Error("평가 집합과 요청 개수를 확인하세요.");

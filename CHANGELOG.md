@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.47.0
+
+- Freeze a 200-source comparison of the 1.40.0 default and the combined preservation and explanation candidate. Include 20 JSON controls without increasing the request budget.
+- Check two complete blind reviews and their adjudicated votes before reporting the adoption decision. Keep installed guidance unchanged while independent evidence is pending.
+
 ## v1.46.0
 
 - Show the first 50 affected scopes as soon as they are ready, even while the remaining scopes are being compared. Cancel pending work when the draft changes.

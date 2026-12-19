@@ -30,6 +30,7 @@ export const schema = z
       "holdout",
       "contrast",
       "audit",
+      "acceptance",
       "situations",
       "preservation",
       "technical",
@@ -62,7 +63,7 @@ export function experiment(cli, raw, dir, execute = false) {
   const plan = schema.parse(raw);
   const { model, provider, limit, split, style, maxCalls, arms } = plan;
   const { rounds, emptyRetries, preset } = plan;
-  if (split === "audit" && limit !== 200)
+  if (["audit", "acceptance"].includes(split) && limit !== 200)
     throw Error("Audit requires all 200 questions");
   if (split === "situations" && limit !== situations.length)
     throw Error("Incomplete situation pairs");
