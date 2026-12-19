@@ -167,3 +167,42 @@ test("repeated dry runs cap blank retries, resume by round, and produce paired b
   assert.throws(() => trends({ current: current.toReversed() }), /round/);
   assert.throws(() => trends({ current: current.slice(0, 1) }), /round/);
 });
+
+test("Single-round comparisons require the recorded question set in both arms", (t) => {
+  const dir = temp(t);
+  const files = ["base", "fluent"].map((variant) => join(dir, variant));
+  const selected = contrast.slice(0, 2);
+  const answers = (rows) =>
+    Object.fromEntries(rows.map((r) => [r.id, r.prompt]));
+  const meta = {
+    provider: "mock",
+    model: "mock",
+    host: "mock",
+    dataset: digest(contrast),
+    experiment: digest("single"),
+    questions: digest(selected.map((r) => r.id).sort()),
+  };
+  write(files[0] + ".meta.json", { ...meta, variant: "base", prompt: null });
+  write(files[1] + ".meta.json", {
+    ...meta,
+    variant: "fluent",
+    prompt: digest("fluent"),
+  });
+  const review = join(dir, "review");
+  const run = (script, ...args) =>
+    execFileSync(
+      process.execPath,
+      ["benchmarks/" + script + ".mjs", ...files, ...args],
+      { stdio: "pipe" },
+    );
+  for (const rows of [selected.slice(0, 1), [selected[0], contrast[2]]]) {
+    for (const file of files) write(file, answers(rows));
+    assert.throws(() => run("regression"), /Incomplete or mismatched round/);
+    assert.throws(() => run("blind", review), /Incomplete or mismatched round/);
+    assert.equal(existsSync(review), false);
+  }
+  for (const file of files) write(file, answers([...selected].reverse()));
+  run("regression");
+  run("blind", review);
+  assert.equal(read(join(review, "rows.json")).length, 2);
+});

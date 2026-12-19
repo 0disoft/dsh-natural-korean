@@ -27,8 +27,8 @@ export function verifyPair(metadata, ids) {
     for (const field of ["round", "rounds"])
       if (m[field] !== metadata[0][field]) throw Error("Round mismatch");
     if (
-      m.round !== undefined &&
-      (m.experiment !== metadata[0].experiment ||
+      (m.round !== undefined && m.experiment !== metadata[0].experiment) ||
+      ((m.round !== undefined || m.questions !== undefined) &&
         m.questions !== digest([...ids].sort()))
     )
       throw Error("Incomplete or mismatched round");
