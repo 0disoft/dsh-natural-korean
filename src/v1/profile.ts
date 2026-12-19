@@ -112,6 +112,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     NonNullable<Layer["instructions"]>[number]
   >();
   let glossary: Layer["glossary"];
+  let glossaryPolicy: Layer["glossaryPolicy"];
   let max: number | undefined;
   for (const [source, layer] of doc.reset ? [] : expanded) {
     for (const key of fields)
@@ -127,6 +128,10 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     if (layer.budget) {
       max = layer.budget.maxTokens;
       record("budget", source);
+    }
+    if (layer.glossaryPolicy !== undefined) {
+      glossaryPolicy = layer.glossaryPolicy;
+      record("glossaryPolicy", source);
     }
     if (layer.glossary) {
       glossary = layer.glossary.map((row) => ({ ...row }));
@@ -175,6 +180,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     chain: doc.reset ? [] : expanded.map(([k]) => k),
     instructions: [...instructions.values()].map((x) => ({ ...x })),
     ...(glossary?.length ? { glossary } : {}),
+    ...(glossaryPolicy ? { glossaryPolicy } : {}),
     budget,
   });
 }
@@ -189,6 +195,9 @@ export function exportProfile(
     rules: { ...profile.policy },
     budget: { maxTokens: profile.budget, overflow: "reject" },
     ...(withGlossary && profile.glossary ? { glossary: profile.glossary } : {}),
+    ...(withGlossary && profile.glossaryPolicy
+      ? { glossaryPolicy: profile.glossaryPolicy }
+      : {}),
     ...(withInstructions ? { instructions: profile.instructions } : {}),
   };
 }

@@ -12,6 +12,12 @@ From a checkout, install dependencies with `npm ci`. Run `npm test` to compile t
 - `node scripts/web.mjs <dsh-cli-path> <archive>` installs the package in an isolated profile and exercises the settings panel in Chrome. It checks draft preservation across all six interface languages.
 - `npm run verify -- <cli-paths...>` expects one CLI entry point for each host in `scripts/test-hosts.json`.
 
+## Version 1.36
+
+With the same two terms as in 1.35, style-first allocation keeps all six active rules at 280 units and omits both terms. At 372 units both the rules and glossary fit. Priority allocation tests cover exact and one-unit-short budgets in both cost models, including escaped characters and multi-byte terms.
+
+The 10,368 personal-instruction combinations produced byte-identical output to 1.35. Maximum measured Flash counts remain 117, 274 and 490 for light, standard and detailed modes. This comparison measures prompt assembly only.
+
 ## Version 1.35
 
 With the default budget of 280, adding the project glossary entries `Codex` and `Repository → 저장소` uses 92 units and displaces both discourse and translation guidance. In 1.35 the mandatory preservation rule still covers sender, recipient, owner, status and requested contrast. The glossary allocation policy is unchanged.

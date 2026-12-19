@@ -1,12 +1,11 @@
-import { glossaryText, glossaryPrefix, prefixTokens } from "./glossary.js";
-import { costs, nuanceCosts } from "../prompt/costs.js";
+import { fitGlossary } from "./glossary.js";
 import { light } from "./light.js";
-import { lightCosts } from "./light-costs.js";
+import { costs } from "../prompt/costs.js";
+import { instructionCost } from "./budget.js";
 import { tokenizerInfo } from "./budget.js";
 import { compact, extended, contextual, nuance } from "./variants.js";
 import { labels } from "./schema.js";
 import { ids, meta, rules, type Id } from "../rules/registry.js";
-import { cost } from "./budget.js";
 import { keys, preference } from "../profiles/presets.js";
 import { SECTION } from "../plugin/section.js";
 import { freeze, type Profile } from "./profile.js";
@@ -82,11 +81,9 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
   const brief = mode === "경량" && prefs.length ? light(settings) : undefined;
   const choices = brief ? [brief.text] : prefs;
   const price = (text: string, variant?: string) =>
-    profile.costModel === "utf8"
-      ? new TextEncoder().encode(text).length + 1
-      : variant === "nuance" && Object.hasOwn(nuanceCosts, text)
-        ? nuanceCosts[text] + 1
-        : cost(text);
+    instructionCost(profile.costModel, text, variant);
+  let glossaryUsage:
+    { included: number; total: number; fullCost: number } | undefined;
   const decisions: Decision[] = [],
     errors: string[] = [],
     blocks: string[] = [],
@@ -103,15 +100,13 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
     must: boolean,
     dest: string[],
     variant?: string,
+    n = instructionCost(
+      profile.costModel,
+      text,
+      variant,
+      id === "profile" ? brief?.index : undefined,
+    ),
   ) {
-    const n =
-      profile.costModel === "flash-v4" && id === "profile" && brief
-        ? lightCosts[brief.index] + 1
-        : profile.costModel === "flash-v4" && id === "glossary"
-          ? prefixTokens +
-            new TextEncoder().encode(text.slice(glossaryPrefix.length)).length +
-            2
-          : price(text, variant);
     if (used + n > budget) {
       if (must) errors.push("budget:" + id);
       if (details) decisions.push({ id, reason: "budget", cost: n });
@@ -140,12 +135,27 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
       policy,
       validating,
     );
+    function allocateGlossary() {
+      if (!profile.glossary?.length) return;
+      const fit = fitGlossary(
+        profile.glossary,
+        profile.costModel,
+        budget - used,
+        profile.glossaryPolicy === "priority",
+      );
+      add("glossary", fit.text, false, tail, undefined, fit.cost);
+      if (details)
+        glossaryUsage = {
+          included: fit.included,
+          total: profile.glossary.length,
+          fullCost: fit.fullCost,
+        };
+    }
     function personal() {
       for (const instr of profile.instructions)
         if (instr.priority === "preferred")
           add("instruction:" + instr.id, instr.text, false, tail);
-      if (profile.glossary?.length)
-        add("glossary", glossaryText(profile.glossary), false, tail);
+      if (profile.glossaryPolicy !== "styleFirst") allocateGlossary();
     }
     for (const [index, id] of sequence.entries()) {
       if (index === boundary) personal();
@@ -193,6 +203,8 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
       if (details) decisions.at(-1)!.variant = variant;
     }
     if (!validating && boundary === sequence.length) personal();
+    if (!validating && profile.glossaryPolicy === "styleFirst")
+      allocateGlossary();
   }
   const text =
     validating || errors.length ? "" : [...blocks, ...tail].join("\n");
@@ -200,6 +212,7 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
     text,
     spans,
     blockSize,
+    glossaryUsage,
     decisions,
     errors,
     brief,
@@ -232,6 +245,7 @@ export function compilePlan(profile: Profile) {
     text,
     spans,
     blockSize,
+    glossaryUsage,
     decisions,
     errors,
     brief,
@@ -246,6 +260,7 @@ export function compilePlan(profile: Profile) {
   }
   return freeze({
     spans: errors.length ? [] : spans,
+    ...(glossaryUsage ? { glossaryUsage } : {}),
     preferenceKeys: brief ? [prefKeys] : prefKeys.map((k) => [k]),
     costBasis:
       profile.costModel === "utf8"
@@ -292,4 +307,25 @@ export function inspect(
           ? "assembled"
           : "mismatch";
   return { ...plan, status, delivery: "unknown" as const };
+}
+
+// Replan without a cap so adaptive variants and dependencies are priced
+// together. This is the budget for the full plan, not the next breakpoint.
+export function budgetPreview(profile: Profile, plan: Plan, previous?: Plan) {
+  const lost = previous?.active.filter((id) => !plan.active.includes(id)) ?? [];
+  const usage = plan.glossaryUsage;
+  const omitted = usage ? usage.total - usage.included : 0;
+  const constrained =
+    profile.adaptive ||
+    omitted > 0 ||
+    plan.decisions.some((d) => d.reason === "budget");
+  const fullBudget = constrained
+    ? select({ ...profile, budget: Infinity }, "plan").used
+    : plan.used;
+  return {
+    lost,
+    omitted,
+    fullBudget,
+    additional: Math.max(0, fullBudget - plan.budget),
+  };
 }

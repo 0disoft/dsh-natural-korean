@@ -10,7 +10,7 @@ The web editor in `client/panel.js` checks the current revision and saves the se
 | --- | --- | --- |
 | Parse | `schema.ts` | Validate IDs and input shapes, normalize absolute paths and convert legacy settings. Paths are lexical and do not resolve symlinks. |
 | Resolve | `profile.ts` | Merge global settings, defaults, projects from parent to child, task profiles and sessions. Apply linked profiles in order before direct overrides. |
-| Plan | `planner.ts`, `budget.ts` | Reserve space for required rules and dependencies. In adaptive mode, select variants that leave room for outstanding requirements. Include the optional glossary only if it fits in full. |
+| Plan | `planner.ts`, `budget.ts` | Reserve space for required rules and dependencies. In adaptive mode, select variants that leave room for outstanding requirements. Use `glossary.ts` to allocate the full glossary before or after optional rules, or fit whole entries by priority. Validation, rendering and previews share the mandatory cost calculation. |
 | Execute | `execution.ts`, `delegate.ts` | Resolve the current context and optional same-directory parent. Fall back to local settings on conflicts or insufficient child budget. |
 | Inspect | `history.ts`, `revisions.ts` | Compare plans, create text-free receipts and restore compatible backups. |
 

@@ -11,6 +11,7 @@ export const supports = {
   contextual: 14,
   nuance: 24,
   glossary: 25,
+  glossaryPolicy: 36,
 };
 export const priorVersions = [
   "0.10",

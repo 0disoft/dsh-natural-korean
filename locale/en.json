@@ -186,6 +186,16 @@
     "flashCost": "Measured Flash tokens plus separators",
     "personalCost": "Measured Flash tokens plus estimated personal instructions",
     "termCost": "Measured Flash tokens plus estimated glossary and personal instructions",
-    "shareSummary": "Paths and session IDs excluded · Instructions excluded · {count} · Glossary · {terms}"
+    "shareSummary": "Paths and session IDs excluded · Instructions excluded · {count} · Glossary · {terms}",
+    "glossaryPolicy": "Glossary allocation",
+    "glossaryAll": "Full glossary first (default)",
+    "styleFirst": "Style rules first",
+    "priorityTerms": "Important terms first",
+    "priorityHint": "With important terms first, entries that fit are taken in list order within each priority. Other modes include the entire glossary or omit it.",
+    "importantTerm": "Important term",
+    "termUsage": "Glossary entries included: {included}/{total}. Omitted for budget: {omitted}.",
+    "lostRules": "Rules lost since the last save: {rules}",
+    "extraBudget": "Additional budget for all eligible instructions: {count}",
+    "overLimit": "Exceeds the 65,536 limit."
   }
 }

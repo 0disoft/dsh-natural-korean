@@ -186,6 +186,16 @@
     "flashCost": "Tokens medidos de Flash más separadores",
     "personalCost": "Tokens medidos de Flash más instrucciones personales estimadas",
     "termCost": "Tokens medidos de Flash más glosario e instrucciones personales estimados",
-    "shareSummary": "Rutas e ID de sesión excluidos · Instrucciones excluidas · {count} · Glosario · {terms}"
+    "shareSummary": "Rutas e ID de sesión excluidos · Instrucciones excluidas · {count} · Glosario · {terms}",
+    "glossaryPolicy": "Asignación del glosario",
+    "glossaryAll": "Glosario completo primero (predeterminado)",
+    "styleFirst": "Reglas de estilo primero",
+    "priorityTerms": "Términos importantes primero",
+    "priorityHint": "Al priorizar términos, se incluyen los que caben por orden de lista dentro de cada prioridad. Los demás modos incluyen todo el glosario o lo omiten.",
+    "importantTerm": "Término importante",
+    "termUsage": "Entradas incluidas: {included}/{total}. Omitidas por presupuesto: {omitted}.",
+    "lostRules": "Reglas perdidas desde el último guardado: {rules}",
+    "extraBudget": "Presupuesto adicional para todas las instrucciones aplicables: {count}",
+    "overLimit": "Supera el límite de 65 536."
   }
 }

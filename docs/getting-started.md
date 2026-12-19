@@ -26,7 +26,7 @@ The personal instructions field edits only the global item with ID `personal`. C
 | The plugin is missing | Check that you installed it in the active profile. Restart the host and open Plugins. |
 | Apply settings is unavailable | Wait for validation, check for unsaved changes and inspect any error in Configuration (JSON). |
 | The tone stays the same | Check temporary defaults and use `/natural-korean sources` to find project, task or session overrides. |
-| The glossary is missing | Run `/natural-korean cost`. Shorten the glossary or increase the budget until the entire list fits. |
+| The glossary is missing | Run `/natural-korean cost`. Choose Important terms first for partial inclusion, shorten the list or increase the budget shown in the preview. |
 | The assembled text differs from the preview | Check other style plugins and any full-prompt replacement. |
 | A saved change needs to be undone | Load the previous settings and apply them. For a different package version, see [migration](migration.md). |
 

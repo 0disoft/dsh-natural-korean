@@ -5,7 +5,7 @@ import { Instructions } from "./instructions.js";
 import React from "react";
 import { labels, pathKey } from "../dist/v1/schema.js";
 import { meta, optional } from "../dist/rules/registry.js";
-import { sharePreview } from "../dist/v1/engine.js";
+import { budgetPreview, sharePreview } from "../dist/v1/engine.js";
 const h = React.createElement;
 const groupsFor = (t) => ({
   defaults: t("basic"),
@@ -43,7 +43,53 @@ function Collapsible({ title, children }) {
 }
 const section = (title, ...children) => h(Collapsible, { title }, ...children);
 
-function ScopeEditor({ doc, change, select, titles }) {
+function BudgetNotice({ result, original, header, parent }) {
+  const t = useText();
+  const { profile, plan } = result;
+  let previous;
+  try {
+    if (original) previous = previewContext(original, header, parent).plan;
+  } catch {
+    // The saved configuration may no longer be valid for this context.
+  }
+  const { lost, omitted, additional, fullBudget } = budgetPreview(
+    profile,
+    plan,
+    previous,
+  );
+  const usage = plan.glossaryUsage;
+  return h(
+    "div",
+    { role: "status" },
+    usage &&
+      h(
+        "p",
+        null,
+        t("termUsage")
+          .replace("{included}", usage.included)
+          .replace("{total}", usage.total)
+          .replace("{omitted}", omitted),
+      ),
+    lost.length > 0 &&
+      h(
+        "p",
+        null,
+        t("lostRules").replace(
+          "{rules}",
+          lost.map((id) => localized(t, meta[id].label)).join(", "),
+        ),
+      ),
+    additional > 0 &&
+      h(
+        "p",
+        null,
+        t("extraBudget").replace("{count}", additional),
+        fullBudget > 65536 && " " + t("overLimit"),
+      ),
+  );
+}
+
+function ScopeEditor({ valid, original, doc, change, select, titles }) {
   const t = useText(),
     groups = groupsFor(t);
   const [group, setGroup] = React.useState("projects"),
@@ -165,11 +211,16 @@ function ScopeEditor({ doc, change, select, titles }) {
           t("glossary"),
           h(Glossary, {
             items: layer.glossary,
+            policy: layer.glossaryPolicy,
+            setPolicy: (glossaryPolicy) => update({ glossaryPolicy }),
             write: (glossary) => update({ glossary }),
             select,
             btn,
             textField,
           }),
+          valid &&
+            group !== "profiles" &&
+            h(EditedBudget, { valid, original, group, id }),
         ),
         h(
           "p",
@@ -234,7 +285,17 @@ function TaskBindings({ doc, change, select }) {
   );
 }
 
-function ScopePreview({ valid, select }) {
+function EditedBudget({ valid, original, group, id }) {
+  const header =
+    group === "projects" ? { cwd: id } : group === "sessions" ? { id } : {};
+  return h(BudgetNotice, {
+    result: previewContext(valid, header),
+    original,
+    header,
+  });
+}
+
+function ScopePreview({ valid, original, select }) {
   const t = useText();
   const [header, context] = React.useState({});
   const [parent, setParent] = React.useState({});
@@ -247,7 +308,7 @@ function ScopePreview({ valid, select }) {
     header.origin === "subagent" && valid?.children === "delegate";
   const scope = JSON.stringify([header, parent]);
   const include = consent?.doc === valid && consent?.scope === scope;
-  let preview, shared, notice;
+  let preview, shared, notice, comparison;
   try {
     if (valid) {
       const result = previewContext(
@@ -256,6 +317,12 @@ function ScopePreview({ valid, select }) {
         delegate && parent.id && parent.cwd ? parent : undefined,
       );
       preview = result.plan;
+      comparison = h(BudgetNotice, {
+        result,
+        original,
+        header,
+        parent: delegate && parent.id && parent.cwd ? parent : undefined,
+      });
       notice = result.notice;
       shared = sharePreview(result.profile, include);
     }
@@ -341,6 +408,7 @@ function ScopePreview({ valid, select }) {
             " · " +
             preview.chain.join(" → "),
         ),
+        comparison,
         h(
           "pre",
           { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } },
@@ -373,12 +441,12 @@ function ScopePreview({ valid, select }) {
   );
 }
 
-export function Scopes({ doc, change, valid, select, titles }) {
+export function Scopes({ original, doc, change, valid, select, titles }) {
   return h(
     React.Fragment,
     null,
-    h(ScopeEditor, { doc, change, select, titles }),
+    h(ScopeEditor, { valid, original, doc, change, select, titles }),
     h(TaskBindings, { doc, change, select }),
-    h(ScopePreview, { valid, select }),
+    h(ScopePreview, { original, valid, select }),
   );
 }

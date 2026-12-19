@@ -281,6 +281,18 @@ try {
   await page.getByLabel("원어", { exact: true }).fill("Repository");
   await box("표기 방식").selectOption("translate");
   await page.getByLabel("선호 표현", { exact: true }).fill("저장소");
+  await box("용어집 배정 방식").selectOption("priority");
+  const important = page.getByLabel("중요 용어", { exact: true });
+  await important.check();
+  await page
+    .getByText(/용어집 [01]\/1개 적용/)
+    .first()
+    .waitFor();
+  const project = JSON.parse(await editor.inputValue()).projects["/sample"];
+  assert.equal(project.glossaryPolicy, "priority");
+  assert.equal(project.glossary[0].important, true);
+  await important.uncheck();
+  await box("용어집 배정 방식").selectOption("");
   await box("편집 범위").selectOption("profiles");
   await page.getByLabel("새 이름").fill("review");
   await page.getByRole("button", { name: "추가", exact: true }).click();

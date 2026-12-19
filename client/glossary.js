@@ -1,7 +1,15 @@
 import { useText } from "./language.js";
 import React from "react";
 const h = React.createElement;
-export function Glossary({ items, write, select, btn, textField }) {
+export function Glossary({
+  items,
+  policy,
+  setPolicy,
+  write,
+  select,
+  btn,
+  textField,
+}) {
   const t = useText();
   const rows = Array.isArray(items) ? items : [];
   const replace = (i, value) =>
@@ -15,6 +23,18 @@ export function Glossary({ items, write, select, btn, textField }) {
       items === undefined ? t("glossaryInherited") : t("glossaryLocal"),
     ),
     h("p", null, t("glossaryHint")),
+    select(
+      t("glossaryPolicy"),
+      policy ?? "",
+      {
+        "": t("inherit"),
+        all: t("glossaryAll"),
+        styleFirst: t("styleFirst"),
+        priority: t("priorityTerms"),
+      },
+      (value) => setPolicy(value || undefined),
+    ),
+    h("p", null, t("priorityHint")),
     ...rows.map((row, i) =>
       h(
         "fieldset",
@@ -29,7 +49,7 @@ export function Glossary({ items, write, select, btn, textField }) {
           { keep: t("keep"), translate: t("translate") },
           (mode) =>
             replace(i, {
-              term: row?.term,
+              ...row,
               translation: mode === "keep" ? undefined : "",
             }),
         ),
@@ -37,6 +57,17 @@ export function Glossary({ items, write, select, btn, textField }) {
           textField(t("translation"), row.translation, (translation) =>
             replace(i, { ...row, translation }),
           ),
+        h(
+          "label",
+          null,
+          h("input", {
+            type: "checkbox",
+            checked: row?.important === true,
+            onChange: (e) =>
+              replace(i, { ...row, important: e.target.checked || undefined }),
+          }),
+          t("importantTerm"),
+        ),
         btn(t("deleteTerm"), () => write(rows.filter((_, j) => j !== i))),
       ),
     ),

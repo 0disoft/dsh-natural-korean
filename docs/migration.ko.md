@@ -99,3 +99,9 @@ natural-korean export-profile config.json --cwd /work/example --include-glossary
 ```
 
 parent.json에 `{"id":"main","cwd":"/work/example"}`을 저장합니다. 부모 작업은 agentPreset으로, 자식 작업은 --task로 지정합니다. CLI와 웹은 최상위 부모 한 단계를 현재 설정으로 재현하며 실행 중인 세션 기록을 가져오지 않습니다. 부모가 없거나 작업 경로가 다르면 위임 없이 현재 범위를 쓰고 이유를 표시합니다. CLI는 진단을 표준 오류로 출력하며 preview 결과에도 notice를 포함합니다. API에서는 검증된 문서로 `previewContext(doc, header, parent)`를 호출해 profile, plan, notice를 함께 받을 수 있습니다.
+
+## 1.36 용어집 배정
+
+기본 설정, 프로필, 프로젝트, 세션에서 `glossaryPolicy`를 목록과 별개로 상속합니다. 기본값 `all`은 선택 규칙보다 용어집 전체를 먼저 배정합니다. `styleFirst`는 선택 규칙을 먼저 적용한 뒤 용어집 전체가 들어갈 때만 추가합니다. `priority`는 `"important": true`인 용어부터 각 그룹의 목록 순서대로 검토하고, 남은 예산을 넘는 항목은 건너뜁니다. 선택한 항목은 원래 순서대로 출력합니다.
+
+미리보기의 추가 예산은 적용 가능한 전체 지침을 기준으로 계산합니다. 1.35 이하로 돌아갈 때는 이전 백업을 복원하거나 두 필드를 제거한 뒤 적용 결과를 확인하세요.

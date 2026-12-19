@@ -53,6 +53,18 @@ export function formatDiagnostic(
     plan.costBasis,
     "활성 규칙 " + plan.active.length + "개",
   ];
+  if (plan.glossaryUsage) {
+    const { included, total } = plan.glossaryUsage;
+    lines.push(
+      "용어집 " +
+        included +
+        "/" +
+        total +
+        "개 적용 · 예산 부족으로 " +
+        (total - included) +
+        "개 생략",
+    );
+  }
   if (mode === "detail" || mode === "sources")
     for (const line of sourceLines(plan)) lines.push(line);
   if (mode === "detail" || mode === "cost")

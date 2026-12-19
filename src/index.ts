@@ -14,6 +14,7 @@ export {
 export {
   resolveProfile,
   compilePlan,
+  budgetPreview,
   renderPrompt,
   validateConfig,
   inspect,

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.36.0
+
+- Keep full glossary allocation as the default. Optionally reserve space for style rules first or select complete entries by priority.
+- Preview skipped entries, rules lost since the last save and the budget needed for the full plan in six languages. Expose the estimate through the CLI and the public API.
+
 ## v1.35.0
 
 - Move sender and recipient roles, ownership, status labels and requested contrasts into the mandatory preservation rule. These instructions now survive glossary use, light mode and optional rule changes.

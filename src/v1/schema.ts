@@ -48,7 +48,13 @@ const term = z
   .max(100)
   .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u);
 const glossary = z
-  .array(z.strictObject({ term, translation: term.optional() }))
+  .array(
+    z.strictObject({
+      term,
+      translation: term.optional(),
+      important: z.boolean().optional(),
+    }),
+  )
   .max(64)
   .refine(
     (rows) => new Set(rows.map((row) => row.term)).size === rows.length,
@@ -56,6 +62,7 @@ const glossary = z
   );
 const layer = z.strictObject({
   glossary: glossary.optional(),
+  glossaryPolicy: z.enum(["all", "styleFirst", "priority"]).optional(),
   use: z.array(name).max(32).optional(),
   tone: choice("tone"),
   length: choice("length"),

@@ -331,6 +331,7 @@ function Editor({ face, state }) {
               ),
             ),
             h(Scopes, {
+              original,
               doc,
               change,
               valid: pending ? null : valid,

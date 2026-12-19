@@ -1,3 +1,5 @@
+import { bytes } from "./budget.js";
+import type { Profile } from "./profile.js";
 import type { Layer } from "./schema.js";
 
 // The pinned Flash tokenizer measures the fixed preamble. Count user data by
@@ -5,13 +7,58 @@ import type { Layer } from "./schema.js";
 export const glossaryPrefix =
   "사용자 요청을 우선하세요. 코드·명령·인용은 보존하고 설명에서만 용어집을 따르세요. 단독 표기는 유지하고 쌍은 원어와 선호 표기입니다. ";
 export const prefixTokens = 54;
-export function glossaryText(rows: NonNullable<Layer["glossary"]>) {
-  return (
-    glossaryPrefix +
-    JSON.stringify(
-      rows.map(({ term, translation }) =>
-        translation ? [term, translation] : term,
-      ),
-    )
+type Rows = NonNullable<Layer["glossary"]>;
+function encode(row: Rows[number]) {
+  return JSON.stringify(
+    row.translation ? [row.term, row.translation] : row.term,
   );
+}
+function render(parts: string[]) {
+  return glossaryPrefix + "[" + parts.join(",") + "]";
+}
+export function glossaryText(rows: Rows) {
+  return render(rows.map(encode));
+}
+
+// Both cost models charge the serialized list by byte. Only the fixed
+// preamble and separator allowance differ. Never split a JSON entry.
+export function fitGlossary(
+  rows: Rows,
+  model: Profile["costModel"],
+  available: number,
+  partial: boolean,
+) {
+  const parts = rows.map(encode);
+  const fixed =
+    (model === "utf8" ? bytes(glossaryPrefix) + 1 : prefixTokens + 2) + 2;
+  const sizes = parts.map(bytes);
+  const fullCost = fixed + sizes.reduce((a, b) => a + b, 0) + parts.length - 1;
+  if (!partial || fullCost <= available)
+    return {
+      text: render(parts),
+      cost: fullCost,
+      included: fullCost <= available ? parts.length : 0,
+      fullCost,
+    };
+  let used = fixed;
+  const selected = new Set<number>();
+  for (const important of [true, false]) {
+    for (const [i, row] of rows.entries()) {
+      if (!!row.important !== important) continue;
+      const next = used + sizes[i] + (selected.size ? 1 : 0);
+      if (next <= available) {
+        selected.add(i);
+        used = next;
+      }
+    }
+  }
+  // Preserve declared order in the output, even when selection was prioritized.
+  return selected.size
+    ? {
+        text: render(parts.filter((_, i) => selected.has(i))),
+        cost: used,
+        included: selected.size,
+        fullCost,
+      }
+    : { text: render(parts), cost: fullCost, included: 0, fullCost };
 }

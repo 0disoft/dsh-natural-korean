@@ -111,3 +111,15 @@ natural-korean export-profile config.json --cwd /work/example --include-glossary
 Use `agentPreset` in the parent file and `--task` for the child. The preview resolves one top-level parent with a matching working directory. A child resolves its own project glossary. A parent-only session glossary stays with the parent.
 
 Profile exports exclude personal instructions, paths and glossary entries by default. Inspect the preview before sharing. The API function `previewContext(doc, header, parent)` returns the profile, plan and any notice.
+
+## Glossary allocation in 1.36
+
+Schema version 1 remains valid. Set `glossaryPolicy` on defaults, a profile, project or session. It inherits independently of the list. Required rules, dependencies and personal instructions retain their existing precedence.
+
+- `all` (default) includes the entire list before optional style rules if it fits.
+- `styleFirst` considers optional rules first, then includes the entire list if it fits.
+- `priority` tries entries marked `"important": true` first, then other entries. Within each group it scans in list order, skipping entries too large for the remaining budget. The prompt retains the original order of selected entries.
+
+For example, use `{"glossaryPolicy":"priority","glossary":[{"term":"Codex","important":true},{"term":"Repository","translation":"저장소"}]}` as a project layer. Use the settings preview for the relevant project, task and session before saving. The CLI preview includes `glossaryUsage` for a nonempty active list. The API `budgetPreview(profile, plan, previousPlan?)` compares active rules with an optional saved plan for the same context. Its `additional` estimate covers the full eligible plan, including adaptive variants. It can exceed the cost of restoring one rule. The maximum configurable budget is 65,536.
+
+Sharing excludes the policy and terms unless glossary export is enabled. For 1.35 and earlier, restore the prior backup or remove both new fields and review the default allocation. Lossless compatibility export rejects either field.

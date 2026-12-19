@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.35.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.36.0.tgz
 ```
 
 ## Choose a style
@@ -40,7 +40,7 @@ A preset changes only these three defaults. Your personal instructions, glossary
 
 ## Customize a project
 
-Under **Advanced settings**, open **Projects, sessions and profiles**. Add the absolute path to a project and choose a profile or set individual rules. For example, keep `Codex` untranslated and use a preferred Korean term for `Repository`. A glossary is included in full when it fits the budget. If it does not fit, the plugin omits it.
+Under **Advanced settings**, open **Projects, sessions and profiles**. Add the absolute path to a project and choose a profile or set individual rules. For example, keep `Codex` untranslated and use a preferred Korean term for `Repository`. By default, the plugin includes the entire glossary only if it fits. Choose **Style rules first** to protect writing guidance or **Important terms first** to fit whole entries in priority order. Preview omitted entries, lost rules and the extra budget before saving.
 
 To see which settings took effect, run these commands in chat.
 

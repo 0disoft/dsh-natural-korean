@@ -186,6 +186,16 @@
     "flashCost": "Jetons Flash mesurés plus séparateurs",
     "personalCost": "Jetons Flash mesurés plus instructions personnelles estimées",
     "termCost": "Jetons Flash mesurés plus glossaire et instructions personnelles estimés",
-    "shareSummary": "Chemins et ID de session exclus · Instructions exclues · {count} · Glossaire · {terms}"
+    "shareSummary": "Chemins et ID de session exclus · Instructions exclues · {count} · Glossaire · {terms}",
+    "glossaryPolicy": "Allocation du glossaire",
+    "glossaryAll": "Glossaire complet en premier (par défaut)",
+    "styleFirst": "Règles de style en premier",
+    "priorityTerms": "Termes importants en premier",
+    "priorityHint": "Avec les termes importants en premier, les entrées qui tiennent sont retenues dans l’ordre de la liste à priorité égale. Les autres modes incluent ou omettent le glossaire entier.",
+    "importantTerm": "Terme important",
+    "termUsage": "Entrées incluses : {included}/{total}. Omises faute de budget : {omitted}.",
+    "lostRules": "Règles perdues depuis le dernier enregistrement : {rules}",
+    "extraBudget": "Budget supplémentaire pour toutes les instructions applicables : {count}",
+    "overLimit": "Dépasse la limite de 65 536."
   }
 }

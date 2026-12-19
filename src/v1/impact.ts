@@ -42,6 +42,7 @@ function compareRoles(before: ConfigV1, after: ConfigV1) {
       p.experiment,
       p.instructions,
       p.glossary,
+      p.glossaryPolicy,
     ]);
     const hit = outputs.get(key);
     if (hit !== undefined) return hit;
@@ -123,6 +124,7 @@ function collectChanges(
   for (const key of [
     "instructions",
     "glossary",
+    "glossaryPolicy",
     "budget",
     "enabled",
     "costModel",

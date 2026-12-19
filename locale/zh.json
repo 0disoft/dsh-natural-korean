@@ -186,6 +186,16 @@
     "flashCost": "Flash 实测用量和分隔符余量",
     "personalCost": "Flash 实测用量和个人指令字节估算",
     "termCost": "Flash 实测用量及术语表和个人指令的字节估算",
-    "shareSummary": "已排除路径、会话 ID 和 {count} 条个人指令 · 术语表{terms}"
+    "shareSummary": "已排除路径、会话 ID 和 {count} 条个人指令 · 术语表{terms}",
+    "glossaryPolicy": "术语表分配方式",
+    "glossaryAll": "完整术语表优先（默认）",
+    "styleFirst": "文体规则优先",
+    "priorityTerms": "重要术语优先",
+    "priorityHint": "重要术语优先时，在同一优先级内按列表顺序选取预算允许的条目。其他模式仅在能完整容纳时加入术语表。",
+    "importantTerm": "重要术语",
+    "termUsage": "已包含 {included}/{total} 条，因预算不足省略 {omitted} 条。",
+    "lostRules": "与上次保存相比移除的规则：{rules}",
+    "extraBudget": "纳入所有可用指令所需的额外预算：{count}",
+    "overLimit": "超出上限 65,536。"
   }
 }

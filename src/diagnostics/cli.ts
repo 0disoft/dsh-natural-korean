@@ -18,6 +18,7 @@ import { migrateConfig } from "../v1/schema.js";
 import {
   validateConfig,
   inspect,
+  budgetPreview,
   exportProfile,
   sharePreview,
   impactDetails,
@@ -164,7 +165,11 @@ function main() {
       case "receipt":
         return receipt(plan);
       case "preview":
-        return { ...inspect(plan), ...(notice ? { notice } : {}) };
+        return {
+          ...inspect(plan),
+          budgetPreview: budgetPreview(profile, plan),
+          ...(notice ? { notice } : {}),
+        };
       case "impact":
         return impactDetails(doc, validateConfig(other()));
       case "diff":

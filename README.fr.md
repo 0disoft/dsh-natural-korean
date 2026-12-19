@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si votre gestionnaire de packages retarde les nouvelles versions, téléchargez l'archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et exécutez la commande suivante depuis le répertoire de téléchargement.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.35.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.36.0.tgz
 ```
 
 ## Choisir un style
@@ -40,7 +40,7 @@ Un préréglage ne modifie que ces trois valeurs par défaut. Vos instructions p
 
 ## Personnaliser un projet
 
-Sous **Paramètres avancés**, ouvrez **Projets, sessions et profils**. Ajoutez le chemin absolu d'un projet et choisissez un profil ou définissez des règles individuelles. Par exemple, conservez `Codex` non traduit et utilisez un terme coréen préféré pour `Repository`. Un glossaire est inclus intégralement s'il tient dans le budget. S'il ne tient pas, le plugin l'omet.
+Sous **Paramètres avancés**, ouvrez **Projets, sessions et profils**. Ajoutez le chemin absolu d'un projet et choisissez un profil ou définissez des règles individuelles. Par exemple, conservez `Codex` non traduit et utilisez un terme coréen préféré pour `Repository`. Par défaut, le glossaire est inclus en entier s’il tient dans le budget. Choisissez **Règles de style en premier** pour préserver le style ou **Termes importants en premier** pour inclure les entrées qui tiennent par ordre de priorité. Vérifiez les omissions et le budget supplémentaire avant d’enregistrer.
 
 Pour voir quels paramètres ont pris effet, exécutez ces commandes dans le chat.
 

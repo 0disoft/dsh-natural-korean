@@ -46,16 +46,23 @@ export function compatibleConfig(input: unknown, minor: number) {
     Object.values(doc.experiment?.variants ?? {}).includes("contextual")
   )
     reasons.push("contextual");
-  if (
-    minor < supports.glossary &&
-    [
-      doc.defaults,
-      ...Object.values(doc.projects),
-      ...Object.values(doc.sessions),
-      ...Object.values(doc.profiles ?? {}),
-    ].some((l) => l.glossary !== undefined)
-  )
+  const layers = [
+    doc.defaults,
+    ...Object.values(doc.projects),
+    ...Object.values(doc.sessions),
+    ...Object.values(doc.profiles ?? {}),
+  ];
+  if (minor < supports.glossary && layers.some((l) => l.glossary !== undefined))
     reasons.push("glossary");
+  if (
+    minor < supports.glossaryPolicy &&
+    layers.some(
+      (l) =>
+        l.glossaryPolicy !== undefined ||
+        l.glossary?.some((row) => row.important !== undefined),
+    )
+  )
+    reasons.push("glossaryPolicy");
   if (minor < supports.nuance && usesNuance(doc)) reasons.push("nuance");
   if (minor < supports.experiment && doc.experiment) reasons.push("experiment");
   if (
