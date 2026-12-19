@@ -7,7 +7,7 @@ import { type Header } from "./schema.js";
 import { meta, rules } from "../rules/registry.js";
 import { extended, compact, contextual, nuance } from "./variants.js";
 import { costs, nuanceCosts } from "../prompt/costs.js";
-import { presets } from "../profiles/presets.js";
+import { keys, presets } from "../profiles/presets.js";
 export function fingerprint(input: unknown) {
   return createHash("sha256").update(JSON.stringify(input)).digest("hex");
 }
@@ -56,7 +56,7 @@ export function replay(
     throw Error("설정·규칙·출력이 기록과 일치하지 않습니다.");
   return plan;
 }
-function decisionIndex(plan: Plan) {
+function decisionIndex(plan: Plan, slots: Map<string, number>) {
   const spans = new Map(plan.spans?.map((s) => [s.decision, s]));
   return new Map(
     plan.decisions.map((decision, i) => {
@@ -75,15 +75,27 @@ function decisionIndex(plan: Plan) {
         ? fingerprint(plan.text.slice(span.start, span.start + span.length))
         : undefined;
       return [
-        id === "profile" ? "profile:" + i : id,
+        id === "profile"
+          ? "profile:" + ((fields && slots.get(fields[0])) ?? i)
+          : id,
         { decision, source, hash, position: span?.start },
       ];
     }),
   );
 }
 export function diffPlans(a: Plan, b: Plan) {
-  const prev = decisionIndex(a),
-    next = decisionIndex(b);
+  // Align separate preference lines by field, keeping numeric diff IDs.
+  // Combined light-mode lines and legacy plans retain positional comparison.
+  const slots = new Map<string, number>();
+  if (a.preferenceKeys && b.preferenceKeys) {
+    const groups = [...a.preferenceKeys, ...b.preferenceKeys];
+    if (groups.every((group) => group.length === 1)) {
+      const present = new Set(groups.flat());
+      for (const key of keys) if (present.has(key)) slots.set(key, slots.size);
+    }
+  }
+  const prev = decisionIndex(a, slots),
+    next = decisionIndex(b, slots);
   const order = (map: typeof prev) =>
     [...map]
       .filter(

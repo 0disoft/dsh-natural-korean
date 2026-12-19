@@ -144,3 +144,24 @@ test("Paused duplicate IDs remain comparable and cannot be activated", () => {
   assert.deepEqual(imported.document.instructions, b.instructions);
   assert.throws(() => doc({ ...b, reset: false }), /중복 지침/);
 });
+
+test("A preceding preference does not change the identity of an existing line", () => {
+  const make = (defaults) =>
+    plan({ defaults, children: "local", budget: { maxTokens: 1000 } });
+  const short = make({ length: "short" });
+  const both = make({ tone: "formal", length: "short" });
+  const tone = both.decisions[0];
+  assert.deepEqual(api.diffPlans(short, both).changes, [
+    { id: "profile:0", before: undefined, after: tone, kinds: ["added"] },
+  ]);
+  assert.deepEqual(api.diffPlans(both, short).changes, [
+    { id: "profile:0", before: tone, after: undefined, kinds: ["removed"] },
+  ]);
+  const edited = make({ tone: "formal", length: "long" });
+  const changes = api.diffPlans(short, edited).changes;
+  const length = changes.find((change) => change.id === "profile:1");
+  assert.deepEqual(length.before, short.decisions[0]);
+  assert.deepEqual(length.after, edited.decisions[1]);
+  assert.ok(length.kinds.includes("content"));
+  assert.ok(!length.kinds.includes("order"));
+});
