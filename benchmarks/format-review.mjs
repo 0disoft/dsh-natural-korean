@@ -1,3 +1,4 @@
+import { technical } from "./datasets/technical.mjs";
 import { preservation } from "./datasets/preservation.mjs";
 import { situations } from "./datasets/situations.mjs";
 // Diagnostics for known benchmark templates only. Keep heuristic counts out of scores.
@@ -29,6 +30,10 @@ export function reviewFormat(row, text) {
     text.split(/\r?\n/, 1)[0] !== row.constraints.firstLine
   )
     issues.push("첫 줄 명령 확인");
+  if (row.constraints?.commandOnly && text !== row.constraints.firstLine)
+    issues.push("한 줄 명령 외 추가 출력");
+  if (row.constraints?.commandOnly === false && !text.split(/\r?\n/)[1]?.trim())
+    issues.push("두 번째 줄 설명 누락");
   if (count) {
     const actual = Array.from(sentences.segment(text)).filter((s) =>
       s.segment.trim(),
@@ -46,9 +51,13 @@ export function reviewFormat(row, text) {
 
 if (import.meta.main) {
   const answers = JSON.parse(readFileSync(process.argv[2], "utf8"));
-  const rows = [...full, ...audit, ...situations, ...preservation].filter(
-    (row) => Object.hasOwn(answers, row.id),
-  );
+  const rows = [
+    ...full,
+    ...audit,
+    ...situations,
+    ...preservation,
+    ...technical,
+  ].filter((row) => Object.hasOwn(answers, row.id));
   if (!rows.length) throw Error("문항 ID별 답변 파일이 필요합니다.");
   for (const row of rows) {
     const text = answers[row.id];

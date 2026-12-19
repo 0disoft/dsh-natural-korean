@@ -1,6 +1,6 @@
 {
   "name": "dsh-natural-korean",
-  "version": "1.43.0",
+  "version": "1.44.0",
   "type": "module",
   "description": "Write natural Korean responses with project-specific tone and style while preserving code, commands, and technical terms.",
   "icon": "./icon.svg",

@@ -1,3 +1,4 @@
+import { technical } from "./datasets/technical.mjs";
 import { preservation } from "./datasets/preservation.mjs";
 import { z } from "zod";
 import { situations } from "./datasets/situations.mjs";
@@ -5,7 +6,13 @@ import { contrast, legacyContrast } from "./datasets/contrast.mjs";
 import { digest } from "./session.mjs";
 import { audit } from "./datasets/audit.mjs";
 import { full, legacyFull, previousFull } from "./datasets/full.mjs";
-const additionalDatasets = [contrast, audit, situations, preservation];
+const additionalDatasets = [
+  contrast,
+  audit,
+  situations,
+  preservation,
+  technical,
+];
 const currentRows = [full, ...additionalDatasets].flat();
 
 export function reviewRows(selection, { template = false } = {}) {
@@ -90,6 +97,8 @@ export function verifyPair(metadata, ids) {
       throw Error("Incomplete situation pairs");
     if (dataset === preservation && ids.length !== preservation.length)
       throw Error("Incomplete preservation pairs");
+    if (dataset === technical && ids.length !== technical.length)
+      throw Error("Incomplete technical comparison");
     if (dataset === audit && ids.length !== audit.length)
       throw Error("Incomplete audit");
     if (!dataset || ids.some((id) => !dataset.some((row) => row.id === id)))

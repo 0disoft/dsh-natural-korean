@@ -15,7 +15,20 @@ def cost(text):
 prefix, expected = json.loads(subprocess.check_output(["node","--input-type=module","-e",
     "import {glossaryPrefix,prefixTokens} from './dist/v1/glossary.js';console.log(JSON.stringify([glossaryPrefix,prefixTokens]))"]))
 assert cost(prefix) == expected, "glossary prefix cost changed"
-if "--preservation" in sys.argv:
+if "--technical" in sys.argv:
+    pairs = json.loads(subprocess.check_output([
+        "node", "--input-type=module", "-e",
+        """import {candidates} from './benchmarks/technical.mjs';
+        import {rules} from './dist/rules/registry.js';
+        import {costs} from './dist/prompt/costs.js';
+        console.log(JSON.stringify(Object.values(candidates).map(({rule,candidate})=>
+          [rule, rules[rule], candidate, costs[rules[rule]]])))"""
+    ]))
+    for rule, baseline, candidate, expected in pairs:
+        assert cost(candidate) == cost(baseline) == expected, rule
+        assert len(candidate.encode()) == len(baseline.encode()), rule
+        print(rule, expected, "tokens,", len(candidate.encode()), "bytes")
+elif "--preservation" in sys.argv:
     baseline, candidate, expected = json.loads(subprocess.check_output([
         "node", "--input-type=module", "-e",
         """import {candidate} from './benchmarks/preservation.mjs';

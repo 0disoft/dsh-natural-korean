@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.44.0
+
+- Compare guidance for explaining technical concepts and copying exact commands in separate default, development and detailed trials. Check that only the targeted rule changes.
+- Report full-review coverage, explanation outcomes and both command formats. Candidate wording stays outside the installed plugin until verified.
+
 ## v1.43.0
 
 - Share rule variant names, wording, eligibility and cost tables across settings, prompt planning and evaluation. Required rules reserve the cost of the same fallback used during selection.

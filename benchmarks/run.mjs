@@ -1,3 +1,4 @@
+import { technical } from "./datasets/technical.mjs";
 import { preservation } from "./datasets/preservation.mjs";
 import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
 import { situations } from "./datasets/situations.mjs";
@@ -58,17 +59,15 @@ const options =
       : process.env.NK_DETAIL === "1"
         ? { style: "개발", mode: "상세" }
         : {};
-const dataset = (
-  process.env.NK_SPLIT === "preservation"
-    ? preservation
-    : process.env.NK_SPLIT === "situations"
-      ? situations
-      : process.env.NK_SPLIT === "audit"
-        ? audit
-        : process.env.NK_SPLIT === "contrast"
-          ? contrast
-          : full
-).filter((r) => !process.env.NK_SPLIT || r.split === process.env.NK_SPLIT);
+const split = process.env.NK_SPLIT;
+const sets = new Map(
+  Object.entries({ preservation, situations, audit, contrast, technical }),
+);
+const dataset = (sets.get(split) ?? full).filter(
+  (r) => !split || r.split === split,
+);
+if (split === "technical" && +limit !== technical.length)
+  throw Error("Incomplete technical comparison");
 if (
   dataset.length &&
   process.env.NK_SPLIT === "situations" &&
