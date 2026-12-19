@@ -2,7 +2,7 @@ import { comparisonLayers } from "./comparison.js";
 import { axisKeys, contexts, type Member } from "./contexts.js";
 import { compileText, renderKey } from "./planner.js";
 import { fields, type ConfigV1, type Header } from "./schema.js";
-import { resolveProfile, type Profile } from "./profile.js";
+import { resolveProfile, resolveScope, type Profile } from "./profile.js";
 import { ids } from "../rules/registry.js";
 type Effect = "output" | "settings" | "conditional" | "potential";
 type Origin = "main" | "subagent";
@@ -23,6 +23,7 @@ export type ImpactGroup = {
 type RoleChange = {
   a: Profile;
   b: Profile;
+  clearChanged: boolean;
   child: boolean;
   limit: boolean;
   reset: boolean;
@@ -67,15 +68,17 @@ function compareRoles(before: ConfigV1, after: ConfigV1) {
 
   return (h: Header): RoleChange | undefined => {
     const { origin } = h;
-    const a = resolveProfile(activeBefore, h),
-      b = resolveProfile(activeAfter, h);
+    const { profile: a, cleared: left } = resolveScope(activeBefore, h),
+      { profile: b, cleared: right } = resolveScope(activeAfter, h);
     const child = !!origin && before.children !== after.children;
     const limit = !!origin && before.childBudget !== after.childBudget;
     const delegated =
       !!origin &&
       ((before.children === "delegate" && a.enabled && !before.reset) ||
         (after.children === "delegate" && b.enabled && !after.reset));
+    const clearChanged = delegated && left !== right;
     const same =
+      !clearChanged &&
       a.enabled === b.enabled &&
       a.budget === b.budget &&
       fields.every((k) => a.settings[k] === b.settings[k]) &&
@@ -101,7 +104,7 @@ function compareRoles(before: ConfigV1, after: ConfigV1) {
     } else if (delegated) effect = "conditional";
     else effect = !same && textOf(a) !== textOf(b) ? "output" : "settings";
 
-    return { a, b, child, limit, reset, effect };
+    return { a, b, clearChanged, child, limit, reset, effect };
   };
 }
 
@@ -111,6 +114,7 @@ function collectChanges(
   rulesChanged: Set<string>,
 ) {
   const { a, b, child, limit, reset } = change;
+  if (change.clearChanged) fieldsChanged.add("instructions");
   if (reset) fieldsChanged.add("reset");
   for (const key of fields)
     if (

@@ -1,7 +1,7 @@
 import { issue, failure, type Diagnostic } from "./diagnostics.js";
 import { delegation } from "./delegate.js";
 import { compilePlan } from "./planner.js";
-import { resolveProfile } from "./profile.js";
+import { resolveScope } from "./profile.js";
 import { type ConfigV1, type Header } from "./schema.js";
 
 type Parents = ReturnType<typeof delegation>;
@@ -14,11 +14,11 @@ export function resolveExecution(
   remember = false,
   compile = compilePlan,
 ) {
-  const local = resolveProfile(doc, h);
+  const { profile: local, cleared } = resolveScope(doc, h);
   const delegate =
     parents && doc.children === "delegate" && local.enabled && !doc.reset;
   let { chosen, notice, diagnostics } = delegate
-    ? parents.resolve(local, h, doc.childBudget, remember)
+    ? parents.resolve(local, h, doc.childBudget, remember, cleared)
     : { chosen: local, notice: "", diagnostics: [] as Diagnostic[] };
   let plan = compile(chosen);
   if (chosen !== local && plan.errors.length) {

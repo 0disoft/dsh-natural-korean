@@ -12,7 +12,13 @@ export function delegation(capacity = 128) {
   const memory = new Map<string, Entry>();
   return {
     clear: () => memory.clear(),
-    resolve(profile: Profile, h: Header, limit?: number, touch = true) {
+    resolve(
+      profile: Profile,
+      h: Header,
+      limit?: number,
+      touch = true,
+      cleared = false,
+    ) {
       const diagnostics: Diagnostic[] = [];
       let chosen = profile,
         notice = "";
@@ -61,7 +67,7 @@ export function delegation(capacity = 128) {
           for (const instruction of parent.instructions) {
             const key = "instruction:" + instruction.id;
             // A local assignment or explicit clear takes precedence over delegation.
-            if (Object.hasOwn(trace, key)) continue;
+            if (cleared || Object.hasOwn(trace, key)) continue;
             instructions.push(instruction);
             record(key, "parent");
           }

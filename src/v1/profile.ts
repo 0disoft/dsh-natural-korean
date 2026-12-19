@@ -119,6 +119,11 @@ function expandProfiles(
 }
 
 export function resolveProfile(doc: ConfigV1, h: Header = {}) {
+  return resolveScope(doc, h).profile;
+}
+
+export function resolveScope(doc: ConfigV1, h: Header) {
+  let cleared = false;
   const { sources, trace, record } = provenance();
   const expanded = expandProfiles(doc.profiles, scopeLayers(doc, h));
   const settings: Record<string, string> = {
@@ -163,6 +168,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     if (layer.instructions) {
       const seen = new Set<string>();
       if (!layer.instructions.length) {
+        if (source !== "global") cleared = true;
         for (const id of instructions.keys())
           record("instruction:" + id, source, "clear");
         instructions.clear();
@@ -193,7 +199,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     }
   }
   const budget = max ?? defaultBudget(settings.mode);
-  return freeze({
+  const profile = freeze({
     experiment:
       !doc.reset && doc.experiment
         ? structuredClone(doc.experiment)
@@ -212,6 +218,7 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
     ...(glossaryPolicy ? { glossaryPolicy } : {}),
     budget,
   });
+  return { profile, cleared };
 }
 export type Profile = ReturnType<typeof resolveProfile>;
 export function exportProfile(

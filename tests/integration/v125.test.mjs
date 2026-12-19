@@ -371,3 +371,26 @@ test("초안 진단과 거부는 부모 위임을 보존하고 새 설정 승인
   assert.match(renewed.plan.text, /교체된 지침/);
   assert.doesNotMatch(renewed.plan.text, /부모 문구/);
 });
+
+test("An explicit child clear blocks parent-only instructions without blocking style", () => {
+  const main = {
+    tone: "formal",
+    instructions: [{ id: "extra", text: "Parent only", delegate: true }],
+  };
+  const before = config({ sessions: { main, child: {} } });
+  const doc = config({
+    sessions: { main, child: { instructions: [] }, other: {} },
+  });
+  const run = runtime({ document: JSON.stringify(doc) });
+  run(parent);
+  const { plan } = run(header);
+  assert.deepEqual(plan, api.previewContext(doc, header, parent).plan);
+  assert.doesNotMatch(plan.text, /Parent only/);
+  assert.equal(plan.sources.tone, "parent");
+  assert.match(run({ ...header, id: "other" }).plan.text, /Parent only/);
+  const row = api
+    .impactDetails(before, doc)
+    .find((r) => r.scope === "global · session:child");
+  assert.equal(row.effects.subagent, "conditional");
+  assert.ok(row.fields.includes("instructions"));
+});
