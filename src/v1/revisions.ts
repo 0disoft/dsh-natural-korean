@@ -1,4 +1,6 @@
 import {
+  archiveChecksumInput,
+  archiveKind,
   archivePayload,
   badArchive,
   prepareSettings,
@@ -14,12 +16,12 @@ const bundleFor = createBundleSelector(bundleId, nuanceBundleId);
 
 export function archiveConfig(input: unknown) {
   const document = validateConfig(input);
-  const id = bundleFor(document);
+  const content = { bundleId: bundleFor(document), document };
   return freeze({
-    kind: "natural-korean/archive-v1",
-    bundleId: id,
+    kind: archiveKind,
+    bundleId: content.bundleId,
     document,
-    checksum: fingerprint([id, document]),
+    checksum: fingerprint(archiveChecksumInput(content)),
   });
 }
 export function restoreConfig(
@@ -27,8 +29,8 @@ export function restoreConfig(
   current?: ConfigV1,
 ) {
   if (
-    saved.kind !== "natural-korean/archive-v1" ||
-    saved.checksum !== fingerprint([saved.bundleId, saved.document])
+    saved.kind !== archiveKind ||
+    saved.checksum !== fingerprint(archiveChecksumInput(saved))
   )
     throw Error("설정 백업 손상");
   if (saved.bundleId !== bundleFor(saved.document))
@@ -123,7 +125,7 @@ export function checkArchive(
 
 export function previewImport(saved: unknown, current: unknown) {
   const payload = archivePayload(saved);
-  if (payload.checksum !== fingerprint([payload.bundleId, payload.document]))
+  if (payload.checksum !== fingerprint(archiveChecksumInput(payload)))
     throw badArchive();
   const before = validateConfig(current);
   const { document, report } = prepareSettings(payload, before, bundleFor, [

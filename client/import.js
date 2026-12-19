@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  archiveChecksumInput,
   archivePayload,
   badArchive,
   prepareSettings,
@@ -13,7 +14,7 @@ const h = React.createElement;
 async function verify(text) {
   const payload = archivePayload(JSON.parse(text));
   const bytes = new TextEncoder().encode(
-    JSON.stringify([payload.bundleId, payload.document]),
+    JSON.stringify(archiveChecksumInput(payload)),
   );
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   const checksum = Array.from(new Uint8Array(hash), (n) =>

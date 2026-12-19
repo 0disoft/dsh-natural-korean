@@ -5,6 +5,14 @@ import { freeze, resolveProfile } from "./profile.js";
 import { compilePlan } from "./planner.js";
 import type { ConfigV1 } from "./schema.js";
 
+export const archiveKind = "natural-korean/archive-v1";
+
+type ArchiveContent = { bundleId: unknown; document: unknown };
+
+export function archiveChecksumInput({ bundleId, document }: ArchiveContent) {
+  return [bundleId, document];
+}
+
 export function badArchive() {
   return failure("설정 백업 손상", issue("badArchive"));
 }
@@ -14,7 +22,7 @@ function object(value: unknown): value is Record<string, unknown> {
 export function archivePayload(raw: unknown) {
   if (
     !object(raw) ||
-    raw.kind !== "natural-korean/archive-v1" ||
+    raw.kind !== archiveKind ||
     typeof raw.checksum !== "string"
   )
     throw badArchive();
@@ -28,7 +36,7 @@ export function archivePayload(raw: unknown) {
 // The caller verifies external archives first. The host's internal undo snapshot
 // is already local and has no checksum. Neither path invokes historical rules.
 export function prepareSettings(
-  saved: { bundleId: unknown; document: unknown },
+  saved: ArchiveContent,
   current: ConfigV1,
   bundleFor: (doc: ConfigV1) => string,
   knownBundles: readonly string[],
