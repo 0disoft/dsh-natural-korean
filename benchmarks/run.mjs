@@ -177,7 +177,11 @@ try {
         }
       : {}),
   };
-  const { answers, save } = resume(resolve(out), settings, preview);
+  const { answers, save, recoveryPending } = resume(
+    resolve(out),
+    settings,
+    preview,
+  );
 
   if (
     process.env.NK_EXPERIMENT &&
@@ -200,6 +204,7 @@ try {
       split: process.env.NK_SPLIT || "all",
       requested: +limit,
       remaining,
+      ...(recoveryPending ? { recoveryPending } : {}),
       plannedCalls: preview ? 0 : remaining,
       auth: "unverified",
     }),

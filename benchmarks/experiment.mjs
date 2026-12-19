@@ -148,7 +148,7 @@ export function experiment(cli, raw, dir, execute = false) {
       if (!summary.withinBudget) throw Error("호출 한도 초과");
       mkdirSync(dir, { recursive: true, mode: 0o700 });
       for (const job of jobs)
-        if (job.status.remaining) {
+        if (job.status.remaining || job.status.recoveryPending) {
           mkdirSync(job.folder, { recursive: true, mode: 0o700 });
           job.run(false, job.status.remaining * (1 + emptyRetries));
         }

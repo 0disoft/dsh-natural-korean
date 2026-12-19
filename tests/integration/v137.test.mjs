@@ -206,3 +206,68 @@ test("Single-round comparisons require the recorded question set in both arms", 
   run("blind", review);
   assert.equal(read(join(review, "rows.json")).length, 2);
 });
+
+test("Recover the final answer after a failed rename without another generation", (t) => {
+  const root = temp(t),
+    dir = join(root, "out"),
+    cli = join(root, "stub.mjs");
+  const counter = join(root, "count"),
+    file = join(dir, "candidate.json");
+  writeFileSync(
+    cli,
+    `
+    import { readFileSync, appendFileSync, mkdirSync, existsSync } from "node:fs";
+    const a = process.argv, counter = ${JSON.stringify(counter)};
+    if (a.includes("--version")) console.log("test");
+    else if (a.includes("--dump-config")) console.log(readFileSync(a[a.indexOf("--patch")+1],"utf8"));
+    else if (a.includes("--dump-config-schema")) console.log("한국어 문체 지침 사용");
+    else {
+      if (existsSync(counter)) mkdirSync(${JSON.stringify(file)});
+      appendFileSync(counter, "x");
+      console.log("completed");
+    }
+  `,
+  );
+  const plan = {
+    model: "deepseek-flash",
+    provider: "offline",
+    limit: 1,
+    split: "development",
+    maxCalls: 2,
+    arms: [
+      { id: "reference", variant: "base" },
+      { id: "candidate", variant: "natural" },
+    ],
+  };
+  const planFile = join(root, "plan.json");
+  write(planFile, plan);
+  assert.throws(
+    () =>
+      execFileSync(
+        process.execPath,
+        ["benchmarks/experiment.mjs", cli, planFile, dir, "--execute"],
+        { stdio: "pipe" },
+      ),
+    (error) => {
+      assert.equal(error.status, 1);
+      assert.match(error.stderr.toString(), /rename/);
+      return true;
+    },
+  );
+  rmSync(file, { recursive: true });
+  const pending = file + ".pending.json";
+  assert.ok(existsSync(pending));
+  const recovery = { ...plan, maxCalls: 0 };
+  assert.equal(experiment(cli, recovery, dir).remaining, 0);
+  assert.equal(existsSync(file), false);
+  assert.ok(existsSync(pending));
+  experiment(cli, recovery, dir, true);
+  assert.equal(readFileSync(counter, "utf8"), "xx");
+  const answers = read(file);
+  assert.deepEqual(Object.values(answers), ["completed"]);
+  assert.equal(
+    read(file + ".assembly.json")[Object.keys(answers)[0]].answer,
+    digest("completed"),
+  );
+  assert.equal(existsSync(pending), false);
+});
