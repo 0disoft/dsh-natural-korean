@@ -99,6 +99,10 @@ test("format checks survive rewording and semantic constraints stay manual", () 
     ["마지막 물음표 확인"],
   );
 });
+// The host prints resolved plugin names, not JSON-escaped patch paths.
+const dumpPlugins = String.raw`console.log(JSON.parse(readFileSync(a[a.indexOf("--patch")+1],"utf8"))
+  .flatMap(layer=>layer.insert??[]).map(plugin=>plugin.name).join("\n"))`;
+
 test("repeated dry runs cap blank retries, resume by round, and produce paired blind trends", (t) => {
   const root = temp(t),
     cli = join(root, "stub.mjs"),
@@ -109,7 +113,7 @@ test("repeated dry runs cap blank retries, resume by round, and produce paired b
     `import {readFileSync,appendFileSync,existsSync} from "node:fs";
  const a=process.argv,file=${JSON.stringify(counter)};
  if(a.includes("--version"))console.log("test");
- else if(a.includes("--dump-config"))console.log(readFileSync(a[a.indexOf("--patch")+1],"utf8"));
+ else if(a.includes("--dump-config"))${dumpPlugins};
  else if(a.includes("--dump-config-schema"))console.log("한국어 문체 지침 사용");
  else {const n=existsSync(file)?readFileSync(file,"utf8").length:0;appendFileSync(file,"x");console.log(n===0?"":"answer "+n)}`,
   );
@@ -221,7 +225,7 @@ test("Recover the final answer after a failed rename without another generation"
     import { readFileSync, appendFileSync, mkdirSync, existsSync } from "node:fs";
     const a = process.argv, counter = ${JSON.stringify(counter)};
     if (a.includes("--version")) console.log("test");
-    else if (a.includes("--dump-config")) console.log(readFileSync(a[a.indexOf("--patch")+1],"utf8"));
+    else if (a.includes("--dump-config")) ${dumpPlugins};
     else if (a.includes("--dump-config-schema")) console.log("한국어 문체 지침 사용");
     else {
       if (existsSync(counter)) mkdirSync(${JSON.stringify(file)});
@@ -285,7 +289,7 @@ test("A truncated assembly log does not cause another generation on resume", (t)
     import {readFileSync,writeFileSync,appendFileSync} from "node:fs";
     const a = process.argv;
     if (a.includes("--version")) console.log("test");
-    else if (a.includes("--dump-config")) console.log(readFileSync(a[a.indexOf("--patch")+1],"utf8"));
+    else if (a.includes("--dump-config")) ${dumpPlugins};
     else if (a.includes("--dump-config-schema")) console.log("한국어 문체 지침 사용");
     else {
       appendFileSync(${JSON.stringify(calls)},"x");
