@@ -241,7 +241,10 @@ export function exportProfile(
     ...profile.settings,
     rules: { ...profile.policy },
     budget: { maxTokens: profile.budget, overflow: "reject" },
-    ...(withGlossary && profile.glossary ? { glossary: profile.glossary } : {}),
+    ...(withGlossary &&
+    (profile.glossary || profile.trace.glossary?.at(-1)?.startsWith("clear:"))
+      ? { glossary: profile.glossary ?? [] }
+      : {}),
     ...(withGlossary && profile.glossaryPolicy
       ? { glossaryPolicy: profile.glossaryPolicy }
       : {}),

@@ -394,3 +394,22 @@ test("An explicit child clear blocks parent-only instructions without blocking s
   assert.equal(row.effects.subagent, "conditional");
   assert.ok(row.fields.includes("instructions"));
 });
+
+test("Opt-in profile export preserves an explicit glossary clear across reimport", () => {
+  const doc = config({ sessions: { child: { glossary: [] } } });
+  const { profile, plan } = api.previewContext(doc, header, parent);
+  const layer = api.exportProfile(profile, false, true);
+  assert.deepEqual(layer.glossary, []);
+  assert.deepEqual(api.sharePreview(profile, true).profile, layer);
+  assert.equal(Object.hasOwn(api.exportProfile(profile), "glossary"), false);
+  const unset = api.resolveProfile(doc, { cwd: "/other" });
+  assert.equal(
+    Object.hasOwn(api.exportProfile(unset, false, true), "glossary"),
+    false,
+  );
+  const restored = config({ sessions: { child: layer } });
+  const next = api.previewContext(restored, header, parent).plan;
+  assert.equal(next.glossaryUsage, undefined);
+  assert.equal(next.text, plan.text);
+  assert.equal(next.used, plan.used);
+});
