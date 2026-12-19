@@ -1,4 +1,5 @@
-import type { Id } from "../rules/registry.js";
+import { costs, nuanceCosts } from "../prompt/costs.js";
+import { rules, type Id } from "../rules/registry.js";
 export const compact: Partial<Record<Id, string>> = {
   grammar: "조사와 어미를 갖추세요.",
   translationese: "번역투를 피하세요.",
@@ -53,11 +54,65 @@ export const nuance: Partial<Record<Id, string>> = {
   error: "증상과 추정을 구분하세요. 미검증·부정·확률과 점검 순서를 보존하세요.",
 };
 
+const tables = { standard: costs, nuance: nuanceCosts };
+
+// Array order is public schema order. costOrder preserves the serialized
+// token table order used by existing archive and receipt fingerprints.
+export const variants = [
+  {
+    name: "compact",
+    costOrder: 0,
+    texts: compact,
+    when: "fallback",
+    bundle: "standard",
+  },
+  {
+    name: "standard",
+    costOrder: 3,
+    texts: rules,
+    when: "always",
+    bundle: "standard",
+  },
+  {
+    name: "detailed",
+    costOrder: 2,
+    texts: extended,
+    when: "detailed",
+    bundle: "standard",
+  },
+  {
+    name: "contextual",
+    costOrder: 1,
+    texts: contextual,
+    when: "experiment",
+    bundle: "standard",
+  },
+  {
+    name: "nuance",
+    costOrder: 0,
+    texts: nuance,
+    when: "experiment",
+    bundle: "nuance",
+  },
+] as const;
+export const variantNames = variants.map((v) => v.name);
+const byName = new Map<string, (typeof variants)[number]>(
+  variants.map((v) => [v.name, v]),
+);
+export function variantCosts(name?: string) {
+  return name === undefined
+    ? costs
+    : tables[byName.get(name)?.bundle ?? "standard"];
+}
+export function usesNuanceBundle(name?: string) {
+  return name !== undefined && byName.get(name)?.bundle === "nuance";
+}
+
 type VariantDocument = {
   experiment?: { variants?: Partial<Record<Id, string>> };
 };
 export function usesNuance(doc: VariantDocument) {
-  return Object.values(doc.experiment?.variants ?? {}).includes("nuance");
+  return Object.values(doc.experiment?.variants ?? {}).some(usesNuanceBundle);
 }
 
 export function createBundleSelector(standardId: string, nuanceId: string) {

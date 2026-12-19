@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.43.0
+
+- Share rule variant names, wording, eligibility and cost tables across settings, prompt planning and evaluation. Required rules reserve the cost of the same fallback used during selection.
+- Preserve prompt text, schema order, archive compatibility and receipt identifiers. The v1.42 summary candidate remains isolated from installed instructions.
+
 ## v1.42.0
 
 - Add a 60-question development comparison for preserving obligations, exceptions and before-and-after values in short summaries. Check both clause orders and protect first-line commands, formal register and JSON output.

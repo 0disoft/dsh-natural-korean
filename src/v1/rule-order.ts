@@ -1,5 +1,5 @@
-import { compact, extended, contextual, nuance } from "./variants.js";
-import { ids, meta, rules, type Id } from "../rules/registry.js";
+import { variants } from "./variants.js";
+import { ids, meta, type Id } from "../rules/registry.js";
 import type { Profile } from "./profile.js";
 const ordered = [...ids].sort((a, b) => meta[b].priority - meta[a].priority);
 export function ruleSequence(policy: Profile["policy"], validating: boolean) {
@@ -29,48 +29,53 @@ export function ruleSequence(policy: Profile["policy"], validating: boolean) {
   return { required, neededBy, sequence, boundary };
 }
 
+type Price = (text: string, variant?: string) => number;
+type Choice = [name: string, text: string];
+const priority = { experiment: 0, detailed: 1, always: 2, fallback: 3 };
+const selectionOrder = [...variants].sort(
+  (a, b) => priority[a.when] - priority[b.when],
+);
+
+// Share the same fallback order with required-rule budget reservations.
+function choices(id: Id, adaptive: boolean, mode?: string, preferred?: string) {
+  const result: Choice[] = [];
+  for (const { name, texts, when } of selectionOrder) {
+    const text = texts[id];
+    if (!text || (!adaptive && when !== "always")) continue;
+    if (when === "detailed" && mode !== "상세") continue;
+    if (when === "experiment" && name !== preferred) continue;
+    if (name === preferred) result.unshift([name, text]);
+    else result.push([name, text]);
+  }
+  return result;
+}
+
 export function chooseVariant(
   profile: Profile,
   id: Id,
   mode: string,
   must: boolean,
   available: number,
-  price: (text: string, variant?: string) => number,
+  price: Price,
 ) {
-  const variants: [string, string][] = [["standard", rules[id]]];
-  if (profile.adaptive) {
-    if (mode === "상세" && extended[id])
-      variants.unshift(["detailed", extended[id]]);
-    if (compact[id]) variants.push(["compact", compact[id]]);
-  }
-  const candidate = profile.experiment?.variants[id];
-  if (profile.adaptive && !must && candidate) {
-    if (candidate === "contextual" || candidate === "nuance") {
-      const text = (candidate === "nuance" ? nuance : contextual)[id];
-      if (text) variants.unshift([candidate, text]);
-    }
-    variants.sort(
-      ([a], [b]) => Number(b === candidate) - Number(a === candidate),
-    );
-  }
+  const preferred =
+    profile.adaptive && !must ? profile.experiment?.variants[id] : undefined;
+  const options = choices(id, profile.adaptive, mode, preferred);
   return (
-    variants.find(([kind, text]) => text && price(text, kind) <= available) ??
-    variants.at(-1)!
+    options.find(([kind, text]) => price(text, kind) <= available) ??
+    options.at(-1)!
   );
 }
 
 // Each slot holds the minimum price of required rules strictly after it.
-export function reservations(
-  sequence: Id[],
-  boundary: number,
-  price: (text: string) => number,
-) {
+export function reservations(sequence: Id[], boundary: number, price: Price) {
   const result: number[] = [];
   let total = 0;
   for (let i = boundary - 1; i >= 0; i--) {
     result[i] = total;
     const id = sequence[i];
-    total += price(compact[id] ?? rules[id]);
+    const [name, text] = choices(id, true).at(-1)!;
+    total += price(text, name);
   }
   return result;
 }

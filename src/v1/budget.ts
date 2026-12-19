@@ -1,6 +1,7 @@
-import { costs, nuanceCosts } from "../prompt/costs.js";
+import { variantCosts } from "./variants.js";
 import { lightCosts } from "./light-costs.js";
 import type { Profile } from "./profile.js";
+const costs = variantCosts();
 export const budgetRange = Object.freeze({ min: 1, max: 65536 });
 const encoder = new TextEncoder();
 export const bytes = (text: string) => encoder.encode(text).length;
@@ -15,8 +16,8 @@ export function instructionCost(
 ) {
   if (model === "utf8") return bytes(text) + 1;
   if (lightIndex !== undefined) return lightCosts[lightIndex] + 1;
-  if (variant === "nuance" && Object.hasOwn(nuanceCosts, text))
-    return nuanceCosts[text] + 1;
+  const table = variantCosts(variant);
+  if (table !== costs && Object.hasOwn(table, text)) return table[text] + 1;
   return cost(text);
 }
 export const tokenizerInfo = {

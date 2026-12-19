@@ -1,3 +1,4 @@
+import { variantNames } from "../dist/v1/variants.js";
 import {
   compilePlan,
   modelCost,
@@ -58,13 +59,7 @@ export function experiments(
     for (const other of selected.slice(i + 1))
       cases[id + "+" + other] = sample([id, other]);
     if (!common.adaptive) continue;
-    for (const variant of [
-      "compact",
-      "standard",
-      "detailed",
-      "contextual",
-      "nuance",
-    ]) {
+    for (const variant of variantNames) {
       const result = sample([], { [id]: variant });
       // A shorter variant can cause the planner to expand another rule.
       // Exclude these confounded comparisons from single-rule trials.

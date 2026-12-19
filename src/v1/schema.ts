@@ -1,3 +1,4 @@
+import { variantNames } from "./variants.js";
 import { budgetRange } from "./budget.js";
 import { failure, issue } from "./diagnostics.js";
 import { z } from "zod";
@@ -91,7 +92,7 @@ export const schema = z.strictObject({
       dataset: z.string().regex(/^[0-9a-f]{64}$/),
       variants: z.partialRecord(
         z.enum(optional as [string, ...string[]]),
-        z.enum(["compact", "standard", "detailed", "contextual", "nuance"]),
+        z.enum(variantNames),
       ),
     })
     .optional(),

@@ -5,7 +5,13 @@ import { createHash } from "node:crypto";
 import { type Plan, validateConfig, freeze } from "./engine.js";
 import { type Header } from "./schema.js";
 import { meta, rules } from "../rules/registry.js";
-import { extended, compact, contextual, nuance } from "./variants.js";
+import {
+  extended,
+  compact,
+  contextual,
+  nuance,
+  usesNuanceBundle,
+} from "./variants.js";
 import { costs, nuanceCosts } from "../prompt/costs.js";
 import { keys, presets } from "../profiles/presets.js";
 export function fingerprint(input: unknown) {
@@ -26,7 +32,7 @@ export const nuanceBundleId = fingerprint({ bundleId, nuance, nuanceCosts });
 export function receipt(p: Plan) {
   if (p.errors.length) throw Error("실패한 계획은 기록할 수 없습니다.");
   const data = {
-    bundleId: p.decisions.some((d) => d.variant === "nuance")
+    bundleId: p.decisions.some((d) => usesNuanceBundle(d.variant))
       ? nuanceBundleId
       : bundleId,
     revision: p.revision,
