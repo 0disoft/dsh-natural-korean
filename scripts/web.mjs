@@ -33,15 +33,18 @@ try {
     stream.on("data", (chunk) => (log += chunk));
   for (
     let i = 0;
-    i < 1200 && !log.includes("dsh web: http") && server.exitCode === null;
+    i < 1200 &&
+    !log.includes("dsh web: http") &&
+    server.exitCode === null &&
+    server.signalCode === null;
     i++
   )
     await sleep(100);
   const url = log.match(/dsh web: (http:\/\/127\.0\.0\.1:\d+\/\S+)/)?.[1];
-  if (!url)
+  if (!url || server.signalCode !== null || server.exitCode !== null)
     throw Error(
       "DSH 시작 실패 " +
-        (server.exitCode ?? "시간 초과") +
+        (server.signalCode ?? server.exitCode ?? "시간 초과") +
         " " +
         log.slice(-500),
     );

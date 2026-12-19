@@ -260,3 +260,40 @@ test("Host version lookup times out on a stalled CLI and preserves normal versio
     );
     assert.equal(hostVersion(cli), "0.3.0-rc.4");
   }));
+
+test("Web verification reports a server that exits before publishing its URL", () =>
+  temp((path) => {
+    const cli = path("host.mjs");
+    writeFileSync(
+      cli,
+      `
+      if (process.argv[2] === "web") {
+        if (process.platform === "win32") process.exit(17);
+        process.kill(process.pid, "SIGTERM");
+      }
+    `,
+    );
+    assert.throws(
+      () =>
+        execFileSync(
+          process.execPath,
+          ["scripts/web.mjs", cli, path("fixture.tgz")],
+          {
+            timeout: 30000,
+            encoding: "utf8",
+            stdio: "pipe",
+          },
+        ),
+      (error) => {
+        assert.equal(error.status, 1);
+        assert.ok(
+          error.stderr.includes(
+            "DSH 시작 실패 " +
+              (process.platform === "win32" ? "17" : "SIGTERM"),
+          ),
+        );
+        assert.doesNotMatch(error.stderr, /시간 초과/);
+        return true;
+      },
+    );
+  }));
