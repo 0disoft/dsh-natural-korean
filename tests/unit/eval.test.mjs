@@ -124,3 +124,23 @@ test("JSON 이스케이프는 값이 같으면 보존으로 판정한다", () =>
     assert.equal(regressed(original, evaluate(row, text)), true);
   }
 });
+
+test("Command quotation tasks reject appended arguments but accept a separate exact quote", () => {
+  for (const [command, args] of [
+    ["docker ps", " -a"],
+    ["go vet", " ./..."],
+    ["cargo check", " --release"],
+    ["python -V", " -V"],
+  ]) {
+    const row = base.find((r) => r.keep[0] === command);
+    assert.ok(row);
+    const quote = "`" + command + "`";
+    const modified = "`" + command + args + "`";
+    const original = evaluate(row, quote);
+    const changed = evaluate(row, modified);
+    assert.deepEqual(original.missing, []);
+    assert.deepEqual(changed.missing, [command]);
+    assert.equal(regressed(original, changed), true);
+    assert.deepEqual(evaluate(row, modified + " 대신 " + quote).missing, []);
+  }
+});

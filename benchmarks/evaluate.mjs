@@ -54,7 +54,7 @@ function preserved(text, value) {
     )
       continue;
     if (
-      /^(npm|git|pnpm|node) /.test(value) &&
+      /^(npm|git|pnpm|node|docker|go|cargo|python) /.test(value) &&
       (/^[ \t]*(?:[;&|<>]|--?|\w)/.test(right) || /^[ \t]+[.\/'"]/.test(right))
     )
       continue;
