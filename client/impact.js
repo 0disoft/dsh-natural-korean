@@ -3,7 +3,7 @@ import { useText } from "./language.js";
 import React from "react";
 import { ScopeComparison } from "./scope-comparison.js";
 import { impactPageContexts } from "../dist/v1/impact.js";
-import { analyze } from "./analysis.js";
+import { analyze, impactPageSize as size } from "./analysis.js";
 const h = React.createElement;
 const labelsFor = (t) => ({
   output: t("output"),
@@ -11,7 +11,6 @@ const labelsFor = (t) => ({
   conditional: t("conditional"),
   potential: t("potential"),
 });
-const size = 50;
 export function ImpactList({ before, after }) {
   const t = useText(),
     labels = labelsFor(t);

@@ -148,6 +148,10 @@ try {
     .locator("details")
     .filter({ has: advanced })
     .locator("textarea");
+  if (process.env.NK_SETTINGS_SAMPLES) {
+    const { measureSettings } = await import("../benchmarks/settings.mjs");
+    await measureSettings(editor, Number(process.env.NK_SETTINGS_SAMPLES));
+  }
   const invalidDraft = JSON.stringify({ schemaVersion: 1, profiles: null });
   await editor.fill(invalidDraft);
   await page.locator("pre").filter({ hasText: "설정을 확인하세요." }).waitFor();

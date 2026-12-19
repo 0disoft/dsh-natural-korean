@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.45.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.46.0.tgz
 ```
 
 ## Choose a style

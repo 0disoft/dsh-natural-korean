@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.46.0
+
+- Show the first 50 affected scopes as soon as they are ready, even while the remaining scopes are being compared. Cancel pending work when the draft changes.
+- Share mandatory rule checks across scopes that differ only in optional glossary settings. Validate every term and keep project-specific output and comparisons separate.
+
 ## v1.45.0
 
 - Expand affected scopes before saving or importing settings to see which rules were added, removed or shortened and why. Compare saved and proposed budgets in all six interface languages.

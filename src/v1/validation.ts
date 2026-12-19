@@ -3,11 +3,14 @@ import { contexts, affectedProfiles, affectedLayer } from "./contexts.js";
 import { parseConfig, type ConfigV1, type Layer } from "./schema.js";
 import { freeze, resolveProfile } from "./profile.js";
 import { checkPlan } from "./planner.js";
-// Preferred instructions cannot invalidate a plan. Keep IDs for duplicate
-// detection and shadowing, and never use this projection for rendering.
+// parseConfig has checked every glossary. Its optional allocation happens
+// after required rules, so it cannot invalidate them. Keep instruction IDs
+// for duplicate detection and shadowing. Never render from this projection.
 function constraints(layer: Layer) {
   return {
     ...layer,
+    glossary: undefined,
+    glossaryPolicy: undefined,
     instructions: layer.instructions?.map((i) =>
       i.priority === "preferred" ? { id: i.id, priority: i.priority } : i,
     ),

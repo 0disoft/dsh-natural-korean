@@ -92,3 +92,21 @@ One AI reviewer reread 40 technical and 25 summary pairs from the previous DeepS
 | Summary | 3 / 16 / 6 | 3 / 15 / 7 | 1 |
 
 The other 377 pairs were left untouched. Review coverage and judgment may both affect the difference. The v1.40 answer to `ko-206-4` still reversed a mandatory condition, while the v1.32 answer to `ko-196-4` reversed a decrease. Neither result establishes a prompt effect. See the [blind review procedure](../benchmarks/README.md#record-evidence-for-a-blind-vote).
+
+## Version 1.46
+
+Run `NK_SETTINGS_SAMPLES=100 node scripts/web.mjs <dsh-cli-path> <archive>` with a local package to measure settings review. The browser replaces the JSON draft, alternating short and long defaults across projects with distinct glossaries. After four warmups per size, a DOM observer records when the scope summary appears, when the first page contains up to 50 rows after opening the summary, and when the final count appears. The count can arrive before the rows. These times include editing and validation but exclude display refresh.
+
+Run `node benchmarks/settings.mjs` after building to measure synchronous cancellation in Node. Each trial stops a 500-project comparison at its first progress update and runs a replacement to completion. The peak counts refer to groups in the largest replacement snapshot, not heap allocations.
+
+On Linux with headless Chrome and Harness 0.3.0-rc.4, we ran two isolated profiles in alternating blocks (ABBA, BAAB), pooling four blocks of 25 measured edits per size and version. A is 1.45.0 and B is 1.46.0. Values are nearest-rank p95 in milliseconds.
+
+| Projects | First page A | First page B | Final count A | Final count B |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 18.0 | 16.3 | 17.6 | 15.6 |
+| 100 | 35.3 | 33.8 | 32.9 | 30.4 |
+| 500 | 101.4 | 62.2 | 112.9 | 118.1 |
+
+At 500 projects the first page arrived 38.7% sooner at p95. Final count p95 rose 4.6%, while its median fell from 88.3 to 79.9 ms. Timing varies with workstation load and the point at which an analysis slice ends. The first-page result does not imply faster completion for every draft.
+
+On Node 26.15.1, cancellation p95 was under 0.02 ms in each batch of 100 trials. Peak group counts were 1, 101 and 501, including the global scope. No cancelled comparison published a stale update.
