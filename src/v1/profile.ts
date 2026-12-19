@@ -122,7 +122,16 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
   return resolveScope(doc, h).profile;
 }
 
-export function resolveScope(doc: ConfigV1, h: Header) {
+export function resolveScope(
+  doc: ConfigV1,
+  h: Header,
+  inspectSuspended = false,
+) {
+  // Paused documents may contain duplicates. Compare even the overwritten
+  // values, but never allow them into an executable profile.
+  const paused = inspectSuspended && doc.reset;
+  if (paused) doc = { ...doc, reset: false };
+  const overwritten: NonNullable<Layer["instructions"]> = [];
   let cleared = false;
   const { sources, trace, record } = provenance();
   const expanded = expandProfiles(doc.profiles, scopeLayers(doc, h));
@@ -174,7 +183,9 @@ export function resolveScope(doc: ConfigV1, h: Header) {
         instructions.clear();
       }
       for (const item of layer.instructions) {
-        if (seen.has(item.id))
+        if (seen.has(item.id) && paused)
+          overwritten.push(instructions.get(item.id)!);
+        else if (seen.has(item.id))
           throw failure(
             "중복 지침 " + item.id,
             issue("duplicateInstruction", [source, "instructions"], {
@@ -218,7 +229,7 @@ export function resolveScope(doc: ConfigV1, h: Header) {
     ...(glossaryPolicy ? { glossaryPolicy } : {}),
     budget,
   });
-  return { profile, cleared };
+  return { profile, cleared, overwritten };
 }
 export type Profile = ReturnType<typeof resolveProfile>;
 export function exportProfile(

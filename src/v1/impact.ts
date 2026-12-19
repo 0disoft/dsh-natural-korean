@@ -23,7 +23,7 @@ export type ImpactGroup = {
 type RoleChange = {
   a: Profile;
   b: Profile;
-  clearChanged: boolean;
+  instructionOverrideChanged: boolean;
   child: boolean;
   limit: boolean;
   reset: boolean;
@@ -63,22 +63,24 @@ function compareRoles(before: ConfigV1, after: ConfigV1) {
     return text;
   }
   const suspended = before.reset && after.reset;
-  const activeBefore = suspended ? { ...before, reset: false } : before;
-  const activeAfter = suspended ? { ...after, reset: false } : after;
 
   return (h: Header): RoleChange | undefined => {
     const { origin } = h;
-    const { profile: a, cleared: left } = resolveScope(activeBefore, h),
-      { profile: b, cleared: right } = resolveScope(activeAfter, h);
+    const left = resolveScope(before, h, suspended),
+      right = resolveScope(after, h, suspended);
+    const a = left.profile,
+      b = right.profile;
     const child = !!origin && before.children !== after.children;
     const limit = !!origin && before.childBudget !== after.childBudget;
     const delegated =
       !!origin &&
       ((before.children === "delegate" && a.enabled && !before.reset) ||
         (after.children === "delegate" && b.enabled && !after.reset));
-    const clearChanged = delegated && left !== right;
+    const instructionOverrideChanged =
+      (delegated && left.cleared !== right.cleared) ||
+      (suspended && !equal(left.overwritten, right.overwritten));
     const same =
-      !clearChanged &&
+      !instructionOverrideChanged &&
       a.enabled === b.enabled &&
       a.budget === b.budget &&
       fields.every((k) => a.settings[k] === b.settings[k]) &&
@@ -104,7 +106,7 @@ function compareRoles(before: ConfigV1, after: ConfigV1) {
     } else if (delegated) effect = "conditional";
     else effect = !same && textOf(a) !== textOf(b) ? "output" : "settings";
 
-    return { a, b, clearChanged, child, limit, reset, effect };
+    return { a, b, instructionOverrideChanged, child, limit, reset, effect };
   };
 }
 
@@ -114,7 +116,7 @@ function collectChanges(
   rulesChanged: Set<string>,
 ) {
   const { a, b, child, limit, reset } = change;
-  if (change.clearChanged) fieldsChanged.add("instructions");
+  if (change.instructionOverrideChanged) fieldsChanged.add("instructions");
   if (reset) fieldsChanged.add("reset");
   for (const key of fields)
     if (

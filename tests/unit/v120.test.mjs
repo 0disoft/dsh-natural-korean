@@ -128,3 +128,19 @@ test("기본값 임시 사용은 비용 모델과 적응형 실험을 함께 중
   }
   assert.deepEqual(doc({ ...paused, reset: false }), saved);
 });
+
+test("Paused duplicate IDs remain comparable and cannot be activated", () => {
+  const paused = (text) =>
+    doc({ reset: true, instructions: [item(text), item("same")] });
+  const a = paused("first"),
+    b = paused("edited");
+  const [change] = api.impactDetails(a, b);
+  assert.equal(change.effects.main, "potential");
+  assert.ok(change.fields.includes("instructions"));
+  assert.deepEqual(api.impact(a, b), []);
+  assert.deepEqual(api.impactDetails(a, a), []);
+  const imported = api.previewImport(api.archiveConfig(b), a);
+  assert.equal(imported.report.affected, 1);
+  assert.deepEqual(imported.document.instructions, b.instructions);
+  assert.throws(() => doc({ ...b, reset: false }), /중복 지침/);
+});
