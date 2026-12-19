@@ -15,6 +15,7 @@ import { evaluate } from "../../benchmarks/evaluate.mjs";
 import { digest, resume } from "../../benchmarks/session.mjs";
 import {
   compilePlan,
+  diagnosticsOf,
   resolveProfile,
   validateConfig,
   receipt,
@@ -204,4 +205,42 @@ test("평가 메타데이터 부분 쓰기 실패 후 같은 조건으로 저장
     assert.throws(() => resume(file, { ...settings, model: "other" }), /모델/);
     assert.deepEqual(read(meta), settings);
     assert.deepEqual(read(file), { "ko-1": "첫 답변" });
+  }));
+
+test("Reserved record names cannot silently disappear from settings or task bindings", () =>
+  temp((path) => {
+    for (const group of ["projects", "sessions", "profiles", "tasks"]) {
+      const value = group === "tasks" ? "review" : { tone: "formal" };
+      const input = { schemaVersion: 1, [group]: { ["__proto__"]: value } };
+      for (const raw of [input, JSON.stringify(input)]) {
+        assert.throws(
+          () => validateConfig(raw),
+          (error) => {
+            const [diagnostic] = diagnosticsOf(error);
+            assert.equal(diagnostic.code, "invalidField");
+            assert.deepEqual(diagnostic.path, [group, "__proto__"]);
+            return true;
+          },
+        );
+      }
+    }
+    const doc = path("source"),
+      output = path("bound");
+    write(doc, { schemaVersion: 1, profiles: { review: { tone: "formal" } } });
+    assert.throws(
+      () =>
+        run(
+          "dist/diagnostics/cli.js",
+          "bind-task",
+          doc,
+          "--task",
+          "__proto__",
+          "--profile",
+          "review",
+          "--out",
+          output,
+        ),
+      /tasks\.__proto__/,
+    );
+    assert.equal(existsSync(output), false);
   }));

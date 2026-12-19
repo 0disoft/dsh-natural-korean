@@ -133,7 +133,17 @@ export function pathKey(path: string) {
   return (win ? path.slice(0, 2).toUpperCase() : "") + "/" + parts.join("/");
 }
 export function parseConfig(raw: unknown): ConfigV1 {
-  const doc = schema.parse(typeof raw === "string" ? JSON.parse(raw) : raw);
+  const input = typeof raw === "string" ? JSON.parse(raw) : raw;
+  // Zod skips this key before the record's name validator sees it.
+  for (const group of ["projects", "sessions", "profiles", "tasks"]) {
+    const table = input?.[group];
+    if (table && Object.hasOwn(table, "__proto__"))
+      throw failure(
+        group + ".__proto__",
+        issue("invalidField", [group, "__proto__"]),
+      );
+  }
+  const doc = schema.parse(input);
   const projects: Record<string, Layer> = {};
   for (const [key, value] of Object.entries(doc.projects)) {
     const k = pathKey(key);
