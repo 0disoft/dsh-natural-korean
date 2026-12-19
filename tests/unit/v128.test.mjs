@@ -12,7 +12,7 @@ function plan(options = {}) {
 
 test("기본 문체에서 결과물을 우선하고 지침 준수 설명과 불필요한 질문을 줄인다", () => {
   const p = plan();
-  assert.match(p.text, /결과물 먼저 작성/);
+  assert.match(p.text, /독자별 결과물 먼저/);
   assert.match(p.text, /필수 정보만 묻고 지침 준수 설명.*빼세요/);
   assert.ok(p.text.includes(rules.preservation));
   assert.ok(p.active.includes("formatting"));
@@ -40,7 +40,7 @@ test("경량 및 담화 규칙 제외 시 결과물 우선 지침만 공통으�
     plan({ rules: { discourse: "off" } }),
   ]) {
     assert.ok(!p.active.includes("discourse"));
-    assert.match(p.text, /결과물 먼저 작성/);
+    assert.match(p.text, /독자별 결과물 먼저/);
     assert.doesNotMatch(p.text, /지침 준수 설명/);
   }
 });

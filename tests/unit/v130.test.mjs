@@ -35,7 +35,7 @@ test("축약과 서식 지정 시 선택 규칙과 구조화 출력 조건을 �
     const p = plan({ defaults: { format } });
     assert.ok(!p.active.includes("formatting"));
     assert.match(p.text, /문장·문단 수/);
-    assert.match(p.text, /JSON, YAML, CSV만 요청하면 설명·코드블록 금지/);
+    assert.match(p.text, /JSON\/YAML\/CSV만: 설명·코드블록 금지/);
     if (format === "rich") assert.match(p.text, /지정 형식 우선/);
   }
 });

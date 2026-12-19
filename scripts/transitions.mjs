@@ -95,9 +95,8 @@ try {
       assert.deepEqual(before, after);
       // Only allow changes to instructions present in this development fixture.
       const minor = Number(version.split(".")[1]);
-      const changed = minor < 33 ? ["discourse", "translationese"] : [];
-      if (minor < 29) changed.push("preservation");
-      if (minor < 31) changed.push("core");
+      const changed = ["core", "preservation", "translationese"];
+      if (minor < 33) changed.push("discourse");
       const expected = changed.reduce((text, id) => {
         const prior = readFileSync(
           join(base, "rules", id + ".md"),

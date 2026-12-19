@@ -12,6 +12,14 @@ From a checkout, install dependencies with `npm ci`. Run `npm test` to compile t
 - `node scripts/web.mjs <dsh-cli-path> <archive>` installs the package in an isolated profile and exercises the settings panel in Chrome. It checks draft preservation across all six interface languages.
 - `npm run verify -- <cli-paths...>` expects one CLI entry point for each host in `scripts/test-hosts.json`.
 
+## Version 1.35
+
+With the default budget of 280, adding the project glossary entries `Codex` and `Repository → 저장소` uses 92 units and displaces both discourse and translation guidance. In 1.35 the mandatory preservation rule still covers sender, recipient, owner, status and requested contrast. The glossary allocation policy is unchanged.
+
+We compared 10,368 configurations against 1.34, including both adaptive settings and a preferred personal instruction. The planned costs and the rendered prompts matched after substituting the three revised rule texts. The pinned Flash tokenizer measured maxima of 117, 274 and 490 tokens in light, standard and detailed modes. The mandatory pair costs 87 Flash tokens before separators, or 89 budget units including them.
+
+The tests exercise prompt assembly and replay. They do not measure whether a model follows the revised instructions. Use the original package for receipts and archives tied to the earlier bundle.
+
 ## Version 1.33
 
 The [1.33.1 CI run](https://github.com/0disoft/dsh-natural-korean/actions/runs/50295326302) covered Linux, macOS and Windows. The host matrix included 0.2.2-rc.5, 0.3.0-rc.2 and 0.3.0-rc.3. We also checked installation, removal and web settings on Linux with 0.3.0-rc.4.

@@ -26,7 +26,7 @@ test("모든 문체와 분량에서 의미 보존 규칙을 한 번만 적용한
         assert.match(text, /증감/);
         assert.match(text, /비교 방향/);
         assert.match(text, /없는 부정·사실·약속 금지/);
-        assert.match(text, /JSON, YAML, CSV만 요청하면 설명·코드블록 금지/);
+        assert.match(text, /JSON\/YAML\/CSV만: 설명·코드블록 금지/);
       }
 });
 test("필수 지침은 v1.26과 같은 Flash 토큰 예산에 들어간다", () => {

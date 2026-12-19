@@ -17,10 +17,7 @@ test("Cordis에서 등록, 비활성화, 제거", async () => {
       1,
     );
     if (enabled) {
-      assert.match(
-        renderPrompt(a),
-        /한국어 한정\. 요청대로 독자에 맞춰 결과물 먼저 작성\./,
-      );
+      assert.match(renderPrompt(a), /한국어: 독자별 결과물 먼저\./);
       assert.match(renderPrompt(a), /지정 말투 우선.*화자·독자/);
       assert.match(renderPrompt(a), /없는 부정·사실·약속 금지/);
       assert.match(renderPrompt(a), /첨부 자료·확인 결과를 지어내지 마세요/);
@@ -29,7 +26,7 @@ test("Cordis에서 등록, 비활성화, 제거", async () => {
       assert.match(renderPrompt(a), /억지 반복 대조/);
       assert.match(
         renderPrompt(a),
-        /발신자·수신자·소유자·상태명과 요청한 대비를 지키세요/,
+        /송수신자 소유자 상태명과 요청한 대비 유지/,
       );
     } else assert.equal(renderPrompt(a), baseline);
     await fork.dispose();

@@ -22,10 +22,7 @@ test("기본 및 상세에서 요청한 대비와 역할을 보존하고 억지 
   for (const mode of ["standard", "detailed"])
     for (const adaptive of [true, false]) {
       const text = prompt({ defaults: { mode }, adaptive });
-      assert.match(
-        text,
-        /발신자·수신자·소유자·상태명과 요청한 대비를 지키세요/,
-      );
+      assert.match(text, /송수신자 소유자 상태명과 요청한 대비 유지/);
       assert.match(text, /처리되어졌습니다→처리됐습니다/);
       assert.match(text, /군말·억지 반복 대조는 빼세요/);
       assert.doesNotMatch(text, /과장·반복 대조·뒷말/);
@@ -38,7 +35,8 @@ test("번역투와 담화의 독립적인 제외 설정 및 필수 사실 보존
   assert.match(a, /요청한 대비/);
   assert.doesNotMatch(a, /억지 반복 대조/);
   assert.match(b, /억지 반복 대조/);
-  assert.doesNotMatch(b, /발신자·수신자/);
+  assert.doesNotMatch(b, /처리되어졌습니다→처리됐습니다/);
+  assert.match(b, /송수신자 소유자 상태명과 요청한 대비 유지/);
   for (const text of [a, b]) assert.ok(text.includes(rules.preservation));
 });
 

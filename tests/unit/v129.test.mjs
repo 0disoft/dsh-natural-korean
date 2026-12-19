@@ -21,7 +21,7 @@ test("경량에서 선택 규칙을 모두 꺼도 사실과 약속 추가 금지
     rules: Object.fromEntries(optional.map((id) => [id, "off"])),
   });
   assert.equal(text.trim(), [rules.core, rules.preservation].join("\n"));
-  assert.match(text, /결과물 먼저 작성/);
+  assert.match(text, /독자별 결과물 먼저/);
   assert.match(text, /없는 부정·사실·약속 금지/);
 });
 

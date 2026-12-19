@@ -24,7 +24,7 @@ test("자동 말투는 모든 분량과 문체에서 독자를 고려하며 특�
     for (const style of Object.keys(labels.style))
       for (const adaptive of [false, true]) {
         const text = prompt({ defaults: { mode, style }, adaptive });
-        assert.match(text, /요청대로 독자에 맞춰 결과물 먼저 작성/);
+        assert.match(text, /한국어: 독자별 결과물 먼저/);
         assert.doesNotMatch(text, /(해요체|합니다체|반말)로 통일하세요/);
       }
 });

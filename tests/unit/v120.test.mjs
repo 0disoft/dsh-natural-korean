@@ -30,7 +30,7 @@ test("동일 비용 여러 줄 본문 차이를 감지하고 원문과 지문은
     b = plan({ instructions: [item("둘둘\n본문")] });
   assert.equal(
     api.receipt(a).planId,
-    "035d406c8e4334bba25ec021c5b8e67ca1eaa84386fb2f73f2d1381db441f288",
+    "9ee02bb84d88606d209489d44ac28fbdedc91780a79cf5bd661f300cea0b2a2b",
   );
   const diff = api.diffPlans(a, b);
   assert.equal(diff.delta, 0);
@@ -121,10 +121,10 @@ test("기본값 임시 사용은 비용 모델과 적응형 실험을 함께 중
   });
   const paused = doc({ ...saved, reset: true });
   for (const header of [{}, { origin: "subagent" }]) {
-    assert.deepEqual(
-      api.resolveProfile(paused, header),
-      { ...api.resolveProfile(doc(), header), chain: [] },
-    );
+    assert.deepEqual(api.resolveProfile(paused, header), {
+      ...api.resolveProfile(doc(), header),
+      chain: [],
+    });
   }
   assert.deepEqual(doc({ ...paused, reset: false }), saved);
 });

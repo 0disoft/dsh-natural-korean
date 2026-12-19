@@ -23,3 +23,9 @@ Eight additional nuance variants cover register, translation, discourse and tech
 ## Version 1.33
 
 The [ablation study](../verification.md) found mixed effects. We kept all six rules, narrowed the guidance on repeated comparisons and made role, ownership and status preservation explicit.
+
+## Version 1.35
+
+The standard translation rule used to carry meaning constraints that its compact and experimental variants lacked. With the two example glossary entries from the guide, the planner also omitted the entire rule. We moved the shared constraints into the existing mandatory rule and removed their duplicate from translation guidance. The default translation rule retains examples of simpler phrasing and cautions against fabricating subjects, attachments or findings. The grammar and formatting rules still specify how to count sentences and validate JSON fields respectively.
+
+Neither pinned upstream project had changed at review time. We verified rule selection and cost locally. A separate blind comparison is needed to judge response quality.

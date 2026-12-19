@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.35.0
+
+- Move sender and recipient roles, ownership, status labels and requested contrasts into the mandatory preservation rule. These instructions now survive glossary use, light mode and optional rule changes.
+- Keep the combined Flash cost of the mandatory pair unchanged. The revised text changes the rule bundle ID. Keep the previous package for exact receipt replay and archive restoration.
+
 ## v1.34.0
 
 - Add French, Hindi and Spanish to the settings panel. Publish the README in six languages and use English for package metadata and project documentation.
