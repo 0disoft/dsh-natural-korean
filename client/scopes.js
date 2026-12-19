@@ -1,3 +1,5 @@
+import { diagnosticsOf } from "../dist/v1/diagnostics.js";
+import { describe } from "./diagnostics.js";
 import { useText, localized, optionLabels } from "./language.js";
 import { previewContext } from "../dist/v1/execution.js";
 import { Glossary } from "./glossary.js";
@@ -113,13 +115,13 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
         Object.hasOwn(table, key) ||
         ["__proto__", "constructor", "prototype"].includes(key)
       )
-        throw Error(t("different"));
+        return warn([{ code: "different" }]);
       change({ [group]: { ...table, [key]: source } });
       pick(key);
       rename("");
       warn("");
     } catch (e) {
-      warn(e.message);
+      warn(diagnosticsOf(e));
     }
   };
   const uses = Array.isArray(layer?.use) ? layer.use : [];
@@ -151,7 +153,7 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
             change({ [group]: { ...table, [id]: undefined } });
             pick("");
           }),
-        error && h("p", { role: "alert" }, localized(t, error)),
+        error && h("p", { role: "alert" }, describe(t, error)),
       ),
     layer &&
       h(
@@ -323,11 +325,11 @@ function ScopePreview({ valid, original, select }) {
         header,
         parent: delegate && parent.id && parent.cwd ? parent : undefined,
       });
-      notice = result.notice;
+      notice = result.diagnostics;
       shared = sharePreview(result.profile, include);
     }
   } catch (e) {
-    notice = e.message;
+    notice = diagnosticsOf(e);
   }
   return section(
     t("preview"),
@@ -357,7 +359,7 @@ function ScopePreview({ valid, original, select }) {
             setParent({ ...parent, agentPreset: agentPreset || undefined }),
         ),
       ),
-    notice && h("p", { role: "status" }, localized(t, notice)),
+    notice && h("p", { role: "status" }, describe(t, notice)),
     shared &&
       section(
         t("shared"),

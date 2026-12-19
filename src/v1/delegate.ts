@@ -1,3 +1,4 @@
+import { issue, type Diagnostic } from "./diagnostics.js";
 import { provenance } from "./provenance.js";
 import { defaultBudget, freeze, type Profile } from "./profile.js";
 import { pathKey, type Header } from "./schema.js";
@@ -12,14 +13,16 @@ export function delegation(capacity = 128) {
   return {
     clear: () => memory.clear(),
     resolve(profile: Profile, h: Header, limit?: number, touch = true) {
+      const diagnostics: Diagnostic[] = [];
       let chosen = profile,
         notice = "";
       const cwd = h.cwd ? pathKey(h.cwd) : "";
       if (h.origin === "subagent") {
         const parent = h.parentSession && memory.get(h.parentSession);
-        if (h.parentSession === h.id || !parent || !cwd || parent.cwd !== cwd)
+        if (h.parentSession === h.id || !parent || !cwd || parent.cwd !== cwd) {
+          diagnostics.push(issue("unavailable", ["parent"]));
           notice = "부모 설정을 확인할 수 없어 현재 범위만 적용합니다.";
-        else {
+        } else {
           if (touch) {
             memory.delete(h.parentSession!);
             memory.set(h.parentSession!, parent);
@@ -36,6 +39,14 @@ export function delegation(capacity = 128) {
             if (policy[key] === "off")
               return {
                 chosen: profile,
+                diagnostics: [
+                  issue(
+                    "parentRule",
+                    [profile.sources["rule:" + key], "rules"],
+                    {},
+                    key,
+                  ),
+                ],
                 notice:
                   "위임 필수 규칙 " +
                   key +
@@ -71,7 +82,7 @@ export function delegation(capacity = 128) {
           });
         }
       }
-      return { chosen, notice };
+      return { chosen, notice, diagnostics };
     },
     remember(profile: Profile, h: Header) {
       if (!h.id) return;

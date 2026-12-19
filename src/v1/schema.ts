@@ -1,3 +1,4 @@
+import { failure, issue } from "./diagnostics.js";
 import { z } from "zod";
 import { optional } from "../rules/registry.js";
 export const labels = {
@@ -117,7 +118,11 @@ export type Header = {
 };
 export function pathKey(path: string) {
   const win = /^[A-Za-z]:[\\/]/.test(path);
-  if (!win && !path.startsWith("/")) throw Error("프로젝트 절대경로 필요");
+  if (!win && !path.startsWith("/"))
+    throw failure(
+      "프로젝트 절대경로 필요",
+      issue("absolute", ["projects", path]),
+    );
   const parts: string[] = [];
   for (const p of (win ? path.slice(2).replaceAll("\\", "/") : path).split(
     "/",
@@ -132,7 +137,11 @@ export function parseConfig(raw: unknown): ConfigV1 {
   const projects: Record<string, Layer> = {};
   for (const [key, value] of Object.entries(doc.projects)) {
     const k = pathKey(key);
-    if (Object.hasOwn(projects, k)) throw Error("중복 프로젝트 경로 " + key);
+    if (Object.hasOwn(projects, k))
+      throw failure(
+        "중복 프로젝트 경로 " + key,
+        issue("duplicatePath", ["projects", key]),
+      );
     projects[k] = value;
   }
   doc.projects = projects;

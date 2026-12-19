@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 패키지 관리자가 새 릴리스를 늦게 반영하는 경우 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases)에서 아카이브를 다운로드한 뒤 다운로드 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.38.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.39.0.tgz
 ```
 
 ## 문체 선택
@@ -37,6 +37,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.38.0.tgz
 | 자연스러운 글쓰기 | 자동 | 상세 | 글쓰기 |
 
 추천 문체는 이 세 가지 기본값만 변경합니다. 사용자 지정 지침, 용어집, 프로젝트별 설정은 그대로 유지됩니다. 저장하지 않은 초안을 버리려면 **다시 불러오기**를 선택하세요. **이전 설정 불러오기**는 마지막으로 저장된 백업을 열어 검토할 수 있게 합니다. 적용하면 새로운 리비전이 생성됩니다.
+
+업데이트 후 **설정 가져오기**에서 이전 JSON 백업을 현재 규칙으로 검토하세요. 제외 항목과 영향 범위를 확인한 뒤 **초안 교체**를 누르세요. **설정 적용**을 눌러야 저장됩니다.
 
 ## 프로젝트별 설정
 

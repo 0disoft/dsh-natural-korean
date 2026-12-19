@@ -1,3 +1,10 @@
+import {
+  archivePayload,
+  badArchive,
+  prepareSettings,
+} from "./import-settings.js";
+import { impactGroups, impactPage } from "./impact.js";
+
 import { createBundleSelector, usesNuance } from "./variants.js";
 import { minorVersion, supports } from "./support.js";
 import { bundleId, nuanceBundleId, fingerprint } from "./history.js";
@@ -112,4 +119,24 @@ export function checkArchive(
       reason: e instanceof Error ? e.message : "복구 불가",
     };
   }
+}
+
+export function previewImport(saved: unknown, current: unknown) {
+  const payload = archivePayload(saved);
+  if (payload.checksum !== fingerprint([payload.bundleId, payload.document]))
+    throw badArchive();
+  const before = validateConfig(current);
+  const { document, report } = prepareSettings(payload, before, bundleFor, [
+    bundleId,
+    nuanceBundleId,
+  ]);
+  const groups = [...impactGroups(before, document)];
+  return freeze({
+    document,
+    report: {
+      ...report,
+      affected: groups.reduce((n, g) => n + g.count, 0),
+      changes: impactPage(groups),
+    },
+  });
 }

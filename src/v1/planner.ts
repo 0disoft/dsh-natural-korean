@@ -1,3 +1,4 @@
+import { issue, type Diagnostic } from "./diagnostics.js";
 import { fitGlossary } from "./glossary.js";
 import { light } from "./light.js";
 import { costs } from "../prompt/costs.js";
@@ -89,11 +90,13 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
     blocks: string[] = [],
     tail: string[] = [];
   const active: Id[] = [];
+  const diagnostics: Diagnostic[] = [];
   // Boundaries refer to the rendered text. No user text is copied to receipts.
   const spans: { decision: number; start: number; length: number }[] = [];
   let blockSize = 0,
     tailSize = 0;
-  let used = 0;
+  let used = 0,
+    rejectedRequired = 0;
   function add(
     id: string,
     text: string,
@@ -108,7 +111,18 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
     ),
   ) {
     if (used + n > budget) {
-      if (must) errors.push("budget:" + id);
+      if (must) {
+        errors.push("budget:" + id);
+        rejectedRequired += n;
+        diagnostics.push(
+          issue(
+            "budgetRule",
+            [profile.sources.budget ?? "defaults", "budget"],
+            { budget, needed: used + rejectedRequired },
+            id,
+          ),
+        );
+      }
       if (details) decisions.push({ id, reason: "budget", cost: n });
       return false;
     }
@@ -175,13 +189,27 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
                   : "";
       if (reason) {
         if (details) decisions.push({ id, reason, cost: 0 });
-        if (must && reason !== "dependency")
+        if (must && reason !== "dependency") {
+          const parent = neededBy.get(id);
+          diagnostics.push(
+            issue(
+              reason === "off"
+                ? "blockedRule"
+                : reason === "style"
+                  ? "wrongStyle"
+                  : "wrongFormat",
+              [profile.sources["rule:" + id] ?? "defaults", "rules"],
+              parent ? { requiredBy: parent } : {},
+              id,
+            ),
+          );
           errors.push(
             reason +
               ":" +
               id +
               (neededBy.has(id) ? " ← " + neededBy.get(id) : ""),
           );
+        }
         continue;
       }
       const reserve = profile.adaptive
@@ -215,6 +243,7 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
     glossaryUsage,
     decisions,
     errors,
+    diagnostics,
     brief,
     prefKeys,
     used,
@@ -233,8 +262,8 @@ function remedies(errors: string[]) {
   );
 }
 export function checkPlan(profile: Profile) {
-  const { errors } = select(profile, "validate");
-  return { errors, remedies: remedies(errors) };
+  const { errors, diagnostics } = select(profile, "validate");
+  return { errors, diagnostics, remedies: remedies(errors) };
 }
 export function compileText(profile: Profile) {
   return select(profile, "text").text;
@@ -248,6 +277,7 @@ export function compilePlan(profile: Profile) {
     glossaryUsage,
     decisions,
     errors,
+    diagnostics,
     brief,
     prefKeys,
     used,
@@ -280,6 +310,7 @@ export function compilePlan(profile: Profile) {
     active,
     decisions,
     errors,
+    ...(diagnostics.length ? { diagnostics } : {}),
     remedies: remedies(errors),
     sources: profile.sources,
     trace: profile.trace,

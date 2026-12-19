@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.39.0
+
+- Localize validation errors, delegation notices and recovery guidance in all six interface languages. Change the language without losing the current draft or error.
+- Review saved and proposed settings, prompt cost, active rules and affected scopes before applying changes.
+- Import schema v1 settings across rule bundles after checksum verification and validation. Strict archive restoration and receipt replay still require matching rules.
+
 ## v1.38.0
 
 - Distinguish senders, recipients, pending work and confirmed results in business messages and reports.

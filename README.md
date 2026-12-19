@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.38.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.39.0.tgz
 ```
 
 ## Choose a style
@@ -37,6 +37,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.38.0.tgz
 | Natural writing | Automatic | Detailed | Writing |
 
 A preset changes only these three defaults. Your personal instructions, glossary, and project overrides stay in place. Choose **Reload** to discard an unsaved draft. **Load previous settings** opens the last saved backup for review. Apply it to create a new revision.
+
+After updating, open **Import settings** to check an older JSON archive against the installed rules. Review excluded settings and affected scopes. **Replace draft** only changes the editor. Choose **Apply settings** to save.
 
 ## Customize a project
 

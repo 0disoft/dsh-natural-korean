@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { recommendations } from "../client/preferences.js";
 import { chromium } from "playwright-core";
@@ -145,9 +146,52 @@ try {
     .locator("textarea");
   const invalidDraft = JSON.stringify({ schemaVersion: 1, profiles: null });
   await editor.fill(invalidDraft);
-  await page.getByText("설정을 확인하세요.", { exact: false }).waitFor();
+  await page.locator("pre").filter({ hasText: "설정을 확인하세요." }).waitFor();
   assert.equal(await editor.inputValue(), invalidDraft);
   assert.ok(await editor.isEditable());
+  for (const code of ["en", "fr", "zh", "es", "hi", "ko"]) {
+    await language.selectOption(code);
+    const { ui } = JSON.parse(readFileSync("locale/" + code + ".json", "utf8"));
+    await page.locator("pre").filter({ hasText: ui.invalidField }).waitFor();
+    assert.equal(await draftText(), invalidDraft);
+  }
+  const bundleId = "a".repeat(64);
+  const document = {
+    schemaVersion: 1,
+    revision: 8,
+    defaults: { tone: "formal" },
+    rules: { retired: "prefer" },
+  };
+  const checksum = createHash("sha256")
+    .update(JSON.stringify([bundleId, document]))
+    .digest("hex");
+  const backup = JSON.stringify({
+    kind: "natural-korean/archive-v1",
+    bundleId,
+    document,
+    checksum,
+  });
+  await page.getByText("설정 가져오기", { exact: true }).click();
+  await page.getByLabel("백업 JSON", { exact: true }).fill(backup);
+  await page
+    .getByRole("button", { name: "가져오기 검토", exact: true })
+    .click();
+  await page.getByText(/제외되는 설정 · rules.retired/).waitFor();
+  assert.equal(await editor.inputValue(), invalidDraft);
+  await page.getByRole("button", { name: "초안 교체", exact: true }).click();
+  const imported = JSON.parse(await editor.inputValue());
+  assert.equal(imported.defaults.tone, "formal");
+  assert.deepEqual(imported.rules, {});
+  await language.selectOption("en");
+  await page
+    .getByText("Imported into the editor. Apply to save.", { exact: true })
+    .waitFor();
+  await language.selectOption("ko");
+  await page.getByText("설정 가져오기", { exact: true }).click();
+  console.log(
+    "Verified translated diagnostics, import review and unsaved draft",
+  );
+
   const large = {
     schemaVersion: 1,
     defaults: { length: "short" },

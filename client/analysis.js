@@ -1,3 +1,4 @@
+import { diagnosticsOf } from "../dist/v1/diagnostics.js";
 import { impactSteps } from "../dist/v1/impact.js";
 
 // A cancelled generator never publishes partial validation proofs.
@@ -53,7 +54,14 @@ export function analyze(before, after, notify) {
   return schedule(
     collect(),
     () => notify({ groups, count, done: true }),
-    (e) => notify({ groups: [], count: 0, done: true, warning: e.message }),
+    (e) =>
+      notify({
+        groups: [],
+        count: 0,
+        done: true,
+        warning: e.message,
+        diagnostics: diagnosticsOf(e),
+      }),
     {
       progress: () => notify({ groups: groups.slice(), count, done: false }),
     },

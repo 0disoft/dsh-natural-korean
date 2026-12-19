@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 如果你的包管理器延迟了新版本的发布，请从 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) 下载归档文件，并在下载目录中运行以下命令。
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.38.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.39.0.tgz
 ```
 
 ## 选择风格
@@ -37,6 +37,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.38.0.tgz
 | 自然写作 | 自动 | 详细 | 写作 |
 
 预设只会更改这三项默认值。你的个人指令、术语表和项目覆盖设置会保持不变。选择**重新加载**可丢弃未保存的草稿。**载入上次的设置**会打开最近一次保存的备份供查看。应用它即可创建新的修订版本。
+
+更新后，打开**导入设置**，按当前规则检查旧版 JSON 备份。确认排除项和影响范围后，点击**替换草稿**。此操作仅更改编辑器内容，应用设置后才会保存。
 
 ## 自定义项目
 

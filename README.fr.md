@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si votre gestionnaire de packages retarde les nouvelles versions, téléchargez l'archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et exécutez la commande suivante depuis le répertoire de téléchargement.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.38.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.39.0.tgz
 ```
 
 ## Choisir un style
@@ -37,6 +37,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.38.0.tgz
 | Rédaction naturelle | Automatique | Détaillé | Rédaction |
 
 Un préréglage ne modifie que ces trois valeurs par défaut. Vos instructions personnelles, votre glossaire et vos remplacements par projet restent en place. Choisissez **Recharger** pour abandonner un brouillon non enregistré. **Charger les paramètres précédents** ouvre la dernière sauvegarde enregistrée pour examen. Appliquez-la pour créer une nouvelle révision.
+
+Après une mise à jour, ouvrez **Importer des réglages** pour vérifier une ancienne sauvegarde JSON avec les règles actuelles. Vérifiez les exclusions et les portées concernées. **Remplacer le brouillon** ne modifie que l’éditeur. Appliquez les réglages pour les enregistrer.
 
 ## Personnaliser un projet
 

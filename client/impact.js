@@ -1,3 +1,4 @@
+import { describe, ruleName } from "./diagnostics.js";
 import { useText } from "./language.js";
 import React from "react";
 import { impactPage } from "../dist/v1/impact.js";
@@ -26,7 +27,12 @@ export function ImpactList({ before, after }) {
   if (state?.before !== before || state?.after !== after)
     return h("p", { role: "status" }, t("calculating"));
   const { groups, count, done, warning } = state;
-  if (warning) return h("p", { role: "alert" }, t("warning") + warning);
+  if (warning)
+    return h(
+      "p",
+      { role: "alert" },
+      t("warning") + describe(t, state.diagnostics),
+    );
   if (!count) return done ? null : h("p", { role: "status" }, t("calculating"));
   const start = page * size;
   const rows = open ? impactPage(groups, start, size) : [];
@@ -75,8 +81,22 @@ export function ImpactList({ before, after }) {
               " · " +
               labels[c.effects[origin]],
           ),
-          ...c.fields,
-          ...c.rules,
+          ...c.fields.map(
+            (key) =>
+              t(
+                {
+                  children: "child",
+                  instructions: "globalInstructions",
+                  budget: "total",
+                  enabled: "enable",
+                  costModel: "cost",
+                  sources: "sourceInfo",
+                  chain: "scopeOrder",
+                  experiment: "variantTest",
+                }[key] ?? key,
+              ) ?? key,
+          ),
+          ...c.rules.map((id) => ruleName(t, id)),
         ].join(" · "),
       ),
     ),

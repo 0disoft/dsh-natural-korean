@@ -1,3 +1,4 @@
+import { failure, issue } from "./diagnostics.js";
 import { provenance } from "./provenance.js";
 import {
   fields,
@@ -69,9 +70,16 @@ function expandProfiles(
     function include(id: string) {
       const def =
         profiles && Object.hasOwn(profiles, id) ? profiles[id] : undefined;
-      if (!def) throw Error("프로필 없음 " + id);
+      if (!def)
+        throw failure(
+          "프로필 없음 " + id,
+          issue("missingProfile", [source, "use"], { name: id }),
+        );
       if (stack.has(id) || stack.size >= 32)
-        throw Error("프로필 순환 또는 깊이 초과 " + id);
+        throw failure(
+          "프로필 순환 또는 깊이 초과 " + id,
+          issue("profileCycle", ["profiles", id, "use"], { name: id }),
+        );
       if (seen.has(id)) return;
       stack.add(id);
       for (const item of def.use ?? []) include(item);
@@ -82,7 +90,10 @@ function expandProfiles(
           fixed.get(key) !== state &&
           (!layer.rules?.[key] || layer.rules[key] === "inherit")
         )
-          throw Error("프로필 규칙 충돌 " + key);
+          throw failure(
+            "프로필 규칙 충돌 " + key,
+            issue("profileConflict", [source, "rules"], {}, key),
+          );
         fixed.set(key, state);
       }
       expanded.push(["profile:" + id, def]);
@@ -145,7 +156,13 @@ export function resolveProfile(doc: ConfigV1, h: Header = {}) {
         instructions.clear();
       }
       for (const item of layer.instructions) {
-        if (seen.has(item.id)) throw Error("중복 지침 " + item.id);
+        if (seen.has(item.id))
+          throw failure(
+            "중복 지침 " + item.id,
+            issue("duplicateInstruction", [source, "instructions"], {
+              name: item.id,
+            }),
+          );
         seen.add(item.id);
         instructions.set(item.id, item);
         record("instruction:" + item.id, source);

@@ -1,3 +1,4 @@
+import { CostSettings } from "./cost.js";
 import {
   useText,
   localized,
@@ -15,7 +16,10 @@ import {
   applyRecommendation,
   budgetField,
 } from "./preferences.js";
-import { ImpactList } from "./impact.js";
+import { Review } from "./review.js";
+import { ImportSettings } from "./import.js";
+import { diagnosticsOf } from "../dist/v1/diagnostics.js";
+import { describe } from "./diagnostics.js";
 import { schedule } from "./analysis.js";
 import { Scopes } from "./scopes.js";
 import React from "react";
@@ -104,11 +108,11 @@ function Editor({ face, state }) {
   const [draft, setDraft] = React.useState(null),
     [notice, setNotice] = React.useState(""),
     [saving, busy] = React.useState(false);
-  const original = React.useMemo(() => {
+  const { original, loadIssue } = React.useMemo(() => {
     try {
-      return migrateConfig(state.value ?? {});
-    } catch {
-      return null;
+      return { original: migrateConfig(state.value ?? {}) };
+    } catch (error) {
+      return { original: null, loadIssue: diagnosticsOf(error) };
     }
   }, [state]);
   const validate = React.useMemo(() => validationSteps(), []);
@@ -125,12 +129,13 @@ function Editor({ face, state }) {
             valid,
             ...previewContext(valid),
           }),
-        (e) => setChecked({ draft, original, issue: e.message }),
+        (e) => setChecked({ draft, original, issue: diagnosticsOf(e) }),
         { delay: draft ? 4 : 0 },
       ),
     [validate, draft, original],
   );
-  const { issue, plan, valid } = pending ? {} : checked;
+  const { plan, valid } = pending ? {} : checked;
+  const issue = (!draft && loadIssue) || (!pending && checked.issue);
   const doc = React.useMemo(() => {
     try {
       return draft ? JSON.parse(draft.text) : original;
@@ -185,20 +190,21 @@ function Editor({ face, state }) {
   function restore() {
     try {
       const prev = JSON.parse(state.value.previousDocument);
-      if (prev.bundleId !== bundleFor(prev.document)) throw Error(t("older"));
+      if (prev.bundleId !== bundleFor(prev.document)) return setNotice("older");
       edit(JSON.stringify(prev.document, null, 2));
-      setNotice(t("restored"));
-    } catch (e) {
-      setNotice(e.message);
+      setNotice("restored");
+    } catch {
+      setNotice("badArchive");
     }
   }
   async function save() {
     if (!valid || pending || !draft) return;
     busy(true);
     try {
-      if (face.getSnapshot().revision !== draft.base) throw Error(t("changed"));
+      if (face.getSnapshot().revision !== draft.base)
+        return setNotice("changed");
       const revision = Math.max(original?.revision ?? 0, valid.revision) + 1;
-      if (!Number.isSafeInteger(revision)) throw Error(t("limit"));
+      if (!Number.isSafeInteger(revision)) return setNotice("limit");
       const next = { ...valid, revision };
       const previousDocument = JSON.stringify({
         bundleId: bundleFor(original ?? state.value),
@@ -213,11 +219,11 @@ function Editor({ face, state }) {
           draft.base,
         ))
       )
-        throw Error(t("failed"));
+        return setNotice("failed");
       setDraft(null);
-      setNotice(t("saved"));
-    } catch (e) {
-      setNotice(e.message);
+      setNotice("saved");
+    } catch {
+      setNotice("failed");
     } finally {
       busy(false);
     }
@@ -226,10 +232,7 @@ function Editor({ face, state }) {
     "section",
     { style: { maxWidth: 660, margin: "12px auto", lineHeight: 1.5 } },
     h("h3", null, t("heading")),
-    draft &&
-      original &&
-      valid &&
-      h(ImpactList, { before: original, after: valid }),
+    h("h4", null, t("stepBasic")),
     h(
       "fieldset",
       { style: { border: 0, padding: 0 }, disabled: saving || !state.writable },
@@ -252,34 +255,12 @@ function Editor({ face, state }) {
             "details",
             { style: { marginBlock: 12 } },
             h("summary", null, t("advanced")),
+            h("h4", null, t("stepScope")),
+            h("p", null, t("scopeGuide")),
             ...["style", "format", "emoji", "mode"].map((k) =>
               select(titles[k], settings[k], optionLabels(t, labels[k]), (v) =>
                 change({ defaults: { ...doc.defaults, [k]: v } }),
               ),
-            ),
-            h(
-              "label",
-              { style: { display: "block", marginBottom: 10 } },
-              t("total"),
-              h("input", {
-                type: "number",
-                min: 1,
-                max: 65536,
-                placeholder: budget.placeholder ?? t("modeDefault"),
-                style: field,
-                value: budget.value,
-                onChange: (e) => change(budget.patch(e.target.value)),
-              }),
-            ),
-            h(
-              "label",
-              { style: { display: "block" } },
-              h("input", {
-                type: "checkbox",
-                checked: !!doc.adaptive,
-                onChange: (e) => change({ adaptive: e.target.checked }),
-              }),
-              t("adaptive"),
             ),
             h(
               "label",
@@ -290,16 +271,6 @@ function Editor({ face, state }) {
                 onChange: (e) => change({ reset: e.target.checked }),
               }),
               t("reset"),
-            ),
-            select(
-              t("cost"),
-              doc.costModel ?? "",
-              {
-                "": t("defaultValue"),
-                "flash-v4": "DeepSeek V4 Flash",
-                utf8: t("bytes"),
-              },
-              (v) => change({ costModel: v || undefined }),
             ),
             select(
               t("child"),
@@ -338,22 +309,20 @@ function Editor({ face, state }) {
               select,
               titles,
             }),
-            plan &&
-              h(
-                "p",
-                null,
-                t("globalPlan") +
-                  plan.used +
-                  " / " +
-                  plan.budget +
-                  " · " +
-                  localized(t, plan.costBasis) +
-                  " · " +
-                  plan.active.length +
-                  t("rulesCount"),
-              ),
+            h(CostSettings, { doc, change, select, budget, field, plan }),
           ),
         ),
+      draft && valid && h(Review, { before: original, after: valid }),
+      original &&
+        h(ImportSettings, {
+          original,
+          previous: state.value?.previousDocument,
+          bundleFor,
+          load: (document) => {
+            edit(JSON.stringify(document, null, 2));
+            setNotice("importLoaded");
+          },
+        }),
       h(
         "details",
         { open: !!issue },
@@ -371,7 +340,7 @@ function Editor({ face, state }) {
             h(
               "pre",
               { style: { whiteSpace: "pre-wrap" } },
-              t("invalid") + " " + localized(t, issue),
+              t("invalid") + " " + describe(t, issue),
             ),
       h(
         "button",
@@ -413,7 +382,7 @@ function Editor({ face, state }) {
           },
           t("restore"),
         ),
-      h("p", { role: "status" }, notice),
+      h("p", { role: "status" }, notice && t(notice)),
     ),
   );
 }

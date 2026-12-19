@@ -123,3 +123,20 @@ Schema version 1 remains valid. Set `glossaryPolicy` on defaults, a profile, pro
 For example, use `{"glossaryPolicy":"priority","glossary":[{"term":"Codex","important":true},{"term":"Repository","translation":"저장소"}]}` as a project layer. Use the settings preview for the relevant project, task and session before saving. The CLI preview includes `glossaryUsage` for a nonempty active list. The API `budgetPreview(profile, plan, previousPlan?)` compares active rules with an optional saved plan for the same context. Its `additional` estimate covers the full eligible plan, including adaptive variants. It can exceed the cost of restoring one rule. The maximum configurable budget is 65,536.
 
 Sharing excludes the policy and terms unless glossary export is enabled. For 1.35 and earlier, restore the prior backup or remove both new fields and review the default allocation. Lossless compatibility export rejects either field.
+
+## Import settings across bundles in 1.39
+
+Choose **Import settings** in the web panel. Paste an archive created by the CLI or review the host’s previous local snapshot. Compare the saved and proposed global settings, active rules, budget and affected scopes. Check the excluded keys and removed scopes. **Replace draft** discards unsaved edits and loads the proposed document into the editor. **Apply settings** commits the replacement and saves the previous configuration. **Reload** discards the draft.
+
+For the CLI, provide the current schema v1 document with `--with`. Review the first command’s output before running the second.
+
+```sh
+natural-korean import-preview backup.json --with current.json
+natural-korean import-settings backup.json --with current.json --out imported.json
+```
+
+The second command creates a new document. It never applies settings to a running host. The revision exceeds both input revisions. Keep the original archive for exact restoration.
+
+External archives require the v1 envelope and a valid checksum. The host’s internal previous snapshot has no checksum and can only be reviewed through the separate local control. Across bundles, experiment choices and unavailable rule overrides are excluded and listed by path. Previously unmapped keys remain visible. Other invalid settings, including missing profiles or insufficient required budget, block import. Both previews use the installed rules and cannot reconstruct historical output. Use the original package for strict restore or replay.
+
+The JavaScript function `previewImport(archive, current)` returns `{ document, report }`. The report includes before and after values, exclusions, removed scopes, the affected count and up to 50 affected contexts. The CLI preview omits the document. Treat reports as private because they may contain project paths and session identifiers. Call `diagnosticsOf(error)` for validation codes, paths, optional rule IDs and message parameters. The original exception messages and preview notice strings remain available.

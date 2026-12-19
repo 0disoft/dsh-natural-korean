@@ -1,3 +1,4 @@
+import { issue, failure } from "./diagnostics.js";
 import { projectLayers } from "./profile.js";
 import type { ConfigV1, Layer } from "./schema.js";
 
@@ -61,7 +62,10 @@ export function* contexts(
     sessions = union(before.sessions, after?.sessions);
   const size = (paths.length + 1) * (tasks.length + 1) * (sessions.length + 1);
   if (size > (after ? 100000 : 20000))
-    throw Error(after ? "영향 비교 조합 수 초과" : "적용 조합 수 초과");
+    throw failure(
+      after ? "영향 비교 조합 수 초과" : "적용 조합 수 초과",
+      issue("scopeLimit", [], { count: size, max: after ? 100000 : 20000 }),
+    );
   const projects = yield* buckets("projects", paths, before, after, project);
   const work = yield* buckets("tasks", tasks, before, after, project);
   const conversations = yield* buckets(

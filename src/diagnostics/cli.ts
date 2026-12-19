@@ -2,6 +2,7 @@
 import {
   archiveConfig,
   checkArchive,
+  previewImport,
   restoreConfig,
   compatibleConfig,
 } from "../v1/revisions.js";
@@ -29,7 +30,7 @@ const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 function main() {
   if (!command || command === "--help") {
     console.log(
-      "natural-korean migrate|validate|bind-task|unbind-task|preview|share-preview|check-archive|export-profile|receipt|diff|impact|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID] [--task NAME] [--profile ID] [--origin main|subagent] [--parent FILE] [--include-glossary yes]",
+      "natural-korean migrate|validate|bind-task|unbind-task|preview|share-preview|check-archive|import-preview|import-settings|export-profile|receipt|diff|impact|replay|archive|restore|compat FILE [--target 1.x] [--with FILE] [--out NEW] [--cwd PATH] [--session ID] [--task NAME] [--profile ID] [--origin main|subagent] [--parent FILE] [--include-glossary yes]",
     );
     return;
   }
@@ -108,6 +109,12 @@ function main() {
     }
   }
   const raw = read(file);
+  if (command === "import-preview" || command === "import-settings") {
+    const result = previewImport(raw, other());
+    return output(
+      command === "import-preview" ? result.report : result.document,
+    );
+  }
   if (command === "check-archive") {
     return output(
       checkArchive(

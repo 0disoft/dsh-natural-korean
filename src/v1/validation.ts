@@ -1,3 +1,4 @@
+import { failure, diagnosticsOf } from "./diagnostics.js";
 import { contexts } from "./contexts.js";
 import { parseConfig, type ConfigV1, type Layer } from "./schema.js";
 import { freeze, resolveProfile } from "./profile.js";
@@ -60,19 +61,30 @@ export function validationSteps() {
           const profile = resolveProfile(doc, header);
           const plan = checkPlan(profile);
           if (plan.errors.length)
-            throw Error(
+            throw failure(
               JSON.stringify({
                 chain: profile.chain,
                 sources: profile.sources,
                 errors: plan.errors,
                 remedies: plan.remedies,
               }),
+              ...plan.diagnostics,
             );
         } catch (e) {
-          throw Error(
+          throw failure(
             JSON.stringify(header) +
               " " +
               (e instanceof Error ? e.message : "invalid"),
+            ...diagnosticsOf(e).map((d) => ({
+              ...d,
+              params: {
+                ...d.params,
+                ...(header.cwd ? { cwd: header.cwd } : {}),
+                ...(header.id ? { session: header.id } : {}),
+                ...(header.agentPreset ? { task: header.agentPreset } : {}),
+                ...(origin ? { origin } : {}),
+              },
+            })),
           );
         }
       }
