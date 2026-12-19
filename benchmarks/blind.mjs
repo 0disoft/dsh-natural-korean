@@ -1,7 +1,5 @@
-import { situations } from "./datasets/situations.mjs";
 import { assemblyStatus, digest } from "./session.mjs";
-import { contrast } from "./datasets/contrast.mjs";
-import { axes, identity, verifyPair } from "./protocol.mjs";
+import { axes, identity, reviewRows, verifyPair } from "./protocol.mjs";
 import { randomInt } from "node:crypto";
 import {
   existsSync,
@@ -14,16 +12,12 @@ import {
   rmdirSync,
 } from "node:fs";
 import { join } from "node:path";
-import { audit } from "./datasets/audit.mjs";
-import { full } from "./datasets/full.mjs";
 import { meaningChecks } from "./evaluate.mjs";
 import { compare } from "./compare.mjs";
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
 const [first, second, dir] = process.argv.slice(2);
 const sources = [first, second].map(read);
-const subset = [...full, ...contrast, ...audit, ...situations].filter((r) =>
-  Object.hasOwn(sources[0], r.id),
-);
+const subset = reviewRows(sources[0]);
 if (
   !subset.length ||
   sources.some((a) => Object.keys(a).length !== subset.length)

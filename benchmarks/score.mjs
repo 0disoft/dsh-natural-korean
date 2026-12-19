@@ -1,11 +1,13 @@
-import { situations } from "./datasets/situations.mjs";
 import { digest } from "./session.mjs";
-import { contrast } from "./datasets/contrast.mjs";
-import { axes, identity, verifyPair, interval } from "./protocol.mjs";
+import {
+  axes,
+  identity,
+  reviewRows,
+  verifyPair,
+  interval,
+} from "./protocol.mjs";
 import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
-import { audit } from "./datasets/audit.mjs";
-import { full } from "./datasets/full.mjs";
 export function summarize(rows) {
   const groups = Object.groupBy(rows, (r) => r.group);
   function stats(data) {
@@ -71,21 +73,16 @@ export function readReview(dir, files = []) {
     );
     if (votes.size !== rows.length || votes.size !== Object.keys(key).length)
       throw Error("평가 ID 중복 또는 누락");
-    return [...full, ...contrast, ...audit, ...situations]
-      .filter((r) => Object.hasOwn(key, r.id))
-      .map((r) => {
-        const vote = votes.get(r.id);
-        if (
-          !["A", "B", "tie"].includes(vote) ||
-          !["A", "B"].includes(key[r.id])
-        )
-          throw Error("평가 누락 " + r.id);
-        return {
-          ...r,
-          result:
-            vote === "tie" ? "tie" : key[r.id] === vote ? "first" : "second",
-        };
-      });
+    return reviewRows(key).map((r) => {
+      const vote = votes.get(r.id);
+      if (!["A", "B", "tie"].includes(vote) || !["A", "B"].includes(key[r.id]))
+        throw Error("평가 누락 " + r.id);
+      return {
+        ...r,
+        result:
+          vote === "tie" ? "tie" : key[r.id] === vote ? "first" : "second",
+      };
+    });
   }
   const raters = ratings.map((rows) => decode(rows));
   const axesVotes = Object.fromEntries(

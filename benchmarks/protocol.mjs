@@ -3,11 +3,16 @@ import { contrast, legacyContrast } from "./datasets/contrast.mjs";
 import { digest } from "./session.mjs";
 import { audit } from "./datasets/audit.mjs";
 import { full, legacyFull, previousFull } from "./datasets/full.mjs";
+const additionalDatasets = [contrast, audit, situations];
+const currentRows = [full, ...additionalDatasets].flat();
+
+export function reviewRows(selection) {
+  return currentRows.filter((row) => Object.hasOwn(selection, row.id));
+}
+
 // Old reviews remain readable, but new selection uses only the current split hashes.
 const datasets = [
-  situations,
-  audit,
-  contrast,
+  ...additionalDatasets,
   legacyContrast,
   ...[full, previousFull, legacyFull].flatMap((rows) => [
     rows,
