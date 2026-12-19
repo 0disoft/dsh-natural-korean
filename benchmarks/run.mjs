@@ -1,3 +1,4 @@
+import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
 import { situations } from "./datasets/situations.mjs";
 import { hostSchema, hostVersion } from "./host-schema.mjs";
 import { audit } from "./datasets/audit.mjs";
@@ -71,8 +72,13 @@ if (
   +limit !== situations.length
 )
   throw Error("Incomplete situation pairs");
-const retries = Number(process.env.NK_EMPTY_RETRIES ?? 0);
-if (![0, 1, 2].includes(retries)) throw Error("Invalid empty retry limit");
+const retryLimit = emptyRetryLimit.safeParse(
+  process.env.NK_EMPTY_RETRIES === undefined
+    ? undefined
+    : Number(process.env.NK_EMPTY_RETRIES),
+);
+if (!retryLimit.success) throw Error("Invalid empty retry limit");
+const retries = retryLimit.data;
 if (process.env.NK_SPLIT === "audit" && +limit !== audit.length)
   throw Error("Incomplete audit");
 if (!dataset.length || Number(limit) > dataset.length)
@@ -189,7 +195,8 @@ try {
   const remaining = rows.filter((r) => !answers[r.id]).length;
   if (
     !preview &&
-    remaining * (1 + retries) > Number(process.env.NK_MAX_CALLS ?? Infinity)
+    callBudget(remaining, retries).maximumCalls >
+      Number(process.env.NK_MAX_CALLS ?? Infinity)
   )
     throw Error("실행 한도 초과");
   console.log(

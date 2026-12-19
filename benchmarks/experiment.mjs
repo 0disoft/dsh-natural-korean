@@ -1,3 +1,4 @@
+import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
 import { situations } from "./datasets/situations.mjs";
 import { execFileSync } from "node:child_process";
 import {
@@ -21,7 +22,7 @@ export const schema = z
     style: label.default("technical"),
     preset: z.enum(Object.keys(presets)).optional(),
     rounds: z.int().min(1).max(20).default(1),
-    emptyRetries: z.int().min(0).max(2).default(0),
+    emptyRetries: emptyRetryLimit,
     split: z.enum([
       "development",
       "holdout",
@@ -132,6 +133,7 @@ export function experiment(cli, raw, dir, execute = false) {
         }),
     );
     const remaining = jobs.reduce((n, j) => n + j.status.remaining, 0);
+    const budget = callBudget(remaining, emptyRetries);
     const summary = {
       arms: jobs.map((j) => j.status),
       remaining,
@@ -139,9 +141,8 @@ export function experiment(cli, raw, dir, execute = false) {
       rounds,
       totalCalls: limit * arms.length * rounds,
       emptyRetries,
-      retryCeiling: remaining * emptyRetries,
-      maximumCalls: remaining * (1 + emptyRetries),
-      withinBudget: remaining * (1 + emptyRetries) <= maxCalls,
+      ...budget,
+      withinBudget: budget.maximumCalls <= maxCalls,
     };
     console.log(JSON.stringify(summary, null, 2));
     if (execute) {
@@ -150,7 +151,10 @@ export function experiment(cli, raw, dir, execute = false) {
       for (const job of jobs)
         if (job.status.remaining || job.status.recoveryPending) {
           mkdirSync(job.folder, { recursive: true, mode: 0o700 });
-          job.run(false, job.status.remaining * (1 + emptyRetries));
+          job.run(
+            false,
+            callBudget(job.status.remaining, emptyRetries).maximumCalls,
+          );
         }
     }
     return summary;
