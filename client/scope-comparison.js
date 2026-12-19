@@ -1,0 +1,153 @@
+import React from "react";
+import { ruleChanges } from "../dist/v1/rule-changes.js";
+import { nearestProject } from "../dist/v1/profile.js";
+import { diagnosticsOf } from "../dist/v1/diagnostics.js";
+import { describe, ruleName } from "./diagnostics.js";
+import { localized, useText } from "./language.js";
+import { BudgetSummary, ParentFields } from "./scope-tools.js";
+const h = React.createElement;
+
+function RuleChange({ change: { id, from, to, reason } }) {
+  const t = useText();
+  const action = !from
+    ? "ruleAdded"
+    : !to
+      ? "ruleRemoved"
+      : to === "compact" || (from === "detailed" && to === "standard")
+        ? "ruleShortened"
+        : "ruleChanged";
+  const label = t(
+    {
+      off: "skipped",
+      style: "styleMismatch",
+      mode: !from || !to ? "modeMismatch" : "mode",
+      dependency: "missingDependency",
+      conflict: "formatConflict",
+    }[reason] ?? reason,
+  );
+  return h(
+    "li",
+    null,
+    h("strong", null, ruleName(t, id)),
+    " · ",
+    t(action),
+    " · ",
+    [from, to]
+      .filter(Boolean)
+      .map((v) => t("variant_" + v))
+      .join(" → "),
+    h(
+      "small",
+      { style: { display: "block" } },
+      !from ? t("previousReason").replace("{reason}", label) : label,
+    ),
+  );
+}
+
+function PlanSummary({ title, summary }) {
+  const t = useText();
+  return h(
+    "div",
+    { style: { flex: "1 1 180px" } },
+    h("strong", null, title),
+    " · ",
+    summary.enabled ? summary.used + " / " + summary.budget : t("disabled"),
+    summary.enabled &&
+      h(
+        "small",
+        { style: { display: "block" } },
+        localized(t, summary.costBasis),
+      ),
+    summary.diagnostics &&
+      h("p", { role: "status" }, describe(t, summary.diagnostics)),
+  );
+}
+
+function Comparison({ before, after, header, parent }) {
+  const t = useText();
+  let result;
+  try {
+    // Global rows have no project directory. Never project a parent's
+    // configured project onto a global row.
+    if (parent && !header.cwd) {
+      if (
+        nearestProject(before, parent.cwd) ||
+        nearestProject(after, parent.cwd)
+      )
+        return h("p", { role: "alert" }, t("globalFolder"));
+      header = { ...header, cwd: parent.cwd };
+    }
+    result = ruleChanges(before, after, header, parent);
+  } catch (e) {
+    return h("p", { role: "alert" }, describe(t, diagnosticsOf(e)));
+  }
+  return h(
+    React.Fragment,
+    null,
+    h(
+      "div",
+      { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBlock: 10 } },
+      h(PlanSummary, { title: t("beforeSave"), summary: result.before }),
+      h(PlanSummary, { title: t("afterSave"), summary: result.after }),
+    ),
+    result.changes.length
+      ? h(
+          "ul",
+          { style: { paddingInlineStart: 20 } },
+          ...result.changes.map((change) =>
+            h(RuleChange, { key: change.id, change }),
+          ),
+        )
+      : h("p", null, t("sameRules")),
+    h(BudgetSummary, { usage: result.usage, budget: result.budget }),
+  );
+}
+
+export function ScopeComparison({ before, after, header, origins }) {
+  const t = useText();
+  const [origin, setOrigin] = React.useState(origins[0]);
+  const [parent, setParent] = React.useState({ cwd: header.cwd });
+  const child = origin === "subagent";
+  const delegated =
+    child && (before.children === "delegate" || after.children === "delegate");
+  return h(
+    "div",
+    {
+      style: {
+        borderInlineStart: "3px solid #7886d8",
+        padding: "6px 12px",
+        marginBlock: 8,
+      },
+    },
+    origins.length > 1 &&
+      h(
+        "label",
+        null,
+        t("agent"),
+        " ",
+        h(
+          "select",
+          { value: origin, onChange: (e) => setOrigin(e.target.value) },
+          h("option", { value: "main" }, t("main")),
+          h("option", { value: "subagent" }, t("sub")),
+        ),
+      ),
+    delegated &&
+      h(ParentFields, {
+        parent,
+        setParent,
+        tasks: [
+          ...new Set([
+            ...Object.keys(before.tasks ?? {}),
+            ...Object.keys(after.tasks ?? {}),
+          ]),
+        ],
+      }),
+    h(Comparison, {
+      before,
+      after,
+      header: { ...header, origin: child ? "subagent" : undefined },
+      parent: delegated && parent.id && parent.cwd ? parent : undefined,
+    }),
+  );
+}

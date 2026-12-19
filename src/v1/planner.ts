@@ -315,7 +315,7 @@ export function inspect(
 
 // Replan without a cap so adaptive variants and dependencies are priced
 // together. This is the budget for the full plan, not the next breakpoint.
-export function budgetPreview(profile: Profile, plan: Plan, previous?: Plan) {
+export function budgetDetails(profile: Profile, plan: Plan, previous?: Plan) {
   const lost = previous?.active.filter((id) => !plan.active.includes(id)) ?? [];
   const usage = plan.glossaryUsage;
   const omitted = usage ? usage.total - usage.included : 0;
@@ -323,13 +323,20 @@ export function budgetPreview(profile: Profile, plan: Plan, previous?: Plan) {
     profile.adaptive ||
     omitted > 0 ||
     plan.decisions.some((d) => d.reason === "budget");
-  const fullBudget = constrained
-    ? select({ ...profile, budget: Infinity }, "plan").used
-    : plan.used;
+  const full = constrained
+    ? select({ ...profile, budget: Infinity }, "plan")
+    : plan;
   return {
-    lost,
-    omitted,
-    fullBudget,
-    additional: Math.max(0, fullBudget - plan.budget),
+    decisions: full.decisions,
+    preview: {
+      lost,
+      omitted,
+      fullBudget: full.used,
+      additional: Math.max(0, full.used - plan.budget),
+    },
   };
+}
+
+export function budgetPreview(profile: Profile, plan: Plan, previous?: Plan) {
+  return budgetDetails(profile, plan, previous).preview;
 }

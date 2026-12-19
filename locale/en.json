@@ -195,7 +195,7 @@
     "importantTerm": "Important term",
     "termUsage": "Glossary entries included: {included}/{total}. Omitted for budget: {omitted}.",
     "lostRules": "Rules lost since the last save: {rules}",
-    "extraBudget": "Additional budget for all eligible instructions: {count}",
+    "extraBudget": "Estimated extra budget for all eligible instructions · {count}",
     "overLimit": "Exceeds the 65,536 limit.",
     "invalidJson": "Check the JSON syntax.",
     "invalidField": "Check this field and its value.",
@@ -235,6 +235,23 @@
     "scopeLimit": "Reduce scope combinations from {count} to {max} or fewer.",
     "sourceInfo": "Setting sources",
     "scopeOrder": "Scope order",
-    "variantTest": "Experimental rules"
+    "variantTest": "Experimental rules",
+    "ruleAdded": "Added",
+    "ruleRemoved": "Removed",
+    "ruleShortened": "Shortened",
+    "ruleChanged": "Wording changed",
+    "variant_standard": "Standard",
+    "variant_compact": "Compact",
+    "variant_detailed": "Detailed",
+    "variant_contextual": "Contextual",
+    "variant_nuance": "Nuance",
+    "budgetRestored": "Budget constraint lifted",
+    "previousReason": "Previously excluded · {reason}",
+    "sameRules": "The same rules and wording variants apply.",
+    "globalFolder": "For a global comparison, enter a folder outside all projects in both settings.",
+    "styleMismatch": "Does not apply to this document type",
+    "modeMismatch": "Does not apply at this instruction length",
+    "missingDependency": "Prerequisite rule inactive",
+    "formatConflict": "Explicit formatting takes priority"
   }
 }

@@ -196,6 +196,44 @@ try {
     "Verified translated diagnostics, import review and unsaved draft",
   );
 
+  const scopeDraft = JSON.stringify({
+    schemaVersion: 1,
+    adaptive: true,
+    children: "delegate",
+    childBudget: 1,
+    projects: { "/demo": { budget: { maxTokens: 100 } } },
+  });
+  if (!(await editor.isVisible())) await advanced.click();
+  await editor.fill(scopeDraft);
+  const affected = page.locator("summary").filter({ hasText: "변경되는 범위" });
+  await affected.click({ timeout: 8000 });
+  const scope = page.locator("summary").filter({ hasText: /^\/demo ·/ });
+  await scope.click({ timeout: 5000 });
+  const row = scope.locator("..");
+  for (const code of ["ko", "en", "fr", "zh", "es", "hi", "ko"]) {
+    await language.selectOption(code);
+    const { ui } = JSON.parse(readFileSync("locale/" + code + ".json", "utf8"));
+    await row
+      .getByText(ui.extraBudget.replace("{count}", "180"), { exact: true })
+      .waitFor({ timeout: 4000 });
+    const text = await row.innerText();
+    for (const expected of [
+      ui.ruleShortened,
+      ui.variant_standard + " → " + ui.variant_compact,
+      ui.budget,
+      ui.ruleRemoved,
+    ])
+      assert.ok(text.includes(expected), expected + " missing in " + text);
+  }
+  await row.getByRole("combobox").selectOption("subagent");
+  await row.getByLabel("부모 세션 ID").fill("main");
+  await row.getByText(/위임 조건이 맞지 않아/).waitFor({ timeout: 4000 });
+  assert.equal(await editor.inputValue(), scopeDraft);
+  await affected.click();
+  console.log(
+    "Verified scoped rule changes, localized budget estimates and delegated fallback",
+  );
+
   const large = {
     schemaVersion: 1,
     defaults: { length: "short" },

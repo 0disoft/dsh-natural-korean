@@ -1,7 +1,8 @@
 import { describe, ruleName } from "./diagnostics.js";
 import { useText } from "./language.js";
 import React from "react";
-import { impactPage } from "../dist/v1/impact.js";
+import { ScopeComparison } from "./scope-comparison.js";
+import { impactPageContexts } from "../dist/v1/impact.js";
 import { analyze } from "./analysis.js";
 const h = React.createElement;
 const labelsFor = (t) => ({
@@ -35,7 +36,7 @@ export function ImpactList({ before, after }) {
     );
   if (!count) return done ? null : h("p", { role: "status" }, t("calculating"));
   const start = page * size;
-  const rows = open ? impactPage(groups, start, size) : [];
+  const rows = open ? impactPageContexts(groups, start, size) : [];
   return h(
     "details",
     { onToggle: (e) => setOpen(e.currentTarget.open) },
@@ -69,10 +70,10 @@ export function ImpactList({ before, after }) {
           t("next"),
         ),
       ),
-    ...rows.map((c, i) =>
+    ...rows.map(({ change: c, header }, i) =>
       h(
-        "p",
-        { key: start + i },
+        ScopeRow,
+        { key: start + i, before, after, header, origins: c.origins },
         [
           c.scope,
           ...c.origins.map(
@@ -100,5 +101,18 @@ export function ImpactList({ before, after }) {
         ].join(" · "),
       ),
     ),
+  );
+}
+
+function ScopeRow({ before, after, header, origins, children }) {
+  const [open, setOpen] = React.useState(false);
+  return h(
+    "details",
+    {
+      style: { marginBlock: 8, overflowWrap: "anywhere" },
+      onToggle: (e) => setOpen(e.currentTarget.open),
+    },
+    h("summary", { style: { cursor: "pointer" } }, children),
+    open && h(ScopeComparison, { before, after, header, origins }),
   );
 }

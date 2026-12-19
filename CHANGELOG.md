@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.45.0
+
+- Expand affected scopes before saving or importing settings to see which rules were added, removed or shortened and why. Compare saved and proposed budgets in all six interface languages.
+- Preview both sides using the same project, task, session and optional parent. Show when delegation falls back to local settings. Compute details only for expanded rows.
+
 ## v1.44.0
 
 - Compare guidance for explaining technical concepts and copying exact commands in separate default, development and detailed trials. Check that only the targeted rule changes.

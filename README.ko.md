@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 패키지 관리자가 새 릴리스를 늦게 반영하는 경우 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases)에서 아카이브를 다운로드한 뒤 다운로드 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.44.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.45.0.tgz
 ```
 
 ## 문체 선택
@@ -43,6 +43,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.44.0.tgz
 ## 프로젝트별 설정
 
 **고급 설정**에서 **프로젝트·세션·프로필 편집**을 엽니다. 프로젝트의 절대 경로를 추가하고 프로필을 선택하거나 개별 규칙을 설정하세요. 예를 들어 `Codex`는 번역하지 않고 유지하고, `Repository`에는 원하는 한국어 용어를 지정할 수 있습니다. 기본값에서는 용어집 전체가 예산에 맞을 때만 적용됩니다. 문체 지침을 유지하려면 **문체 규칙 우선**을, 예산에 맞는 항목만 넣으려면 **중요 용어 우선**을 선택하세요. 저장 전에 생략된 항목 수와 빠진 규칙, 필요한 추가 예산을 확인할 수 있습니다.
+
+저장 전에 변경되는 범위를 펼치면 어떤 규칙이 추가·제외·축약되는지 확인할 수 있습니다. 하위 에이전트를 선택하고 최상위 부모 정보를 입력하면 위임 결과도 비교할 수 있습니다. 추가 예산은 적용 가능한 지침 전체를 기준으로 추정합니다.
 
 어떤 설정이 적용되었는지 확인하려면 채팅에서 다음 명령을 실행하세요.
 

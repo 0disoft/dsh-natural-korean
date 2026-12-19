@@ -195,7 +195,7 @@
     "importantTerm": "महत्वपूर्ण शब्द",
     "termUsage": "शामिल प्रविष्टियाँ: {included}/{total}। बजट के कारण छोड़ी गईं: {omitted}।",
     "lostRules": "पिछली बार सहेजने के बाद हटे नियम: {rules}",
-    "extraBudget": "सभी लागू निर्देशों के लिए अतिरिक्त बजट: {count}",
+    "extraBudget": "सभी लागू निर्देशों के लिए अनुमानित अतिरिक्त बजट · {count}",
     "overLimit": "65,536 की सीमा से अधिक।",
     "invalidJson": "JSON सिंटैक्स जाँचें।",
     "invalidField": "यह फ़ील्ड और इसका मान जाँचें।",
@@ -235,6 +235,23 @@
     "scopeLimit": "दायरे के संयोजन {count} से घटाकर {max} या कम करें।",
     "sourceInfo": "सेटिंग के स्रोत",
     "scopeOrder": "दायरा क्रम",
-    "variantTest": "प्रायोगिक नियम"
+    "variantTest": "प्रायोगिक नियम",
+    "ruleAdded": "जोड़ा गया",
+    "ruleRemoved": "हटाया गया",
+    "ruleShortened": "संक्षिप्त किया गया",
+    "ruleChanged": "शब्दावली बदली",
+    "variant_standard": "मानक",
+    "variant_compact": "संक्षिप्त",
+    "variant_detailed": "विस्तृत",
+    "variant_contextual": "संदर्भ के अनुसार",
+    "variant_nuance": "सूक्ष्म भेद सहित",
+    "budgetRestored": "अब पर्याप्त बजट है",
+    "previousReason": "पहले बाहर रखने का कारण · {reason}",
+    "sameRules": "वही नियम और उनके वही रूप लागू हैं।",
+    "globalFolder": "वैश्विक तुलना के लिए ऐसा फ़ोल्डर चुनें जो दोनों सेटिंग में किसी भी प्रोजेक्ट का हिस्सा न हो।",
+    "styleMismatch": "चुने गए दस्तावेज़ प्रकार पर लागू नहीं",
+    "modeMismatch": "निर्देशों की चुनी गई लंबाई पर लागू नहीं",
+    "missingDependency": "आवश्यक पूर्व नियम सक्रिय नहीं है",
+    "formatConflict": "तय किए गए प्रारूप को प्राथमिकता मिली"
   }
 }

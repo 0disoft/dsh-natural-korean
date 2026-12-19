@@ -195,7 +195,7 @@
     "importantTerm": "重要术语",
     "termUsage": "已包含 {included}/{total} 条，因预算不足省略 {omitted} 条。",
     "lostRules": "与上次保存相比移除的规则：{rules}",
-    "extraBudget": "纳入所有可用指令所需的额外预算：{count}",
+    "extraBudget": "应用所有符合条件的指令预计需增加的预算 · {count}",
     "overLimit": "超出上限 65,536。",
     "invalidJson": "请检查 JSON 语法。",
     "invalidField": "请检查此字段及其值。",
@@ -235,6 +235,23 @@
     "scopeLimit": "请将范围组合从 {count} 减少到 {max} 或更少。",
     "sourceInfo": "设置来源",
     "scopeOrder": "范围顺序",
-    "variantTest": "实验规则"
+    "variantTest": "实验规则",
+    "ruleAdded": "已添加",
+    "ruleRemoved": "已移除",
+    "ruleShortened": "已精简",
+    "ruleChanged": "措辞变更",
+    "variant_standard": "标准版",
+    "variant_compact": "精简版",
+    "variant_detailed": "详细版",
+    "variant_contextual": "上下文版",
+    "variant_nuance": "语气细化版",
+    "budgetRestored": "预算限制已解除",
+    "previousReason": "之前未采用的原因 · {reason}",
+    "sameRules": "应用的规则和措辞版本相同。",
+    "globalFolder": "如需比较全局设置，请输入在两份设置中均不属于任何项目的文件夹。",
+    "styleMismatch": "不适用于所选文档类型",
+    "modeMismatch": "不适用于所选指令长度",
+    "missingDependency": "前置规则未生效",
+    "formatConflict": "优先使用手动指定的格式"
   }
 }

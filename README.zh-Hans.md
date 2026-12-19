@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 如果你的包管理器延迟了新版本的发布，请从 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) 下载归档文件，并在下载目录中运行以下命令。
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.44.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.45.0.tgz
 ```
 
 ## 选择风格
@@ -43,6 +43,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.44.0.tgz
 ## 自定义项目
 
 在**高级设置**下打开**项目、会话和配置方案**。添加项目的绝对路径，并选择配置文件或设置单独的规则。例如，保留 `Codex` 不翻译，并为 `Repository` 使用你偏好的韩语术语。默认仅在预算足够时加入完整术语表。选择**文体规则优先**可保留写作规则，选择**重要术语优先**可按优先级纳入预算允许的完整条目。保存前可查看省略条目数、移除的规则及所需的额外预算。
+
+保存前，展开受影响的范围，查看新增、移除或精简的规则。选择子代理并输入顶层父会话信息即可比较委派结果。额外预算按所有符合条件的指令估算。
 
 要查看哪些设置已生效，请在聊天中运行以下命令。
 

@@ -246,7 +246,7 @@ function row(group: ImpactGroup, path: Member, task: Member, session: Member) {
   };
 }
 // Read a page in group order without expanding the preceding scopes.
-export function impactPage(
+export function impactPageContexts(
   groups: Iterable<ImpactGroup>,
   offset = 0,
   limit = 50,
@@ -267,19 +267,26 @@ export function impactPage(
     const { paths, tasks, sessions } = group;
     for (let i = offset; i < group.count; i++) {
       const pair = Math.floor(i / sessions.length);
-      rows.push(
-        row(
-          group,
-          paths[Math.floor(pair / tasks.length)],
-          tasks[pair % tasks.length],
-          sessions[i % sessions.length],
-        ),
-      );
+      const path = paths[Math.floor(pair / tasks.length)],
+        task = tasks[pair % tasks.length],
+        session = sessions[i % sessions.length];
+      rows.push({
+        change: row(group, path, task, session),
+        header: { cwd: path.key, agentPreset: task.key, id: session.key },
+      });
       if (rows.length === limit) return rows;
     }
     offset = 0;
   }
   return rows;
+}
+
+export function impactPage(
+  groups: Iterable<ImpactGroup>,
+  offset = 0,
+  limit = 50,
+) {
+  return impactPageContexts(groups, offset, limit).map(({ change }) => change);
 }
 
 export function impactDetails(before: ConfigV1, after: ConfigV1) {

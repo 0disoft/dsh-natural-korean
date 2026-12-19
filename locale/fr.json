@@ -195,7 +195,7 @@
     "importantTerm": "Terme important",
     "termUsage": "Entrées incluses : {included}/{total}. Omises faute de budget : {omitted}.",
     "lostRules": "Règles perdues depuis le dernier enregistrement : {rules}",
-    "extraBudget": "Budget supplémentaire pour toutes les instructions applicables : {count}",
+    "extraBudget": "Budget supplémentaire estimé pour toutes les consignes applicables · {count}",
     "overLimit": "Dépasse la limite de 65 536.",
     "invalidJson": "Vérifiez la syntaxe JSON.",
     "invalidField": "Vérifiez ce champ et sa valeur.",
@@ -235,6 +235,23 @@
     "scopeLimit": "Réduisez les combinaisons de {count} à {max} ou moins.",
     "sourceInfo": "Origine des réglages",
     "scopeOrder": "Ordre des portées",
-    "variantTest": "Règles expérimentales"
+    "variantTest": "Règles expérimentales",
+    "ruleAdded": "Ajoutée",
+    "ruleRemoved": "Retirée",
+    "ruleShortened": "Abrégée",
+    "ruleChanged": "Formulation modifiée",
+    "variant_standard": "Standard",
+    "variant_compact": "Courte",
+    "variant_detailed": "Détaillée",
+    "variant_contextual": "Contextuelle",
+    "variant_nuance": "Nuancée",
+    "budgetRestored": "Budget désormais suffisant",
+    "previousReason": "Motif de l’exclusion précédente · {reason}",
+    "sameRules": "Les mêmes règles et variantes s’appliquent.",
+    "globalFolder": "Pour comparer les réglages globaux, choisissez un dossier hors de tout projet dans les deux configurations.",
+    "styleMismatch": "Ne s’applique pas à ce type de document",
+    "modeMismatch": "Ne s’applique pas à cette longueur de consignes",
+    "missingDependency": "Règle requise inactive",
+    "formatConflict": "Le format choisi est prioritaire"
   }
 }

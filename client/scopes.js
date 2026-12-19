@@ -1,3 +1,4 @@
+import { BudgetSummary, ParentFields, textField } from "./scope-tools.js";
 import { budgetRange } from "../dist/v1/budget.js";
 import { diagnosticsOf } from "../dist/v1/diagnostics.js";
 import { describe } from "./diagnostics.js";
@@ -24,14 +25,6 @@ const btn = (text, onClick, disabled = false) =>
     { type: "button", onClick, disabled, style: { margin: 4, padding: 5 } },
     text,
   );
-const textField = (name, value, set) =>
-  h(
-    "label",
-    { style: { display: "block", marginBlock: 6 } },
-    name,
-    " ",
-    h("input", { value, onChange: (e) => set(e.target.value) }),
-  );
 function Collapsible({ title, children }) {
   const [open, setOpen] = React.useState(false);
   return h(
@@ -47,7 +40,6 @@ function Collapsible({ title, children }) {
 const section = (title, ...children) => h(Collapsible, { title }, ...children);
 
 function BudgetNotice({ result, original, header, parent }) {
-  const t = useText();
   const { profile, plan } = result;
   let previous;
   try {
@@ -55,41 +47,10 @@ function BudgetNotice({ result, original, header, parent }) {
   } catch {
     // The saved configuration may no longer be valid for this context.
   }
-  const { lost, omitted, additional, fullBudget } = budgetPreview(
-    profile,
-    plan,
-    previous,
-  );
-  const usage = plan.glossaryUsage;
-  return h(
-    "div",
-    { role: "status" },
-    usage &&
-      h(
-        "p",
-        null,
-        t("termUsage")
-          .replace("{included}", usage.included)
-          .replace("{total}", usage.total)
-          .replace("{omitted}", omitted),
-      ),
-    lost.length > 0 &&
-      h(
-        "p",
-        null,
-        t("lostRules").replace(
-          "{rules}",
-          lost.map((id) => localized(t, meta[id].label)).join(", "),
-        ),
-      ),
-    additional > 0 &&
-      h(
-        "p",
-        null,
-        t("extraBudget").replace("{count}", additional),
-        fullBudget > budgetRange.max && " " + t("overLimit"),
-      ),
-  );
+  return h(BudgetSummary, {
+    usage: plan.glossaryUsage,
+    budget: budgetPreview(profile, plan, previous),
+  });
 }
 
 function ScopeEditor({ valid, original, doc, change, select, titles }) {
@@ -341,24 +302,11 @@ function ScopePreview({ valid, original, select }) {
     bind(t("previewTask"), "agentPreset", choices(valid?.tasks)),
     bind(t("agent"), "origin", { subagent: t("child") }),
     delegate &&
-      h(
-        React.Fragment,
-        null,
-        h("p", null, t("parentHelp")),
-        textField(t("parentId"), parent.id ?? "", (id) =>
-          setParent({ ...parent, id }),
-        ),
-        textField(t("parentPath"), parent.cwd ?? "", (cwd) =>
-          setParent({ ...parent, cwd }),
-        ),
-        select(
-          t("parentTask"),
-          parent.agentPreset ?? "",
-          { "": t("none"), ...choices(valid.tasks) },
-          (agentPreset) =>
-            setParent({ ...parent, agentPreset: agentPreset || undefined }),
-        ),
-      ),
+      h(ParentFields, {
+        parent,
+        setParent,
+        tasks: Object.keys(valid.tasks ?? {}),
+      }),
     notice && h("p", { role: "status" }, describe(t, notice)),
     shared &&
       section(

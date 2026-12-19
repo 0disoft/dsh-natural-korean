@@ -195,7 +195,7 @@
     "importantTerm": "중요 용어",
     "termUsage": "용어집 {included}/{total}개 적용 · 예산 부족으로 {omitted}개 생략",
     "lostRules": "저장된 설정에서 빠진 규칙: {rules}",
-    "extraBudget": "적용 가능한 지침을 모두 넣는 데 필요한 추가 예산: {count}",
+    "extraBudget": "적용 가능한 지침 전체에 필요한 추가 예산 추정치 · {count}",
     "overLimit": "상한 65,536을 초과합니다.",
     "invalidJson": "JSON 문법을 확인하세요.",
     "invalidField": "이 항목과 값을 확인하세요.",
@@ -235,6 +235,23 @@
     "scopeLimit": "범위 조합을 {count}개에서 {max}개 이하로 줄이세요.",
     "sourceInfo": "설정 출처",
     "scopeOrder": "범위 순서",
-    "variantTest": "실험 규칙"
+    "variantTest": "실험 규칙",
+    "ruleAdded": "추가됨",
+    "ruleRemoved": "제외됨",
+    "ruleShortened": "축약됨",
+    "ruleChanged": "문구 변경",
+    "variant_standard": "표준형",
+    "variant_compact": "축약형",
+    "variant_detailed": "상세형",
+    "variant_contextual": "문맥형",
+    "variant_nuance": "뉘앙스형",
+    "budgetRestored": "예산 제약 해소",
+    "previousReason": "기존 제외 사유 · {reason}",
+    "sameRules": "적용 규칙과 문구 유형은 같습니다.",
+    "globalFolder": "전역 범위를 비교하려면 두 설정 모두에서 프로젝트에 속하지 않는 폴더를 입력하세요.",
+    "styleMismatch": "선택한 문서 유형에 해당하지 않음",
+    "modeMismatch": "선택한 지침 분량에 해당하지 않음",
+    "missingDependency": "선행 규칙이 적용되지 않음",
+    "formatConflict": "직접 지정한 서식이 우선함"
   }
 }

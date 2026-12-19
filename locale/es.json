@@ -195,7 +195,7 @@
     "importantTerm": "Término importante",
     "termUsage": "Entradas incluidas: {included}/{total}. Omitidas por presupuesto: {omitted}.",
     "lostRules": "Reglas perdidas desde el último guardado: {rules}",
-    "extraBudget": "Presupuesto adicional para todas las instrucciones aplicables: {count}",
+    "extraBudget": "Presupuesto adicional estimado para todas las instrucciones aplicables · {count}",
     "overLimit": "Supera el límite de 65 536.",
     "invalidJson": "Revisa la sintaxis JSON.",
     "invalidField": "Revisa este campo y su valor.",
@@ -235,6 +235,23 @@
     "scopeLimit": "Reduce las combinaciones de {count} a {max} o menos.",
     "sourceInfo": "Origen de los ajustes",
     "scopeOrder": "Orden de ámbitos",
-    "variantTest": "Reglas experimentales"
+    "variantTest": "Reglas experimentales",
+    "ruleAdded": "Añadida",
+    "ruleRemoved": "Excluida",
+    "ruleShortened": "Abreviada",
+    "ruleChanged": "Redacción modificada",
+    "variant_standard": "Estándar",
+    "variant_compact": "Breve",
+    "variant_detailed": "Detallada",
+    "variant_contextual": "Contextual",
+    "variant_nuance": "Matizada",
+    "budgetRestored": "Presupuesto ahora suficiente",
+    "previousReason": "Motivo de la exclusión anterior · {reason}",
+    "sameRules": "Se aplican las mismas reglas y variantes.",
+    "globalFolder": "Para comparar la configuración global, indica una carpeta ajena a los proyectos de ambas configuraciones.",
+    "styleMismatch": "No se aplica a este tipo de documento",
+    "modeMismatch": "No se aplica a esta extensión de las instrucciones",
+    "missingDependency": "Regla previa inactiva",
+    "formatConflict": "El formato explícito tiene prioridad"
   }
 }
