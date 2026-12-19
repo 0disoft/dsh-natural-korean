@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import {
+  mkdirSync,
   mkdtempSync,
+  renameSync,
   readFileSync,
   writeFileSync,
   rmSync,
@@ -17,7 +19,7 @@ import { experiments, presets } from "../../benchmarks/ablation.mjs";
 import { experiment } from "../../benchmarks/experiment.mjs";
 import { trends } from "../../benchmarks/trends.mjs";
 import { verifyPair } from "../../benchmarks/protocol.mjs";
-import { digest } from "../../benchmarks/session.mjs";
+import { assemblyStatus, digest, resume } from "../../benchmarks/session.mjs";
 import { reviewFormat } from "../../benchmarks/format-review.mjs";
 import { meaningChecks } from "../../benchmarks/evaluate.mjs";
 import { previewContext, validateConfig, receipt } from "../../dist/index.js";
@@ -318,4 +320,58 @@ test("A truncated assembly log does not cause another generation on resume", (t)
   assert.deepEqual(record.events, []);
   assert.equal(JSON.parse(run()).remaining, 0);
   assert.equal(readFileSync(calls, "utf8"), "x");
+});
+
+test("A failed assembly checkpoint preserves prior results and recovers the pending evidence exactly once", (t) => {
+  const file = join(temp(t), "answers.json");
+  const sidecar = file + ".assembly.json";
+  const pending = file + ".pending.json";
+  const plan = receipt(
+    previewContext(validateConfig({ schemaVersion: 1 })).plan,
+  );
+  const settings = { plan, prompt: plan.contentHash, model: "offline" };
+  const session = resume(file, settings);
+  session.save("ko-1", "first", [{ hash: plan.contentHash }]);
+  const prior = read(sidecar);
+  const events = [{ hash: plan.contentHash, model: settings.model }];
+
+  // Block just the assembly rename, leaving the answer destination writable.
+  renameSync(sidecar, sidecar + ".saved");
+  mkdirSync(sidecar);
+  assert.throws(() => session.save("ko-2", "second", events), {
+    syscall: "rename",
+  });
+  rmSync(sidecar, { recursive: true });
+  renameSync(sidecar + ".saved", sidecar);
+  const journal = read(pending);
+  assert.deepEqual(session.answers, { "ko-1": "first" });
+  assert.throws(() => session.save("ko-3", "third"), /Resume the pending/);
+  assert.deepEqual(read(pending), journal);
+
+  write(pending, { ...journal, entry: { ...journal.entry, text: "changed" } });
+  for (const preview of [true, false]) {
+    assert.throws(
+      () => resume(file, settings, preview),
+      /Pending answer does not match/,
+    );
+  }
+  assert.equal(read(pending).entry.text, "changed");
+  write(pending, journal);
+  const expected = { "ko-1": "first", "ko-2": "second" };
+  const preview = resume(file, settings, true);
+  assert.equal(preview.recoveryPending, true);
+  assert.deepEqual(preview.answers, expected);
+  assert.deepEqual(read(file), { "ko-1": "first" });
+  assert.deepEqual(read(sidecar), prior);
+  assert.deepEqual(read(pending), journal);
+
+  assert.deepEqual(resume(file, settings).answers, expected);
+  assert.equal(existsSync(pending), false);
+  const records = read(sidecar);
+  assert.deepEqual(records["ko-1"], prior["ko-1"]);
+  assert.deepEqual(records["ko-2"].events, events);
+  assert.equal(assemblyStatus(records["ko-2"], settings, "second"), "matched");
+  assert.deepEqual(resume(file, settings).answers, expected);
+  assert.deepEqual(read(file), expected);
+  assert.deepEqual(read(sidecar), records);
 });
