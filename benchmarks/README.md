@@ -44,6 +44,34 @@ Run `node benchmarks/trends.mjs .local/reviews.json`. Optionally add a `previous
 
 Without a previous version, transitions compare the first and last rounds. Repeated wins or losses require the same strict sign in every round. With a previous version, transitions compare version means and repeated changes require strict improvement or decline in every matched round. Unequal round counts allow aggregate comparison only. `newLosses` includes ties turning into losses. `winsToLosses` is the narrower reversal count. Inspect assembly warnings, literal regressions and format flags before interpreting these descriptive results. No report promotes a rule automatically.
 
+## Record evidence for a blind vote
+
+Each new row includes an optional `review`. Set `coverage` to `full` after reading both complete answers, `excerpt` if either was shortened, or `unknown` when the extent of review is unclear. Legacy rows without this field count as unknown. Coverage is self-reported. Leave `findings` empty when there is nothing to flag.
+
+For example, when answer B reverses a requirement, fill in the review as follows.
+
+```json
+{
+  "coverage": "full",
+  "findings": [
+    {
+      "side": "B",
+      "kind": "reversal",
+      "relation": "obligation",
+      "source": "answer",
+      "quote": "필수가 아니지만",
+      "note": "The first lecture was mandatory in the prompt."
+    }
+  ]
+}
+```
+
+- Use the affected answer's blind label (`A` or `B`) even for an omission. Copy an exact, nonempty quote from that answer or use `source: "prompt"` to cite the missing requirement.
+- Choose `reversal`, `omission`, `accuracy`, `format` or `style`. Classify the relevant relationship as `subject`, `obligation`, `exception`, `quantity` or `other`. Explain each judgment in `note`.
+- Record both sides when necessary. Literal and format checks can flag candidates for review. Findings never assign or override votes.
+
+After locking the votes, the operator runs `node benchmarks/score.mjs <review-dir> rater.json`. The `reviews` array counts coverage by pair and findings by side for each rater in file order. Multiple findings can refer to one answer. The CLI omits quotes and notes. For local inspection, `readReview(dir, files).raters` retains each decoded review with `first` and `second` referring to the input order of `blind.mjs`. Keep this data private.
+
 ## Independent audit
 
 Use split `audit` and limit 200 only after freezing all settings. Budget for every arm and round. The audit has ten groups of twenty original situations and no development paraphrases. Keep generated data under `.local/`. Separate the operator holding the key from reviewers. Finish and lock all votes before decoding results or sharing any aggregate with developers. Use a fresh independent set once findings guide changes.

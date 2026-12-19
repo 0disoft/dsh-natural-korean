@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.41.0
+
+- Record full, excerpt or unknown coverage for blind reviews. Attach exact evidence to meaning reversals, omissions, accuracy issues, format problems and wording preferences.
+- Report per-reviewer coverage and findings separately from votes. Existing reviews remain readable. Runtime instructions and settings are unchanged.
+
 ## v1.40.0
 
 - Revalidate direct and indirect profile users after edits. Reuse completed checks for unaffected scopes.

@@ -81,3 +81,14 @@ One AI evaluator reviewed shuffled answers, using excerpts for longer responses.
 Among the 255 holdout prompts with no previous loss, 64 newly lost to at least one comparator. These came from 46 source prompts. We ran two rounds of the full prompt and six single-rule removals for 896 responses. We examined wording and format indicators for all 64 prompts and reviewed complete answers blind to the removed rule for 22 prompts.
 
 Several removals improved the same contrast example. Removing translation guidance changed the payment status from on hold to pending in both rounds. No rule showed sufficiently consistent harm to justify removing it. These runs evaluated 1.32. They do not establish answer quality for later releases.
+
+## Version 1.41
+
+One AI reviewer reread 40 technical and 25 summary pairs from the previous DeepSeek Flash comparison of v1.40 and v1.32. The sides were randomized again and the votes recorded before decoding. The reviewer had seen earlier results and some examples. This was a reassessment of saved answers, with no new generations or independent validation.
+
+| v1.40 versus v1.32 | Prior wins / ties / losses | Full review | Changed votes |
+|---|---|---|---|
+| Technical | 9 / 18 / 13 | 14 / 11 / 15 | 26 |
+| Summary | 3 / 16 / 6 | 3 / 15 / 7 | 1 |
+
+The other 377 pairs were left untouched. Review coverage and judgment may both affect the difference. The v1.40 answer to `ko-206-4` still reversed a mandatory condition, while the v1.32 answer to `ko-196-4` reversed a decrease. Neither result establishes a prompt effect. See the [blind review procedure](../benchmarks/README.md#record-evidence-for-a-blind-vote).

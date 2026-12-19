@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { situations } from "./datasets/situations.mjs";
 import { contrast, legacyContrast } from "./datasets/contrast.mjs";
 import { digest } from "./session.mjs";
@@ -6,8 +7,54 @@ import { full, legacyFull, previousFull } from "./datasets/full.mjs";
 const additionalDatasets = [contrast, audit, situations];
 const currentRows = [full, ...additionalDatasets].flat();
 
-export function reviewRows(selection) {
-  return currentRows.filter((row) => Object.hasOwn(selection, row.id));
+export function reviewRows(selection, { template = false } = {}) {
+  const rows = currentRows.filter((row) => Object.hasOwn(selection, row.id));
+  return template
+    ? rows.map((row) => ({
+        ...row,
+        review: { coverage: "unknown", findings: [] },
+      }))
+    : rows;
+}
+
+const nonblank = z.string().refine((s) => s.trim().length > 0);
+const reviewSchema = z.strictObject({
+  coverage: z.enum(["unknown", "excerpt", "full"]),
+  findings: z.array(
+    z.strictObject({
+      side: z.enum(["A", "B"]),
+      kind: z.enum(["reversal", "omission", "style", "accuracy", "format"]),
+      relation: z.enum([
+        "subject",
+        "obligation",
+        "exception",
+        "quantity",
+        "other",
+      ]),
+      source: z.enum(["prompt", "answer"]),
+      quote: nonblank,
+      note: nonblank,
+    }),
+  ),
+});
+
+// Only the operator decodes sides. A literal match verifies the citation,
+// never the correctness of a reviewer's judgment.
+export function decodeReview(row, first) {
+  if (row.review === undefined) return { coverage: "unknown", findings: [] };
+  const parsed = reviewSchema.safeParse(row.review);
+  if (!parsed.success || !["A", "B"].includes(first))
+    throw Error("Invalid review record " + row.id);
+  const { coverage, findings } = parsed.data;
+  return {
+    coverage,
+    findings: findings.map(({ side, ...finding }) => {
+      const text = finding.source === "prompt" ? row.prompt : row[side];
+      if (!text.includes(finding.quote))
+        throw Error("Unmatched evidence " + row.id);
+      return { ...finding, side: side === first ? "first" : "second" };
+    }),
+  };
 }
 
 // Old reviews remain readable, but new selection uses only the current split hashes.

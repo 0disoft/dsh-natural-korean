@@ -1,6 +1,7 @@
 import { digest } from "./session.mjs";
 import {
   axes,
+  decodeReview,
   identity,
   reviewRows,
   verifyPair,
@@ -52,6 +53,23 @@ export function summarize(rows) {
     ),
   };
 }
+export function reviewCounts(rows) {
+  const coverage = { full: 0, excerpt: 0, unknown: 0 };
+  const counts = () => ({
+    reversal: 0,
+    omission: 0,
+    style: 0,
+    accuracy: 0,
+    format: 0,
+  });
+  const findings = { first: counts(), second: counts() };
+  for (const { review } of rows) {
+    coverage[review.coverage]++;
+    for (const { side, kind } of review.findings) findings[side][kind]++;
+  }
+  return { coverage, findings };
+}
+
 export function readReview(dir, files = []) {
   const read = (file) => JSON.parse(readFileSync(join(dir, file), "utf8"));
   const key = read("key.json");
@@ -68,17 +86,17 @@ export function readReview(dir, files = []) {
   function decode(rows, axis) {
     if (rows.some((row) => identity(row) !== protocol.identities[row.id]))
       throw Error("평가 본문 변경");
-    const votes = new Map(
-      rows.map((r) => [r.id, axis ? r.criteria?.[axis] : r.vote]),
-    );
+    const votes = new Map(rows.map((r) => [r.id, r]));
     if (votes.size !== rows.length || votes.size !== Object.keys(key).length)
       throw Error("평가 ID 중복 또는 누락");
     return reviewRows(key).map((r) => {
-      const vote = votes.get(r.id);
+      const row = votes.get(r.id);
+      const vote = axis ? row?.criteria?.[axis] : row?.vote;
       if (!["A", "B", "tie"].includes(vote) || !["A", "B"].includes(key[r.id]))
         throw Error("평가 누락 " + r.id);
       return {
         ...r,
+        ...(!axis && { review: decodeReview(row, key[r.id]) }),
         result:
           vote === "tie" ? "tie" : key[r.id] === vote ? "first" : "second",
       };
@@ -108,6 +126,7 @@ if (import.meta.main) {
     JSON.stringify(
       {
         scores: raters.map(summarize),
+        reviews: raters.map(reviewCounts),
         criteria,
         unanimous:
           raters.length > 1

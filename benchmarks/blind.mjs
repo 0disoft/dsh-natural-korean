@@ -17,7 +17,7 @@ import { compare } from "./compare.mjs";
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
 const [first, second, dir] = process.argv.slice(2);
 const sources = [first, second].map(read);
-const subset = reviewRows(sources[0]);
+const subset = reviewRows(sources[0], { template: true });
 if (
   !subset.length ||
   sources.some((a) => Object.keys(a).length !== subset.length)
@@ -30,7 +30,7 @@ verifyPair(
   subset.map((r) => r.id),
 );
 const key = {};
-const rows = subset.map(({ id, prompt, constraints }) => {
+const rows = subset.map(({ id, prompt, constraints, review }) => {
   const a = randomInt(2);
   key[id] = a ? "B" : "A";
   return {
@@ -39,6 +39,7 @@ const rows = subset.map(({ id, prompt, constraints }) => {
     A: sources[a][id],
     B: sources[1 - a][id],
     ...(constraints ? { meaningChecks: meaningChecks({ constraints }) } : {}),
+    review,
     vote: "",
     criteria: Object.fromEntries(axes.map((k) => [k, ""])),
   };
