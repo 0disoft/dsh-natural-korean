@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si tu gestor de paquetes retrasa las versiones nuevas, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) y ejecuta el siguiente comando desde el directorio de descarga.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.49.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.50.0.tgz
 ```
 
 ## Elige un estilo
@@ -29,6 +29,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.49.0.tgz
 En **Opciones de precisión**, puedes activar por separado los roles de las personas, el orden de comparación y las oraciones completas. Las tres opciones están desactivadas inicialmente. Consulta la vista previa global para ver las omisiones. El botón de presupuesto aumenta el límite para incluir todas las instrucciones globales. Desmarcar las opciones conserva ese límite.
 
 Las instrucciones guardadas de v1.48 se conservan. Para el orden de comparación y las oraciones completas, elige v1.48 o v1.49 en **Versión de la instrucción**. Al activar estas opciones se usa v1.49.
+
+En v1.50 puedes distinguir las expresiones obligatorias del orden de salida, evaluar cada atributo desde el sujeto solicitado o combinar ambas instrucciones. Selecciona la versión y revisa el presupuesto en la vista previa.
 
 ![Natural Korean settings in DeepSeek Harness](docs/images/settings-es.png)
 

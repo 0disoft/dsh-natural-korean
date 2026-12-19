@@ -186,3 +186,14 @@ node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
 These commands prepare six arms and run a preflight without sending prompts. A live round requires separate authorization for 72 calls with no retries. Compare each revised option with its 1.48 counterpart and the unchanged baseline. The combined arm uses both revised instructions without the roles option.
 
 Read all 12 answers per arm. For reversed comparisons, identify the requested subject, invert each inequality and preserve equality. Check coverage and order separately. The single-attribute control must omit the other attribute. Review numeric records for complete predicates and distinguish a target from an observed result. Preserve the exact title. The format checker flags missing or reordered literal labels and bare values at the end of records, including decoded JSON answers. These hints cannot establish semantic correctness.
+
+## Comparison order in 1.50
+
+```sh
+trial=$(node benchmarks/precision.mjs ordering)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+This preflight prepares the default, v1.49 comparison, required terms, comparison subject and combined arms. A separately authorized live round would use 200 calls with zero retries. Keep the 12 matched sources separate from the four controls. Each source appears with the required terms in requested order, in reverse order and without a list. The controls test explicit list order and comparisons that retain the original subject.
+
+Score order and factual direction independently, then report their intersection. Check equality and both attributes. Without a list, accept synonyms and review meaning directly. With a list, inspect literal coverage separately. Decode JSON before reading the answer. Compare matched variants within a source and report the controls separately. These development prompts overlap the 1.49 study and are unsuitable as an independent holdout.

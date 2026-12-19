@@ -1,3 +1,4 @@
+import { ordering } from "./datasets/ordering.mjs";
 import { focus } from "./datasets/focus.mjs";
 import { precision } from "./datasets/precision.mjs";
 import { technical } from "./datasets/technical.mjs";
@@ -16,6 +17,7 @@ const additionalDatasets = [
   situations,
   preservation,
   technical,
+  ordering,
   focus,
   precision,
 ];
@@ -103,6 +105,8 @@ export function verifyPair(metadata, ids) {
       throw Error("Incomplete situation pairs");
     if (dataset === preservation && ids.length !== preservation.length)
       throw Error("Incomplete preservation pairs");
+    if (dataset === ordering && ids.length !== ordering.length)
+      throw Error("Incomplete ordering comparison");
     if (dataset === focus && ids.length !== focus.length)
       throw Error("Incomplete focus comparison");
     if (dataset === precision && ids.length !== precision.length)

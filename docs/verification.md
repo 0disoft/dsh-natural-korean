@@ -153,3 +153,19 @@ The focus preflight on Harness 0.3.0-rc.4 matched all six prepared plan IDs at a
 | Both revised instructions | 567 | 357 |
 
 The preflight made no model calls. Actual response quality for the revised wording remains unmeasured.
+
+## Version 1.50
+
+Comparison templates use the same preferred instruction slot. Switching preserves the item's position, other instructions and the budget. The unchanged v1.49 template is still selected when enabling comparison order. Saving an explicit v1.50 choice stores its Korean text.
+
+The Harness 0.3.0-rc.4 preflight matched five plan IDs at a common cap of 607. All arms retained the six default rules. Measurements cover the rendered guidance alone using the pinned Flash tokenizer.
+
+| Comparison option | Planner units used | Measured tokens |
+| --- | ---: | ---: |
+| Off | 280 | 274 |
+| Version 1.49 | 415 | 313 |
+| Required terms | 423 | 310 |
+| Comparison subject | 464 | 322 |
+| Both | 607 | 358 |
+
+The preflight made no model calls. Prompt assembly and token counts do not establish an improvement in answer quality.

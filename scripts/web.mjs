@@ -1,4 +1,8 @@
-import { guidance, previousGuidance } from "../client/precision.js";
+import {
+  guidance,
+  previousGuidance,
+  comparisonVariants,
+} from "../client/precision.js";
 import { workload } from "../benchmarks/personalized.mjs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
@@ -148,6 +152,13 @@ try {
         templates[key],
       );
     }
+  }
+  for (const [variant, text] of Object.entries(comparisonVariants)) {
+    await versions.first().selectOption(variant);
+    await precisionPanel.getByText(text, { exact: true }).waitFor();
+    const draft = JSON.parse(await draftText());
+    assert.equal(draft.instructions[1].text, text);
+    assert.equal(draft.budget, undefined);
   }
   const fit = precisionPanel.getByRole("button");
   await fit.waitFor();

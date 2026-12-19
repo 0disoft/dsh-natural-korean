@@ -42,6 +42,8 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
         text,
         version,
         canSwitch,
+        versions,
+        conflicts,
         switchVersion,
       }) => {
         const included =
@@ -85,10 +87,17 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
                     t("precision_" + key) + " · " + t("precisionVersion"),
                   value: version,
                   disabled: !canSwitch,
-                  onChange: () => change({ instructions: switchVersion() }),
+                  onChange: (e) =>
+                    change({ instructions: switchVersion(e.target.value) }),
                 },
-                ...["1.48", "1.49"].map((v) =>
-                  h("option", { key: v, value: v }, "v" + v),
+                ...versions.map((v) =>
+                  h(
+                    "option",
+                    { key: v, value: v, disabled: conflicts.includes(v) },
+                    v.startsWith("1.")
+                      ? "v" + v
+                      : "v1.50 · " + t("comparison_" + v),
+                  ),
                 ),
               ),
             ),

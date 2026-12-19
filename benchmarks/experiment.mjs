@@ -1,3 +1,4 @@
+import { ordering } from "./datasets/ordering.mjs";
 import { focus } from "./datasets/focus.mjs";
 import { precision } from "./datasets/precision.mjs";
 import { technical } from "./datasets/technical.mjs";
@@ -36,6 +37,7 @@ export const schema = z
       "situations",
       "preservation",
       "technical",
+      "ordering",
       "focus",
       "precision",
     ]),
@@ -73,6 +75,8 @@ export function experiment(cli, raw, dir, execute = false) {
     throw Error("Incomplete situation pairs");
   if (split === "preservation" && limit !== preservation.length)
     throw Error("Incomplete preservation pairs");
+  if (split === "ordering" && limit !== ordering.length)
+    throw Error("Incomplete ordering comparison");
   if (split === "focus" && limit !== focus.length)
     throw Error("Incomplete focus comparison");
   if (split === "precision" && limit !== precision.length)

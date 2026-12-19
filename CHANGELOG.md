@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.50.0
+
+- Offer three opt-in comparison templates in six interface languages. Separate required wording from output order, judge each attribute relative to the requested subject, or combine both.
+- Keep all defaults, existing saved instructions and the v1.49 wording on first activation. Switching templates does not raise the budget.
+- Add a matched study of list order with explicit-order and unchanged-subject controls.
+
 ## v1.49.0
 
 - Update the optional comparison instruction to reverse inequalities when the subject changes, preserve equality and cover the requested attributes in order.

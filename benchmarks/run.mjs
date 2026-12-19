@@ -1,3 +1,4 @@
+import { ordering } from "./datasets/ordering.mjs";
 import { focus } from "./datasets/focus.mjs";
 import { precision } from "./datasets/precision.mjs";
 import { technical } from "./datasets/technical.mjs";
@@ -71,6 +72,7 @@ const sets = new Map(
     acceptance,
     contrast,
     technical,
+    ordering,
     focus,
     precision,
   }),
@@ -78,6 +80,8 @@ const sets = new Map(
 const dataset = (sets.get(split) ?? full).filter(
   (r) => !split || r.split === split,
 );
+if (split === "ordering" && +limit !== ordering.length)
+  throw Error("Incomplete ordering comparison");
 if (split === "focus" && +limit !== focus.length)
   throw Error("Incomplete focus comparison");
 if (split === "precision" && +limit !== precision.length)

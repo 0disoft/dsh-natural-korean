@@ -1,3 +1,4 @@
+import { ordering } from "./datasets/ordering.mjs";
 import { focus } from "./datasets/focus.mjs";
 import { precision } from "./datasets/precision.mjs";
 import { technical } from "./datasets/technical.mjs";
@@ -87,6 +88,7 @@ if (import.meta.main) {
     ...situations,
     ...preservation,
     ...technical,
+    ...ordering,
     ...focus,
     ...precision,
   ].filter((row) => Object.hasOwn(answers, row.id));

@@ -1,3 +1,4 @@
+import { ordering } from "./datasets/ordering.mjs";
 import { focus } from "./datasets/focus.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -13,30 +14,44 @@ import { precision } from "./datasets/precision.mjs";
 
 // All arms get the same cap. A missing default rule would confound the comparison.
 export function preparePrecision(split = "precision") {
-  assert.ok(["precision", "focus"].includes(split));
-  const dataset = split === "focus" ? focus : precision;
+  assert.ok(["precision", "focus", "ordering"].includes(split));
+  const dataset = { precision, focus, ordering }[split];
   const keys = ["roles", "order", "sentence"];
   const all = keys.map((key) => precisionOption(key, []).toggle()[0]);
   const [roles, order, sentence] = all;
+  const comparison = precisionOption("order", [order]);
   const groups =
-    split === "focus"
+    split === "ordering"
       ? {
           baseline: [],
-          order148: precisionOption("order", [order]).switchVersion(),
-          order: [order],
-          sentence148: precisionOption("sentence", [sentence]).switchVersion(),
-          sentence: [sentence],
-          combined: [order, sentence],
+          order149: [order],
+          list: comparison.switchVersion("list"),
+          subject: comparison.switchVersion("subject"),
+          combined: comparison.switchVersion("combined"),
         }
-      : {
-          baseline: [],
-          roles: [roles],
-          order: [order],
-          sentence: [sentence],
-          combined: all,
-        };
+      : split === "focus"
+        ? {
+            baseline: [],
+            order148: precisionOption("order", [order]).switchVersion(),
+            order: [order],
+            sentence148: precisionOption("sentence", [
+              sentence,
+            ]).switchVersion(),
+            sentence: [sentence],
+            combined: [order, sentence],
+          }
+        : {
+            baseline: [],
+            roles: [roles],
+            order: [order],
+            sentence: [sentence],
+            combined: all,
+          };
   const { profile, plan } = previewContext(
-    validateConfig({ schemaVersion: 1, instructions: all }),
+    validateConfig({
+      schemaVersion: 1,
+      instructions: split === "ordering" ? groups.combined : all,
+    }),
   );
   const { fullBudget } = budgetPreview(profile, plan);
   const root = resolve(import.meta.dirname, "../.local");
