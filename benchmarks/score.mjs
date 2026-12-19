@@ -1,3 +1,4 @@
+import { situations } from "./datasets/situations.mjs";
 import { digest } from "./session.mjs";
 import { contrast } from "./datasets/contrast.mjs";
 import { axes, identity, verifyPair, interval } from "./protocol.mjs";
@@ -70,7 +71,7 @@ export function readReview(dir, files = []) {
     );
     if (votes.size !== rows.length || votes.size !== Object.keys(key).length)
       throw Error("평가 ID 중복 또는 누락");
-    return [...full, ...contrast, ...audit]
+    return [...full, ...contrast, ...audit, ...situations]
       .filter((r) => Object.hasOwn(key, r.id))
       .map((r) => {
         const vote = votes.get(r.id);

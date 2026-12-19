@@ -1,3 +1,4 @@
+import { situations } from "./datasets/situations.mjs";
 // Diagnostics for known benchmark templates only. Keep heuristic counts out of scores.
 import { readFileSync } from "node:fs";
 import { audit } from "./datasets/audit.mjs";
@@ -39,7 +40,7 @@ export function reviewFormat(row, text) {
 
 if (import.meta.main) {
   const answers = JSON.parse(readFileSync(process.argv[2], "utf8"));
-  const rows = [...full, ...audit].filter((row) =>
+  const rows = [...full, ...audit, ...situations].filter((row) =>
     Object.hasOwn(answers, row.id),
   );
   if (!rows.length) throw Error("문항 ID별 답변 파일이 필요합니다.");

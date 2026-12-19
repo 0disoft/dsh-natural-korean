@@ -1,9 +1,11 @@
+import { situations } from "./datasets/situations.mjs";
 import { contrast, legacyContrast } from "./datasets/contrast.mjs";
 import { digest } from "./session.mjs";
 import { audit } from "./datasets/audit.mjs";
 import { full, legacyFull, previousFull } from "./datasets/full.mjs";
 // Old reviews remain readable, but new selection uses only the current split hashes.
 const datasets = [
+  situations,
   audit,
   contrast,
   legacyContrast,
@@ -31,6 +33,8 @@ export function verifyPair(metadata, ids) {
     )
       throw Error("Incomplete or mismatched round");
     const dataset = datasets.find((d) => digest(d) === m.dataset);
+    if (dataset === situations && ids.length !== situations.length)
+      throw Error("Incomplete situation pairs");
     if (dataset === audit && ids.length !== audit.length)
       throw Error("Incomplete audit");
     if (!dataset || ids.some((id) => !dataset.some((row) => row.id === id)))

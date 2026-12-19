@@ -18,6 +18,12 @@ With the same two terms as in 1.35, style-first allocation keeps all six active 
 
 The 10,368 personal-instruction combinations produced byte-identical output to 1.35. Maximum measured Flash counts remain 117, 274 and 490 for light, standard and detailed modes. This comparison measures prompt assembly only.
 
+## Version 1.38
+
+The pinned Flash tokenizer measured the same individual costs for all ten revised strings as in 1.37. Across 10,368 combinations with and without a preferred personal instruction, replacing those strings in the previous prompts reproduced the new prompts and planned costs. Maximum measured lengths were 117, 274 and 490 tokens for light, standard and detailed mode. The UTF-8 byte lengths of the ten strings stayed the same or decreased. Under a custom byte budget a shorter string can make space for an additional rule.
+
+The development-only situations split contains 12 paired sources. A two-round preflight compared the default 1.38 and 1.37 plan IDs on Harness 0.3.0-rc.4. It scheduled 96 requests with zero retries and generated no answers. These checks establish prompt behavior only. Blind preferences, loss rates on the historical holdout and performance on the independent audit remain unmeasured for this release.
+
 ## Version 1.37
 
 The [benchmark protocol](https://github.com/0disoft/dsh-natural-korean/blob/main/benchmarks/README.md) separates the 200-source audit from development, the 330-item holdout and the 112 counterexamples. Freeze the candidate, comparator, model, rubric and review plan before running the audit. Keep outcomes private until review closes. The source prompts are public and can be read by developers. Retire the split from independent use once its results inform tuning.

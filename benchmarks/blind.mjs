@@ -1,3 +1,4 @@
+import { situations } from "./datasets/situations.mjs";
 import { assemblyStatus, digest } from "./session.mjs";
 import { contrast } from "./datasets/contrast.mjs";
 import { axes, identity, verifyPair } from "./protocol.mjs";
@@ -20,7 +21,7 @@ import { compare } from "./compare.mjs";
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
 const [first, second, dir] = process.argv.slice(2);
 const sources = [first, second].map(read);
-const subset = [...full, ...contrast, ...audit].filter((r) =>
+const subset = [...full, ...contrast, ...audit, ...situations].filter((r) =>
   Object.hasOwn(sources[0], r.id),
 );
 if (

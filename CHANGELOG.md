@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.38.0
+
+- Distinguish senders, recipients, pending work and confirmed results in business messages and reports.
+- Adapt technical explanations to the intended reader. Favor a principle and one example for beginners and relevant conditions and exceptions for experienced readers.
+- Keep short deliverables free of introductory text and reduce literal translations and redundant wording while respecting quotes.
+- Retain the individual Flash costs of the revised instructions. The rule bundle ID changes. Keep the original package for older receipt replay and archive restoration.
+
 ## v1.37.0
 
 - Add six benchmark presets, repeatable rounds, per-run request ceilings and optional retries for empty answers.

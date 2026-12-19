@@ -1,3 +1,4 @@
+import { situations } from "./datasets/situations.mjs";
 import { hostSchema } from "./host-schema.mjs";
 import { audit } from "./datasets/audit.mjs";
 import { contrast } from "./datasets/contrast.mjs";
@@ -56,12 +57,20 @@ const options =
         ? { style: "개발", mode: "상세" }
         : {};
 const dataset = (
-  process.env.NK_SPLIT === "audit"
-    ? audit
-    : process.env.NK_SPLIT === "contrast"
-      ? contrast
-      : full
+  process.env.NK_SPLIT === "situations"
+    ? situations
+    : process.env.NK_SPLIT === "audit"
+      ? audit
+      : process.env.NK_SPLIT === "contrast"
+        ? contrast
+        : full
 ).filter((r) => !process.env.NK_SPLIT || r.split === process.env.NK_SPLIT);
+if (
+  dataset.length &&
+  process.env.NK_SPLIT === "situations" &&
+  +limit !== situations.length
+)
+  throw Error("Incomplete situation pairs");
 const retries = Number(process.env.NK_EMPTY_RETRIES ?? 0);
 if (![0, 1, 2].includes(retries)) throw Error("Invalid empty retry limit");
 if (process.env.NK_SPLIT === "audit" && +limit !== audit.length)

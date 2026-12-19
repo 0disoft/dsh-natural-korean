@@ -1,0 +1,17 @@
+{
+  "provider": "deepseek-account",
+  "model": "deepseek-flash",
+  "split": "situations",
+  "limit": 24,
+  "rounds": 2,
+  "emptyRetries": 0,
+  "maxCalls": 96,
+  "arms": [
+    { "id": "candidate", "variant": "natural" },
+    {
+      "id": "previous",
+      "variant": "natural",
+      "entry": ".local/v137/package/dist/index.js"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { situations } from "./datasets/situations.mjs";
 import { contrast } from "./datasets/contrast.mjs";
 import { verifyPair } from "./protocol.mjs";
 import { audit } from "./datasets/audit.mjs";
@@ -7,7 +8,7 @@ import { evaluate, regressed } from "./evaluate.mjs";
 const [before, after] = process.argv
   .slice(2)
   .map((file) => JSON.parse(readFileSync(file, "utf8")));
-const rows = [...full, ...contrast, ...audit].filter((r) =>
+const rows = [...full, ...contrast, ...audit, ...situations].filter((r) =>
   Object.hasOwn(before, r.id),
 );
 if (

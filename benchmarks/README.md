@@ -49,3 +49,15 @@ Without a previous version, transitions compare the first and last rounds. Repea
 Use split `audit` and limit 200 only after freezing all settings. Budget for every arm and round. The audit has ten groups of twenty original situations and no development paraphrases. Keep generated data under `.local/`. Separate the operator holding the key from reviewers. Finish and lock all votes before decoding results or sharing any aggregate with developers. Use a fresh independent set once findings guide changes.
 
 `constraints.sentences`, `paragraphs` and `endQuestion` drive format diagnostics independently of prompt wording. Sentence segmentation can be ambiguous. Human reviewers judge speaker and recipient roles, ownership, comparison direction, status, conditions, uncertainty and invented deadlines. A preserved literal alone cannot establish semantic accuracy. Earlier dataset signatures remain readable for historical scoring. Use new output directories after changing dataset metadata.
+
+## Version 1.38 situation pairs
+
+The development-only `situations` split groups 24 Korean prompts into 12 pairs. Each pair changes one condition such as the sender, evidence for a deadline, reader expertise, output format or whether a repeated phrase is intentional. Use the entire split for every arm. Bootstrap estimates have only 12 independent sources.
+
+Build the current checkout and extract the original 1.37.0 npm archive under `.local/v137/` so its entry is `.local/v137/package/dist/index.js`. Preview both default configurations with the following command.
+
+```sh
+node benchmarks/experiment.mjs "$DSH_BIN_JS" benchmarks/situations.json .local/situations
+```
+
+The plan schedules 96 generation requests across two rounds with no retries. Only an explicit `--execute` starts generation. Use `candidate.json` first and `previous.json` second when creating each blind review. For style-specific comparisons, supply the same global configuration file via `config` on both arms and use a separate directory per style. The default comparison alone cannot evaluate rules that activate only for business, reporting, technical or detailed settings. Review outcomes within each pair and keep them separate from the historical holdout and independent audit.

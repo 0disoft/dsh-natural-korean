@@ -1,3 +1,4 @@
+import { situations } from "./datasets/situations.mjs";
 import { execFileSync } from "node:child_process";
 import {
   readFileSync,
@@ -21,7 +22,13 @@ export const schema = z
     preset: z.enum(Object.keys(presets)).optional(),
     rounds: z.int().min(1).max(20).default(1),
     emptyRetries: z.int().min(0).max(2).default(0),
-    split: z.enum(["development", "holdout", "contrast", "audit"]),
+    split: z.enum([
+      "development",
+      "holdout",
+      "contrast",
+      "audit",
+      "situations",
+    ]),
     limit: z.int().positive(),
     maxCalls: z.int().nonnegative(),
     arms: z
@@ -52,6 +59,8 @@ export function experiment(cli, raw, dir, execute = false) {
   const { rounds, emptyRetries, preset } = plan;
   if (split === "audit" && limit !== 200)
     throw Error("Audit requires all 200 questions");
+  if (split === "situations" && limit !== situations.length)
+    throw Error("Incomplete situation pairs");
   const catalog = new Map();
   const matrix = arms.map((arm) => {
     const name = arm.preset ?? preset;

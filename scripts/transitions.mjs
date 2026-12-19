@@ -20,6 +20,7 @@ import {
   replay,
 } from "../dist/index.js";
 import versions from "./versions.json" with { type: "json" };
+import { presets } from "../dist/profiles/presets.js";
 import { rules } from "../dist/rules/registry.js";
 checkHosts();
 const fixture = {
@@ -95,10 +96,10 @@ try {
       assert.deepEqual(before, after);
       // Only allow changes to instructions present in this development fixture.
       const minor = Number(version.split(".")[1]);
-      const changed =
-        minor < 35 ? ["core", "preservation", "translationese"] : [];
+      const changed = minor < 35 ? ["core", "preservation"] : [];
+      if (minor < 38) changed.push("technical", "translationese");
       if (minor < 33) changed.push("discourse");
-      const expected = changed.reduce((text, id) => {
+      let expected = changed.reduce((text, id) => {
         const prior = readFileSync(
           join(base, "rules", id + ".md"),
           "utf8",
@@ -106,6 +107,12 @@ try {
         assert.ok(before.text.includes(prior));
         return text.replace(prior, rules[id]);
       }, before.text);
+      if (minor < 38) {
+        const previous =
+          "개발자가 바로 확인할 수 있게 원인과 조치, 검증 결과를 구분하세요.";
+        assert.ok(expected.includes(previous));
+        expected = expected.replace(previous, presets.style.개발);
+      }
       assert.equal(expected, plan.text);
     }
     console.log(version, "OK");
