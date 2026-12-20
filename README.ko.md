@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 패키지 관리자가 새 릴리스를 늦게 반영하는 경우 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases)에서 아카이브를 다운로드한 뒤 다운로드 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.55.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.56.0.tgz
 ```
 
 ## 문체 선택
@@ -33,6 +33,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.55.0.tgz
 프로젝트·세션 편집기에서 **이 범위의 선택 지침**을 열고 항목별로 문구를 고르세요. **상속**을 선택하면 해당 항목만 상위 설정을 따릅니다. 미리보기에서 프로젝트와 세션을 함께 선택해 예산 안에 어떤 지침이 들어가는지 확인하세요.
 
 비교 지침에는 v1.50의 **필수 표현과 순서 구분**, **비교 기준 판단**, **두 지침 함께**도 있습니다. 예산 표에서 **작성 예시**를 펼쳐 선택 전에 차이를 확인하세요. 예시는 화면에만 표시되며 모델에 전달되지 않습니다.
+
+비교 대상을 바꿔 쓸 때는 **비교 기준 판단**을 사용하세요. 출력 순서까지 보장되지는 않습니다. 먼저 쓸 항목과 목록 순서를 따라야 하는지 요청에 명시하세요.
 
 **비교 지침별 예산 미리보기**를 열면 선택 전에 지침 포함 여부, 현재 초안에서 빠지는 규칙, 생략되는 용어 수, 전체 포함 한도를 비교할 수 있습니다. 표에서 **선택**을 누르면 초안의 비교 지침만 바뀝니다.
 

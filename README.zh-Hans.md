@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 如果你的包管理器延迟了新版本的发布，请从 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) 下载归档文件，并在下载目录中运行以下命令。
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.55.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.56.0.tgz
 ```
 
 ## 选择风格
@@ -33,6 +33,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.55.0.tgz
 在项目和会话编辑器中打开**当前范围的可选指令**，逐项选择措辞。选择**继承**只会恢复该项的上级设置。在预览中同时选择项目和会话，查看预算内可包含哪些指令。
 
 比较指令也提供 v1.50 的三个选项：必用词与顺序、比较主体或两者同时使用。在预算表中展开韩语示例即可预览。这些示例只在本地显示，不会发给模型。
+
+切换比较视角时可选择“比较主体”。该选项无法保证输出顺序。请明确先写哪一项，以及是否必须遵循列表顺序。
 
 打开**比较指令预算预览**，查看每个选项能否生效、相比当前草稿会缺少哪些规则、遗漏的术语数量以及包含全部指令所需的预算。选择一行只会修改草稿中的比较指令。
 

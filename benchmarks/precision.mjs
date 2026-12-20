@@ -1,3 +1,4 @@
+import { shortStudy } from "./short-study.mjs";
 import { splits } from "./datasets/registry.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -11,9 +12,9 @@ import {
 } from "../dist/index.js";
 
 // All arms get the same cap. A missing default rule would confound the comparison.
-export function precisionStudy(split = "precision") {
+function historicalStudy(split) {
   assert.ok(["precision", "focus", "ordering"].includes(split));
-  const dataset = splits[split].rows;
+
   // Pin each historical arm independently of the editor's initial selection.
   const roles = precisionInstruction("roles", "1.48");
   const order = precisionInstruction("order", "1.49");
@@ -67,8 +68,14 @@ export function precisionStudy(split = "precision") {
     receipts[id] = receipt(plan);
     return { id, variant: "natural", config };
   });
+  return { receipts, arms };
+}
+export function precisionStudy(split = "precision") {
+  const { arms, ...evidence } =
+    split === "orderingShort" ? shortStudy() : historicalStudy(split);
+  const dataset = splits[split].rows;
   return {
-    receipts,
+    ...evidence,
     plan: {
       provider: "deepseek-official",
       model: "deepseek-flash",
@@ -82,7 +89,7 @@ export function precisionStudy(split = "precision") {
   };
 }
 export function preparePrecision(split = "precision") {
-  const { receipts, plan } = precisionStudy(split);
+  const { receipts, plan, delivery } = precisionStudy(split);
   const root = resolve(import.meta.dirname, "../.local");
   mkdirSync(root, { recursive: true });
   const dir = mkdtempSync(join(root, "precision-"));
@@ -95,6 +102,7 @@ export function preparePrecision(split = "precision") {
     return file;
   };
   for (const arm of plan.arms) arm.config = write(arm.id, arm.config);
+  if (delivery) write("delivery", delivery);
   write("receipts", receipts);
   write("plan", plan);
   return dir;

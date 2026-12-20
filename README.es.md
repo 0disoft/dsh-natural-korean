@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si tu gestor de paquetes retrasa las versiones nuevas, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) y ejecuta el siguiente comando desde el directorio de descarga.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.55.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.56.0.tgz
 ```
 
 ## Elige un estilo
@@ -33,6 +33,8 @@ En **Versión de la instrucción**, elige según tu objetivo. Cada opción indic
 En el editor de proyectos y sesiones, abre **Instrucciones opcionales de este ámbito**. Elige **Heredar** para recuperar el valor anterior de una sola instrucción. Comprueba en la vista previa qué instrucciones caben al combinar proyecto y sesión.
 
 Para las comparaciones, v1.50 permite elegir expresiones obligatorias, sujeto de comparación o ambas opciones. Despliega un ejemplo en coreano en la tabla de presupuestos antes de elegir. Los ejemplos se muestran localmente y no se envían al modelo.
+
+Usa el sujeto de comparación cuando cambies de perspectiva. El orden de salida no está garantizado. Indica qué atributo va primero y si debe respetarse el orden de la lista.
 
 Abre **Comparar presupuestos de instrucciones** para ver si cabe cada opción, qué reglas se perderían respecto al borrador, cuántos términos se omitirían y el presupuesto necesario para incluir todo. Elegir una fila solo cambia la instrucción del borrador.
 

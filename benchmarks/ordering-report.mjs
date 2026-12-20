@@ -13,6 +13,9 @@ function counts(rows) {
     both: count("both"),
     bothRate: count("both") / rows.length,
     omissions: rows.some((r) => r.omission === null) ? null : count("omission"),
+    ...(rows[0]?.reversal !== undefined
+      ? { reversals: count("reversal") }
+      : {}),
     literalMisses: count("missing"),
     invalidJson: count("invalid"),
     formatFlags: count("flag"),
@@ -33,8 +36,7 @@ function compare(rows, opponent) {
   };
 }
 
-export function orderingReport(scores, arms) {
-  const data = splits.ordering.rows;
+export function orderingReport(scores, arms, data = splits.ordering.rows) {
   const byArm = Object.groupBy(scores, (r) => r.arm);
   assert.deepEqual(
     Object.keys(byArm).sort(),
@@ -61,6 +63,7 @@ export function orderingReport(scores, arms) {
         order: r.order,
         fact: r.fact,
         omission: r.omission,
+        reversal: r.reversal,
         both: r.order && r.fact,
         missing: check.missing.length > 0,
         invalid: q.jsonAnswer && !check.valid,

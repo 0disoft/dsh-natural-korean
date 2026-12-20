@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.55.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.56.0.tgz
 ```
 
 ## Choose a style
@@ -33,6 +33,8 @@ Choose by purpose under **Instruction version**. Each label includes the version
 In the project and session editor, open **Precision options for this scope** to override individual instructions. Choose **Inherit** to restore the previous level for that item. Preview the project and session together to check which instructions fit.
 
 For comparisons, choose **Required terms**, **Comparison subject** or **Both** to try the v1.50 options. Expand a written Korean example in the budget table before you choose. Examples are displayed locally and never added to the prompt.
+
+Use **Comparison subject** when switching viewpoints. It cannot guarantee the output order. State which attribute comes first and whether the list order is mandatory.
 
 Open **Compare instruction budgets** before choosing a comparison instruction. Each row shows whether it fits, which rules the draft would lose, how many glossary entries would be omitted and the budget needed for all eligible instructions. Choosing a row changes only the draft instruction.
 

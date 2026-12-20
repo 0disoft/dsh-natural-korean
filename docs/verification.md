@@ -203,3 +203,16 @@ The large fixture has four validation groups and eight plan checks including lig
 The scoped editor writes ordinary preferred instructions with delegation off. The last local removal omits the field. An explicit empty list still clears all inherited instructions. The tests in `tests/unit/v155.test.mjs` exercise global, project and session precedence, edited entries, budget omissions and parent delegation. Review summaries use catalog identifiers and source categories without copying private text, paths or session names. The full context preview still displays the actual prompt.
 
 The browser check in `scripts/web.mjs` changes a project template twice, confirms a single local entry, restores the original draft by inheritance and verifies a parent-only exclusion in the child comparison.
+
+## Version 1.56
+
+The [short comparison study](../benchmarks/README.md#short-comparison-study-in-156) uses one experimental instruction outside the editor catalog. All eight dry-run plan IDs matched the prepared receipts on Harness 0.3.0-rc.3. No model responses were collected. These are estimated instruction costs and plan selections, not measured response quality.
+
+| Setting | Instruction cost | Total at cap 464 | Total at cap 280 | Default rules omitted at 280 |
+| --- | ---: | ---: | ---: | --- |
+| Default | 0 | 280 | 280 | None |
+| v1.49 | 135 | 415 | 272 | grammar, translationese, formatting |
+| Comparison subject | 184 | 464 | 273 | grammar, discourse, translationese, formatting |
+| Short candidate | 125 | 405 | 272 | discourse, translationese, formatting |
+
+Each requested instruction was selected at both caps. With a cap of 280 the shorter alternative also retains the grammar rule, so an observed difference there could reflect both wording and rule selection.

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.56.0
+
+- Add a benchmark-only comparison instruction and 48 questions from 24 new sources. Compare four choices under both the standard and full budgets.
+- Report instruction delivery, missing rules and paired quality checks separately for each budget. Keep the existing options and defaults unchanged.
+- Document how to specify the comparison subject and the desired output order.
+
 ## v1.55.0
 
 - Choose precision instructions per project or session and restore inheritance one item at a time. Preserve manual edits and explicit clears.

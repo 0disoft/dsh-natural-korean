@@ -9,13 +9,9 @@ import { assemblyStatus, digest } from "./session.mjs";
 import { verifyPair } from "./protocol.mjs";
 import { precisionStudy } from "./precision.mjs";
 import { evaluate } from "./evaluate.mjs";
+import { shortReport } from "./short-report.mjs";
 import { orderingReport } from "./ordering-report.mjs";
 
-const questions = splits.ordering.rows;
-const ids = questions.map((q) => q.id);
-const byId = new Map(questions.map((q) => [q.id, q]));
-const { plan, receipts } = precisionStudy("ordering");
-const arms = plan.arms.map((a) => a.id);
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const write = (path, data) =>
   writeFileSync(path, JSON.stringify(data, null, 2), {
@@ -23,119 +19,153 @@ const write = (path, data) =>
     mode: 0o600,
   });
 
-function validateRun(meta, expected) {
-  for (const arm of arms) {
-    const m = meta[arm];
-    assert.equal(m.provider, plan.provider);
-    assert.equal(m.model, plan.model);
-    assert.equal(m.variant, "natural");
-    assert.equal(m.dataset, digest(questions));
-    assert.equal(
-      m.plan.planId,
-      receipts[arm].planId,
-      "Unexpected plan for " + arm,
-    );
-    assert.equal(m.experiment, expected, "Mixed experiment metadata");
-    if (expected)
+function reviewStudy(split) {
+  const short = split === "orderingShort";
+  const questions = splits[split].rows;
+  const ids = questions.map((q) => q.id);
+  const byId = new Map(questions.map((q) => [q.id, q]));
+  const { plan, receipts, delivery } = precisionStudy(split);
+  const arms = plan.arms.map((a) => a.id);
+  function validateRun(meta, expected) {
+    for (const arm of arms) {
+      const m = meta[arm];
+      assert.equal(m.provider, plan.provider);
+      assert.equal(m.model, plan.model);
+      assert.equal(m.variant, "natural");
+      assert.equal(m.dataset, digest(questions));
       assert.equal(
-        m.questions,
-        digest([...ids].sort()),
-        "Unexpected question set",
+        m.plan.planId,
+        receipts[arm].planId,
+        "Unexpected plan for " + arm,
       );
-    verifyPair([meta.baseline, m], ids);
-  }
-}
-
-export function loadOrdering(dir) {
-  const meta = {},
-    cells = [];
-  for (const arm of arms) {
-    const f = join(dir, arm + ".json");
-    const answers = read(f),
-      assembly = read(f + ".assembly.json");
-    meta[arm] = read(f + ".meta.json");
-    for (const data of [answers, assembly])
-      assert.deepEqual(
-        Object.keys(data).sort(),
-        [...ids].sort(),
-        "Incomplete " + arm,
-      );
-    for (const id of ids) {
-      const answer = answers[id];
-      assert.ok(typeof answer === "string" && answer.trim());
-      assert.equal(
-        assemblyStatus(assembly[id], meta[arm], answer),
-        "matched",
-        "Unverified assembly " + arm + "/" + id,
-      );
-      cells.push({ arm, id, answer });
+      assert.equal(m.experiment, expected, "Mixed experiment metadata");
+      if (expected)
+        assert.equal(
+          m.questions,
+          digest([...ids].sort()),
+          "Unexpected question set",
+        );
+      verifyPair([meta.baseline, m], ids);
     }
   }
-  assert.match(meta.baseline.experiment, /^[a-f0-9]{64}$/);
-  validateRun(meta, meta.baseline.experiment);
-  return { cells, run: digest({ meta, cells }) };
-}
 
-const judgment = z.strictObject({
-  order: z.boolean(),
-  fact: z.boolean(),
-  omission: z.boolean(),
-});
-const visible = (cell, token) => {
-  const question = byId.get(cell.id);
-  return {
-    token,
-    prompt: question.prompt,
-    check: question.constraints.check,
-    answer: cell.answer,
-  };
-};
-
-export function blindOrdering({ cells, run }) {
-  const key = cells.map(() => randomUUID());
-  const rows = cells.map((cell, i) => ({
-    ...visible(cell, key[i]),
-    judgment: { order: null, fact: null, omission: null },
-  }));
-  for (let i = rows.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [rows[i], rows[j]] = [rows[j], rows[i]];
+  function loadOrdering(dir) {
+    const meta = {},
+      cells = [];
+    for (const arm of arms) {
+      const f = join(dir, arm + ".json");
+      const answers = read(f),
+        assembly = read(f + ".assembly.json");
+      meta[arm] = read(f + ".meta.json");
+      for (const data of [answers, assembly])
+        assert.deepEqual(
+          Object.keys(data).sort(),
+          [...ids].sort(),
+          "Incomplete " + arm,
+        );
+      for (const id of ids) {
+        const answer = answers[id];
+        assert.ok(typeof answer === "string" && answer.trim());
+        assert.equal(
+          assemblyStatus(assembly[id], meta[arm], answer),
+          "matched",
+          "Unverified assembly " + arm + "/" + id,
+        );
+        cells.push({ arm, id, answer });
+      }
+    }
+    assert.match(meta.baseline.experiment, /^[a-f0-9]{64}$/);
+    validateRun(meta, meta.baseline.experiment);
+    return { cells, run: digest({ meta, cells }) };
   }
-  return { rows, privateKey: { run, key, checksum: digest({ run, key }) } };
-}
 
-export function scoreOrdering({ cells, run }, privateKey, rows) {
-  const { key, checksum } = privateKey;
-  assert.ok(
-    privateKey.run === run && checksum === digest({ run, key }),
-    "Review belongs to another run or key",
-  );
-  const reviews = new Map(rows.map((r) => [r.token, r]));
-  assert.ok(
-    rows.length === cells.length &&
-      reviews.size === cells.length &&
-      key.length === cells.length &&
-      new Set(key).size === cells.length,
-    "Incomplete or duplicate reviews",
-  );
-  const scores = cells.map((cell, i) => {
-    const review = reviews.get(key[i]);
-    assert.ok(review, "Unknown review ID");
-    const { judgment: vote, ...rest } = review;
-    assert.deepEqual(rest, visible(cell, key[i]), "Review content changed");
-    const verdict = judgment.parse(vote);
-    assert.ok(
-      !verdict.omission || (!verdict.order && !verdict.fact),
-      "An omitted attribute cannot satisfy both required comparisons",
-    );
-    return { ...cell, ...verdict };
+  const judgment = z.strictObject({
+    order: z.boolean(),
+    fact: z.boolean(),
+    omission: z.boolean(),
+    ...(short ? { reversal: z.boolean() } : {}),
   });
-  return orderingReport(scores, arms);
+  const visible = (cell, token) => {
+    const question = byId.get(cell.id);
+    return {
+      token,
+      prompt: question.prompt,
+      check: question.constraints.check,
+      answer: cell.answer,
+    };
+  };
+
+  function blindOrdering({ cells, run }) {
+    const key = cells.map(() => randomUUID());
+    const rows = cells.map((cell, i) => ({
+      ...visible(cell, key[i]),
+      judgment: {
+        order: null,
+        fact: null,
+        omission: null,
+        ...(short ? { reversal: null } : {}),
+      },
+    }));
+    for (let i = rows.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      [rows[i], rows[j]] = [rows[j], rows[i]];
+    }
+    return { rows, privateKey: { run, key, checksum: digest({ run, key }) } };
+  }
+
+  function scoreOrdering({ cells, run }, privateKey, rows) {
+    const { key, checksum } = privateKey;
+    assert.ok(
+      privateKey.run === run && checksum === digest({ run, key }),
+      "Review belongs to another run or key",
+    );
+    const reviews = new Map(rows.map((r) => [r.token, r]));
+    assert.ok(
+      rows.length === cells.length &&
+        reviews.size === cells.length &&
+        key.length === cells.length &&
+        new Set(key).size === cells.length,
+      "Incomplete or duplicate reviews",
+    );
+    const scores = cells.map((cell, i) => {
+      const review = reviews.get(key[i]);
+      assert.ok(review, "Unknown review ID");
+      const { judgment: vote, ...rest } = review;
+      assert.deepEqual(rest, visible(cell, key[i]), "Review content changed");
+      const verdict = judgment.parse(vote);
+      assert.ok(
+        !verdict.omission || (!verdict.order && !verdict.fact),
+        "An omitted attribute cannot satisfy both required comparisons",
+      );
+      assert.ok(
+        !verdict.reversal || !verdict.fact,
+        "Reversed facts cannot pass",
+      );
+      return { ...cell, ...verdict };
+    });
+    return short ? shortReport(scores, delivery) : orderingReport(scores, arms);
+  }
+
+  return {
+    loadOrdering,
+    blindOrdering,
+    scoreOrdering,
+    questions,
+    arms,
+    plan,
+    receipts,
+    validateRun,
+    byId,
+  };
 }
+const historical = reviewStudy("ordering");
+export const { loadOrdering, blindOrdering, scoreOrdering } = historical;
+export const shortReview = reviewStudy("orderingShort");
 
 // The archived export has no host version, delivery sidecars or semantic omission votes.
 // Validate the embedded prompts and receipts rather than claiming new assembly evidence.
 export function importFlash200({ scope, receipts: archive, rows }) {
+  const { questions, arms, plan, receipts, validateRun, byId } = historical;
   assert.deepEqual(scope.arms, arms);
   assert.equal(scope.n, questions.length);
   assert.equal(scope.limit, plan.maxCalls);
@@ -185,9 +215,15 @@ export function importFlash200({ scope, receipts: archive, rows }) {
 }
 
 if (import.meta.main) {
-  const [mode, input, dir, file, ...extra] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const short = args[0] === "--short";
+  if (short) args.shift();
+  const { loadOrdering, blindOrdering, scoreOrdering } = short
+    ? shortReview
+    : historical;
+  const [mode, input, dir, file, ...extra] = args;
   if (!input || extra.length) throw Error("Expected mode and input");
-  if (mode === "import" && !dir)
+  if (!short && mode === "import" && !dir)
     console.log(JSON.stringify(importFlash200(read(input)), null, 2));
   else if (mode === "prepare" && dir && !file) {
     const { rows, privateKey } = blindOrdering(loadOrdering(input));

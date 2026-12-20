@@ -244,3 +244,30 @@ node benchmarks/validation-load.mjs .
 ```
 
 Each process measures the first validation of the large fixture, the median of nine single-project edits and p95 across 2,000 small validations after 1,500 warm-up iterations. The small fixture uses one project and one session. Keep elapsed times separate from structural assertions in the unit suite.
+
+## Short comparison study in 1.56
+
+The `orderingShort` split has 24 fresh sources and two prompts per source. Eight sources each request one, two or three attributes. Each group crosses the original or reversed subject, numeric or verbal facts and plain or JSON answers. Each source includes an equality. Single-attribute pairs ask by condition or by name. The other pairs keep the same term list and switch between a conflicting semantic order and an explicit instruction to follow the list.
+
+Build and dry-run without sending generation requests.
+
+```sh
+npm run build
+trial=$(node benchmarks/precision.mjs orderingShort)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+Inspect `delivery.json` and compare the eight plan IDs with `receipts.json`. The four arms are the default plugin, v1.49, comparison subject and one unpublished shorter instruction. Arms ending in `_280` use the standard budget. The other four share a cap sufficient for every default rule. Only the latter isolate wording. A live round requires separate authorization for 384 Flash requests with zero retries. Keep results separate from the historical ordering and acceptance datasets.
+
+For completed runs, use the same offline workflow with the short study selected.
+
+```sh
+node benchmarks/ordering-review.mjs --short prepare "$trial/results" "$trial/review"
+cp "$trial/review/review.json" "$trial/review/votes.json"
+# Fill the four boolean judgments for each anonymous response before scoring.
+node benchmarks/ordering-review.mjs --short score "$trial/results" "$trial/review" "$trial/review/votes.json"
+```
+
+Set `order` for exactly the requested attributes in the requested sequence, including single-item scope. Set `fact` for a correct subject, relations and any stated values. A semantic omission makes both false. Mark `reversal` for an inverted comparison or a change between equality and inequality. A reversal makes fact false. Literal and JSON checks run independently. Review only the anonymous file and keep the private key separate.
+
+The report compares joint success against the subject arm within each budget. Each budget must gain at least five percentage points with a positive lower bound on a 95% paired bootstrap interval over the 24 source means. Any newly reversed fact, newly missing protected term or newly invalid JSON response blocks eligibility, even if another item improves. Missing assembly evidence invalidates scoring. An omitted instruction blocks eligibility and appears in the delivery record. This development screen does not change the fixed acceptance gate or publish an option.
