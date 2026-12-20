@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si tu gestor de paquetes retrasa las versiones nuevas, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) y ejecuta el siguiente comando desde el directorio de descarga.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.61.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.62.0.tgz
 ```
 
 ## Elige un estilo
@@ -31,6 +31,8 @@ En **Situación del ejemplo**, compara cinco estilos para un aviso de mantenimie
 En **Pedir que revisen un presupuesto**, cambia el destinatario y el canal por separado. Compara el chat y el correo para un colega o un contacto comercial. La solicitud de revisar las cantidades y los precios unitarios mantiene el mismo plazo.
 
 En el ejemplo de incidencia, selecciona si se está investigando la causa o si se avisará al restablecer el servicio. Cada dato se añade a la solicitud y al aviso de ejemplo. Las casillas no cambian los ajustes.
+
+En **Ejemplo de informe**, compara los dos estados de aprobación. En el primero, a las 7 de la mañana la aprobación seguía pendiente. En el segundo, el equipo aprobó los archivos a esa hora.
 
 En **Opciones de precisión**, puedes activar por separado los roles de las personas, el orden de comparación y las oraciones completas. Las tres opciones están desactivadas inicialmente. Consulta la vista previa global para ver las omisiones. El botón de presupuesto aumenta el límite para incluir todas las instrucciones globales. Desmarcar las opciones conserva ese límite.
 

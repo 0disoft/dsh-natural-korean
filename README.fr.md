@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si votre gestionnaire de packages retarde les nouvelles versions, téléchargez l'archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et exécutez la commande suivante depuis le répertoire de téléchargement.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.61.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.62.0.tgz
 ```
 
 ## Choisir un style
@@ -31,6 +31,8 @@ Dans **Situation illustrée**, comparez cinq styles pour annoncer une maintenanc
 Dans **Demander la vérification d’un devis**, changez séparément le destinataire et le canal. Comparez le message et l’e-mail pour un collègue ou un partenaire commercial. Le délai de vérification des quantités et des prix unitaires reste le même.
 
 Dans l’exemple de panne, indiquez si la cause est en cours de recherche ou si un nouvel avis est prévu après le rétablissement. Chaque fait sélectionné apparaît dans la demande et dans l’avis. Les réglages restent inchangés.
+
+Dans **Exemple de rapport**, comparez les deux étapes de validation. À 7 h, le premier exemple signale que la validation est en attente. Dans le second, l’équipe a validé les fichiers à 7 h.
 
 Dans **Options de précision**, activez séparément le rôle des personnes, l’ordre de comparaison et les phrases complètes. Ces trois options sont désactivées par défaut. Vérifiez les omissions dans l’aperçu global. Le bouton de budget augmente la limite pour inclure toutes les consignes globales. Désélectionner les options conserve cette limite.
 

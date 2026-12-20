@@ -1,3 +1,4 @@
+import { reports } from "./reports.mjs";
 import { workplaceRows } from "./workplace.mjs";
 import { full, previousFull, legacyFull } from "./full.mjs";
 import { contrast, legacyContrast } from "./contrast.mjs";
@@ -32,6 +33,7 @@ export const splits = {
   positions: { rows: positions, complete: "three-item ordering" },
   attribution: { rows: attribution, complete: "subject attribution" },
   notices: { rows: notices, complete: "incident notices" },
+  reports: { rows: reports, complete: "stage reports" },
   requests: { rows: requests, complete: "reader and channel comparisons" },
   focus: { rows: focus, complete: "focus comparison" },
   precision: { rows: precision, complete: "precision comparison" },

@@ -1,3 +1,4 @@
+import { reportExamples } from "../client/report-examples.js";
 import { requestExample } from "../client/request-examples.js";
 import { examples, outageExample } from "../client/style-examples.js";
 import {
@@ -348,6 +349,20 @@ try {
           await page.getByText(sample.answer, { exact: true }).waitFor();
           assert.equal(await draftText(), draft);
         }
+      }
+      if (scene === "inspection") {
+        const stage = box("보고 예시");
+        assert.equal(await stage.inputValue(), "counts");
+        for (const [value, report] of Object.entries(reportExamples)) {
+          await stage.selectOption(value);
+          await page
+            .getByText("“" + report.question + "”", { exact: true })
+            .waitFor();
+          await page.getByText(report.answers[id], { exact: true }).waitFor();
+          assert.equal(await draftText(), draft);
+        }
+        await stage.selectOption("counts");
+        await page.getByText(sample.answers[id], { exact: true }).waitFor();
       }
       if (scene === "outage") {
         const options = page.getByRole("group", {

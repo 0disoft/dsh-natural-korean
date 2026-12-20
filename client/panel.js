@@ -1,3 +1,4 @@
+import { reportExamples } from "./report-examples.js";
 import { requestExample } from "./request-examples.js";
 import { examples, noticeFacts, outageExample } from "./style-examples.js";
 import { PrecisionPanel } from "./precision-panel.js";
@@ -57,18 +58,34 @@ function StyleSample({ scene, current, select }) {
   const [selected, setSelected] = React.useState({});
   const [reader, setReader] = React.useState("colleague");
   const [medium, setMedium] = React.useState("chat");
+  const [stage, setStage] = React.useState("counts");
+  const sample =
+    scene === "inspection" && stage !== "counts"
+      ? reportExamples[stage]
+      : examples[scene];
   const { question, answer } =
     scene === "colleague"
       ? requestExample(current, reader, medium)
       : scene === "outage"
         ? outageExample(current, selected)
         : {
-            question: examples[scene].question,
-            answer: examples[scene].answers[current],
+            question: sample.question,
+            answer: sample.answers[current],
           };
   return h(
     React.Fragment,
     null,
+    scene === "inspection" &&
+      select(
+        t("sampleReport"),
+        stage,
+        {
+          counts: t("reportCounts"),
+          pending: t("reportPending"),
+          approved: t("reportApproved"),
+        },
+        setStage,
+      ),
     scene === "colleague" &&
       h(
         React.Fragment,

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.62.0
+
+- Compare pending and completed approvals in ten written examples across five Korean presets. The original count example remains selected by default.
+- Add 48 report prompts that vary the responsible teams and distinguish a status checkpoint from an approval event.
+- Evaluate a single report clause in isolated trials. Runtime instructions, defaults and configuration remain unchanged.
+
 ## v1.61.0
 
 - Compare 20 written requests across five Korean presets, two recipients and two channels. The preview preserves the deadline and requested action without changing the draft.

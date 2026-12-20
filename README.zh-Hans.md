@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 如果你的包管理器延迟了新版本的发布，请从 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) 下载归档文件，并在下载目录中运行以下命令。
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.61.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.62.0.tgz
 ```
 
 ## 选择风格
@@ -31,6 +31,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.61.0.tgz
 选择**请求核对报价**，分别切换收件人和沟通方式。比较发给同事或合作方联系人的即时消息和电子邮件。核对数量、单价的要求和截止时间保持不变。
 
 在向客户通知故障的示例中，可分别勾选“正在调查原因”和“承诺恢复后再次通知”。只有勾选的事实才会同时出现在示例请求和通知中，实际指令和设置保持不变。
+
+在向主管汇报审核进度的场景中，切换**汇报示例**，对比两种审批状态。一个示例表示截至早上 7 点仍待审批，另一个表示运营团队在早上 7 点完成了审批。
 
 在**精确表达（可选）**中，可以分别开启人物关系、比较顺序和完整句子选项。三项默认关闭。请在全局预览中检查省略的指令。点击预算按钮可提高上限以容纳所有全局指令。取消选择后，新上限仍然保留。
 

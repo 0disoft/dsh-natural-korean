@@ -246,3 +246,9 @@ Synthetic reviews exercise omissions, unsupported actions, tentative versus conf
 The [request study](../benchmarks/README.md#reader-and-channel-in-161) uses 12 tasks, each with four combinations of recipient and medium. All four dry-run plan IDs matched the prepared receipts on Harness 0.3.0-rc.3. The business, grammar and preservation rules were active at both budgets. Tests verify that a loss in one group cannot be hidden by a positive overall margin and that adjudication preserves agreed error flags.
 
 The settings checks cover all 20 written request examples and verify that recipient and channel changes do not modify the draft. No live model generation or independent human review was performed for this version.
+
+## Version 1.62
+
+The [stage report study](../benchmarks/README.md#stage-reports-in-162) preflight matched both arms at each budget on Harness 0.3.0-rc.3. The tests exercise swapped teams and timestamps, changed status labels, a checkpoint mistaken for an event, mixed budgets and inconsistent adjudication. Synthetic judgments verify scoring only.
+
+The browser checks switch between the count summary and ten written approval examples without changing the draft. No live generation or independent review was performed.

@@ -422,3 +422,32 @@ node benchmarks/requests.mjs score "$trial" "$trial/review"
 ```
 
 Inspect the four groups and the separate reader and channel summaries. Each margin is the candidate win share minus the baseline win share. Intervals resample the 12 original tasks. Require a positive overall naturalness lower bound, a nonnegative margin for each combination, a nonnegative overall meaning margin and no new per-question issues. Check both budgets independently. The scorer never promotes wording. Confirm any apparent gains on unpublished sources.
+
+## Stage reports in 1.62
+
+The 12 source tasks each have four variants. Two teams exchange responsibilities, and the later timestamp marks either a pending checkpoint or an approval event. The candidate replaces only the opening report clause and keeps the warning about unperformed work. Both arms use the report style and the same byte length. Run the preflight separately at 280 and 400.
+
+```sh
+trial=$(node benchmarks/reports.mjs 280)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+The preflight makes no generation calls. A separately approved round would use 96 Flash requests per budget, 192 total without retries. After generation, put the candidate first and give independent reviewers only the anonymous rows.
+
+```sh
+node benchmarks/blind.mjs "$trial/results/candidate.json" "$trial/results/baseline.json" "$trial/review"
+```
+
+Read both complete answers and record the overall vote, naturalness and meaning. Use the expected values in `meaningChecks` to judge each side independently.
+
+- For each stage, mark the actor, time and label as `correct`, `swapped` (assigned to the opposite stage), `changed` (otherwise incorrect) or `missing`. Check associations even when every term appears.
+- For `timeRole`, record what the later time means in the answer. Use `checkpoint` for a status as of that time, `event` for the time of actual approval, `unclear` for ambiguous or conflicting statements and `missing` for omission.
+- Mark `sender`, `status` and `quantity` true for errors in responsibility, progress and counts respectively. The scorer separately checks literal preservation.
+
+Save both independent files and the adjudication as `first.json`, `second.json` and `consensus.json` in the review directory.
+
+```sh
+node benchmarks/reports.mjs score "$trial" "$trial/review"
+```
+
+Inspect all four groups. At each budget the lower 95% bound on the gain in error-free reports must exceed zero, resampling the 12 sources together with their variants. Any new per-question error or negative meaning or naturalness margin blocks eligibility. Results do not change the runtime rule. Replicate gains on unpublished tasks before adoption.

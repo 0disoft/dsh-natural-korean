@@ -1,3 +1,4 @@
+import { reportTemplate } from "./report-review.mjs";
 import { requestTemplate } from "./request-review.mjs";
 import { noticeTemplate } from "./notice-review.mjs";
 import { assemblyStatus, digest } from "./session.mjs";
@@ -39,6 +40,7 @@ const rows = subset.map(({ id, prompt, constraints, review, split }) => {
     status: null,
     quantity: null,
     ...(split === "notices" ? noticeTemplate() : {}),
+    ...(split === "reports" ? reportTemplate() : {}),
     ...(split === "requests" ? requestTemplate() : {}),
   });
   key[id] = a ? "B" : "A";
@@ -49,7 +51,7 @@ const rows = subset.map(({ id, prompt, constraints, review, split }) => {
     B: sources[1 - a][id],
     ...(constraints ? { meaningChecks: meaningChecks({ constraints }) } : {}),
     review,
-    ...(["workplace", "notices", "requests"].includes(split)
+    ...(["workplace", "notices", "requests", "reports"].includes(split)
       ? {
           errors: {
             A: flags(),

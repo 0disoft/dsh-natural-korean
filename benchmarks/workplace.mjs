@@ -1,3 +1,4 @@
+import { reportFields, reportIssues } from "./report-review.mjs";
 import {
   requestFields,
   requestIssues,
@@ -66,10 +67,15 @@ export async function prepareWorkplace(rule) {
 
 export async function prepareBusinessTrial(split, candidate, budget) {
   assert.ok(["requests", "notices"].includes(split));
+  return prepareStageTrial(split, candidate, budget);
+}
+
+export async function prepareStageTrial(split, candidate, budget) {
+  assert.ok(["requests", "notices", "reports"].includes(split));
   const questions = splits[split].rows;
   assert.ok([280, 400].includes(budget), "Choose 280 or 400");
-  const rule = "business",
-    style = "business";
+  const rule = split === "reports" ? "report" : "business",
+    style = rule;
   const dir = await preparePair({
     rule,
     candidate,
@@ -105,7 +111,13 @@ export function workplaceReport(trial, dir) {
   const study = read(trial, "study.json");
   const incident = study.split === "notices";
   const request = study.split === "requests";
-  const extras = incident ? noticeFields : request ? requestFields : null;
+  const report = study.split === "reports";
+  const factIssues = incident ? noticeIssues : report ? reportIssues : null;
+  const extras = {
+    notices: noticeFields,
+    requests: requestFields,
+    reports: reportFields,
+  }[study.split];
   const questions = extras ? splits[study.split].rows : dataset();
   const flags = z.strictObject({
     sender: z.boolean(),
@@ -181,8 +193,8 @@ export function workplaceReport(trial, dir) {
         for (const field of Object.keys(extras))
           judgments.push(votes.map((v) => v.get(q.id)[side][field]));
         const observed = votes[2].get(q.id)[side];
-        record[key[q.id] === side ? "candidate" : "baseline"] = incident
-          ? noticeIssues(q, observed, missing)
+        record[key[q.id] === side ? "candidate" : "baseline"] = factIssues
+          ? factIssues(q, observed, missing)
           : requestIssues(observed, missing);
       }
     }
@@ -202,12 +214,12 @@ export function workplaceReport(trial, dir) {
   };
   const naturalness = summarize("naturalness"),
     meaning = summarize("meaning");
-  const notices = incident ? noticeResults(records) : undefined;
+  const facts = factIssues ? noticeResults(records) : undefined;
   const requests = request
     ? requestResults(records, axesVotes.naturalness[2])
     : undefined;
   return {
-    ...(incident ? { budget: study.budget, notices } : {}),
+    ...(facts ? { budget: study.budget, [study.split]: facts } : {}),
     ...(request ? { budget: study.budget, requests } : {}),
     rule: study.rule,
     style: study.style,
@@ -218,8 +230,8 @@ export function workplaceReport(trial, dir) {
     candidate,
     baseline,
     eligible:
-      (incident
-        ? notices.passed && naturalness.margin >= 0
+      (facts
+        ? facts.passed && naturalness.margin >= 0
         : naturalness.margin95[0] > 0) &&
       (!request || requests.passed) &&
       meaning.margin >= 0 &&
