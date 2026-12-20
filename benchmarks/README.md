@@ -482,3 +482,46 @@ node benchmarks/rewrites.mjs score "$trial" "$trial/review"
 ```
 
 Check each style independently. Require a positive lower 95% bound on the naturalness margin across the 12 source clusters, nonnegative naturalness in each group, nonnegative overall meaning and no new per-question errors. Inspect the actor and state summaries. Replicate on unpublished tasks before changing any runtime instructions.
+
+## Candidate suite in 1.64
+
+Use the suite from a source checkout to compare six proposals without changing installed settings. It prepares fresh local experiments, checks plans, creates blind reviews and summarizes decisions. It cannot start live generation or promote a rule.
+
+```sh
+npm run build
+index=$(node benchmarks/suite.mjs prepare)
+echo "$index"
+node benchmarks/suite.mjs check "$index" "$DSH_BIN_JS"
+```
+
+Keep the printed index path and its sibling trial directories under `.local`. Reuse the same index to resume. The check lists trial directories, planned calls and remaining calls. A fresh index has 24 arms and 1,344 potential calls with no retries. Preflight makes zero generation requests and does not confirm account access.
+
+| Trial IDs | Required conditions | Calls if run in full |
+| --- | --- | ---: |
+| `positions` | Standard and full budgets | 288 |
+| `attribution` | Standard and full budgets | 192 |
+| `notices-280`, `notices-400` | Both budgets | 288 |
+| `requests-280`, `requests-400` | Both budgets | 192 |
+| `reports-280`, `reports-400` | Both budgets | 192 |
+| `rewrites-business`, `rewrites-report` | Both styles at 400 | 192 |
+
+For an authorized live trial, use the existing experiment runner with the selected directory's `plan.json` and `results` directory. Once all its answers are available, create the review by ID. For example, to review the report rewrites, run the following command once.
+
+```sh
+node benchmarks/suite.mjs blind "$index" rewrites-report
+```
+
+Share only copies of the returned anonymous file. Keep keys and protocols private. The suite refuses to overwrite a review. Follow the corresponding rubric above.
+
+- For positions and attribution, save the completed copy of `review.json` as `votes.json` in the same directory.
+- For workplace studies, have two reviewers independently complete copies of `rows.json`. Save `first.json`, `second.json` and the adjudicated `consensus.json` in that directory.
+
+```sh
+node benchmarks/suite.mjs score "$index"
+```
+
+The JSON summary excludes prompts, answers and keys. Each candidate must pass every required condition on the same Harness version. The original per-study checks still apply. The suite never pools preferences across styles or budgets.
+
+- `pending` lists missing review files. `invalid` flags evidence that failed verification or mixed host versions. Use the individual study scorer and check the original result files to diagnose the affected trial.
+- `eligible` means all conditions passed. Confirm on fresh sources before adoption. `rejected` means at least one completed condition failed.
+- The score command exits successfully when all six decisions are complete, even if some candidates were rejected. Missing or changed plans stop the command. Incomplete or invalid evidence returns a nonzero status with the available decisions.

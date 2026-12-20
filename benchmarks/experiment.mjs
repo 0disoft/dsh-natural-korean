@@ -48,7 +48,17 @@ export const schema = z
     "비교군 ID 중복",
   );
 
-export function experiment(cli, raw, dir, execute = false) {
+export function experimentId({ style, arms, limit, split, preset, rounds }) {
+  return digest({
+    style,
+    arms,
+    limit,
+    split,
+    preset,
+    ...(rounds > 1 ? { rounds } : {}),
+  });
+}
+export function experiment(cli, raw, dir, execute = false, log = console.log) {
   const plan = schema.parse(raw);
   const { model, provider, limit, split, style, maxCalls, arms } = plan;
   const { rounds, emptyRetries, preset } = plan;
@@ -106,14 +116,7 @@ export function experiment(cli, raw, dir, execute = false) {
                   NK_ROUND: rounds === 1 ? "" : String(round),
                   NK_ROUNDS: String(rounds),
                   NK_EMPTY_RETRIES: String(emptyRetries),
-                  NK_EXPERIMENT: digest({
-                    style,
-                    arms,
-                    limit,
-                    split,
-                    preset,
-                    ...(rounds > 1 ? { rounds } : {}),
-                  }),
+                  NK_EXPERIMENT: experimentId(plan),
                 },
               },
             );
@@ -135,7 +138,7 @@ export function experiment(cli, raw, dir, execute = false) {
       ...budget,
       withinBudget: budget.maximumCalls <= maxCalls,
     };
-    console.log(JSON.stringify(summary, null, 2));
+    log(JSON.stringify(summary, null, 2));
     if (execute) {
       if (!summary.withinBudget) throw Error("호출 한도 초과");
       mkdirSync(dir, { recursive: true, mode: 0o700 });

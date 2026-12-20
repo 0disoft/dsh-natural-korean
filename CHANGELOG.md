@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.64.0
+
+- Prepare and check the six wording studies from versions 1.58 through 1.63 together. The offline suite reports the remaining call budget across ten trials.
+- Create blind review files by trial ID. Verify stored answers against their review and instruction records before scoring.
+- Report eligibility separately for each candidate across all required conditions. Keep the plugin rules and defaults unchanged.
+
 ## v1.63.0
 
 - Preview ten Korean rewrites across five presets and two action states. The six interface languages share the same examples.

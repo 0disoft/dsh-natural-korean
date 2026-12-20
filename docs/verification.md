@@ -258,3 +258,9 @@ The browser checks switch between the count summary and ten written approval exa
 The [rewrite study](../benchmarks/README.md#workplace-rewrites-in-163) preflight on Harness 0.3.0-rc.3 matched all four plan IDs. The rule is active at a cap of 400 for business and report styles. Synthetic reviews exercise mixed styles, conflicting adjudication, invented actors, changed progress and lost repetition. No live generation or human review was performed.
 
 The browser checks switch between completed and planned work across five presets and confirm the settings draft remains unchanged.
+
+## Version 1.64
+
+The [candidate suite](../benchmarks/README.md#candidate-suite-in-164) checked ten trials on Harness 0.3.0-rc.3. All 24 plan IDs matched their receipts. The full call estimate is 1,344 with retries disabled.
+
+An offline integration test creates synthetic answers and review files for every trial. It checks a full-budget win alongside a standard-budget failure, missing adjudication, a changed answer, a duplicate condition and edited configuration. The suite leaves unrelated decisions visible when a review fails verification. No live model generation or human review was performed.
