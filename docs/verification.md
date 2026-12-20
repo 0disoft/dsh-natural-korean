@@ -197,3 +197,9 @@ On Node 26.15.1 under Linux, ten independent processes per revision ran on the s
 | Small configuration p95 | 0.0753 | 0.0625 |
 
 The large fixture has four validation groups and eight plan checks including light children. Adding the required override, clear and nested profile in sequence gives 6, 9 and 16 groups respectively. The 20,000 validation and 100,000 impact limits are unchanged. These synthetic measurements do not predict response generation speed.
+
+## Version 1.55
+
+The scoped editor writes ordinary preferred instructions with delegation off. The last local removal omits the field. An explicit empty list still clears all inherited instructions. The tests in `tests/unit/v155.test.mjs` exercise global, project and session precedence, edited entries, budget omissions and parent delegation. Review summaries use catalog identifiers and source categories without copying private text, paths or session names. The full context preview still displays the actual prompt.
+
+The browser check in `scripts/web.mjs` changes a project template twice, confirms a single local entry, restores the original draft by inheritance and verifies a parent-only exclusion in the child comparison.

@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si votre gestionnaire de packages retarde les nouvelles versions, téléchargez l'archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et exécutez la commande suivante depuis le répertoire de téléchargement.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.54.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.55.0.tgz
 ```
 
 ## Choisir un style
@@ -29,6 +29,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.54.0.tgz
 Dans **Options de précision**, activez séparément le rôle des personnes, l’ordre de comparaison et les phrases complètes. Ces trois options sont désactivées par défaut. Vérifiez les omissions dans l’aperçu global. Le bouton de budget augmente la limite pour inclure toutes les consignes globales. Désélectionner les options conserve cette limite.
 
 Dans **Version de la consigne**, choisissez selon votre objectif. Chaque libellé indique la version d’origine. Les options d’ordre de comparaison et de phrases complètes utilisent v1.49 à l’activation. Vous pouvez revenir à v1.48. Vos choix enregistrés sont conservés.
+
+Dans l’éditeur de projets et de sessions, ouvrez **Consignes facultatives pour cette portée**. Sélectionnez **Hériter** pour rétablir la valeur héritée de cette seule consigne. Vérifiez dans l’aperçu quelles consignes tiennent dans le budget du projet et de la session réunis.
 
 Pour les comparaisons, v1.50 propose les termes imposés, le sujet de la comparaison ou les deux. Dépliez un exemple en coréen dans le tableau des budgets avant de choisir. Les exemples restent sur votre appareil et ne sont pas envoyés au modèle.
 

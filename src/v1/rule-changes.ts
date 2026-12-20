@@ -3,8 +3,8 @@ import { previewContext } from "./execution.js";
 import { budgetDetails } from "./planner.js";
 import type { ConfigV1, Header } from "./schema.js";
 
-function snapshot(doc: ConfigV1, header: Header, parent?: Header) {
-  const { plan, profile, diagnostics } = previewContext(doc, header, parent);
+type Preview = ReturnType<typeof previewContext>;
+function snapshot({ plan, profile, diagnostics }: Preview) {
   const budget = budgetDetails(profile, plan);
   const decisions = new Map(plan.decisions.map((d) => [d.id, d]));
   const full = new Map(budget.decisions.map((d) => [d.id, d]));
@@ -31,8 +31,15 @@ export function ruleChanges(
   header: Header,
   parent?: Header,
 ) {
-  const a = snapshot(before, header, parent),
-    b = snapshot(after, header, parent);
+  return comparePreviews(
+    previewContext(before, header, parent),
+    previewContext(after, header, parent),
+  );
+}
+
+export function comparePreviews(before: Preview, after: Preview) {
+  const a = snapshot(before),
+    b = snapshot(after);
   const changes = [];
   for (const id of ids) {
     const left = a.decisions.get(id),

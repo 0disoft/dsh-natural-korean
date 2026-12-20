@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.55.0
+
+- Choose precision instructions per project or session and restore inheritance one item at a time. Preserve manual edits and explicit clears.
+- Show the source, budget status and delegation exclusions in context previews and scope comparisons in six languages.
+- Keep global defaults, stored instruction formats and runtime prompts unchanged for existing settings.
+
 ## v1.54.0
 
 - Reduce validation work for large configurations with distinct preferred instruction IDs. Preserve exact IDs when checking repeated instructions and required overrides.

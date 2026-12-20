@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.54.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.55.0.tgz
 ```
 
 ## Choose a style
@@ -29,6 +29,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.54.0.tgz
 Under **Precision options**, select any combination of people’s roles, comparison order and complete sentences. All three start off. Check the global preview for omitted instructions. The budget button raises the limit for the full global plan only when you select it. Turning the options off leaves that limit in place.
 
 Choose by purpose under **Instruction version**. Each label includes the version that introduced the wording. Comparison order and complete sentences start with v1.49 when enabled. You can switch back to v1.48. Existing choices stay unchanged.
+
+In the project and session editor, open **Precision options for this scope** to override individual instructions. Choose **Inherit** to restore the previous level for that item. Preview the project and session together to check which instructions fit.
 
 For comparisons, choose **Required terms**, **Comparison subject** or **Both** to try the v1.50 options. Expand a written Korean example in the budget table before you choose. Examples are displayed locally and never added to the prompt.
 

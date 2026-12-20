@@ -1,3 +1,5 @@
+import { ScopedPrecision, PrecisionSummary } from "./scoped-precision-panel.js";
+import { precisionSummary } from "./scoped-precision.js";
 import { BudgetSummary, ParentFields, textField } from "./scope-tools.js";
 import { budgetRange } from "../dist/v1/budget.js";
 import { diagnosticsOf } from "../dist/v1/diagnostics.js";
@@ -191,6 +193,11 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
           null,
           defaults ? t("globalInstructions") : t("scopeInstructions"),
         ),
+        ["projects", "sessions"].includes(group) &&
+          section(
+            t("precisionScopeTitle"),
+            h(ScopedPrecision, { items: instructions, write }),
+          ),
         h(Instructions, {
           items: instructions,
           write,
@@ -271,10 +278,16 @@ function ScopePreview({ valid, original, select }) {
     header.origin === "subagent" && valid?.children === "delegate";
   const scope = JSON.stringify([header, parent]);
   const include = consent?.doc === valid && consent?.scope === scope;
-  let preview, shared, notice, comparison;
+  let preview, shared, notice, comparison, precision;
   try {
     if (valid) {
       const result = previewContext(
+        valid,
+        header,
+        delegate && parent.id && parent.cwd ? parent : undefined,
+      );
+      precision = precisionSummary(
+        result,
         valid,
         header,
         delegate && parent.id && parent.cwd ? parent : undefined,
@@ -359,6 +372,7 @@ function ScopePreview({ valid, original, select }) {
             preview.chain.join(" → "),
         ),
         comparison,
+        h(PrecisionSummary, { rows: precision }),
         h(
           "pre",
           { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } },

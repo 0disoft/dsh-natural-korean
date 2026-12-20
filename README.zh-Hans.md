@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 如果你的包管理器延迟了新版本的发布，请从 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) 下载归档文件，并在下载目录中运行以下命令。
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.54.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.55.0.tgz
 ```
 
 ## 选择风格
@@ -29,6 +29,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.54.0.tgz
 在**精确表达（可选）**中，可以分别开启人物关系、比较顺序和完整句子选项。三项默认关闭。请在全局预览中检查省略的指令。点击预算按钮可提高上限以容纳所有全局指令。取消选择后，新上限仍然保留。
 
 在**指令版本**中按用途选择。名称后显示该指令首次出现的版本。首次启用比较顺序或完整句子时默认选择 v1.49，也可切回 v1.48。已保存的设置保持不变。
+
+在项目和会话编辑器中打开**当前范围的可选指令**，逐项选择措辞。选择**继承**只会恢复该项的上级设置。在预览中同时选择项目和会话，查看预算内可包含哪些指令。
 
 比较指令也提供 v1.50 的三个选项：必用词与顺序、比较主体或两者同时使用。在预算表中展开韩语示例即可预览。这些示例只在本地显示，不会发给模型。
 

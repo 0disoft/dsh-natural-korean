@@ -1,5 +1,6 @@
 import {
   precisionCatalog,
+  precisionInstruction,
   guidance,
   previousGuidance,
   comparisonVariants,
@@ -324,13 +325,18 @@ try {
     adaptive: true,
     children: "delegate",
     childBudget: 1,
+    sessions: {
+      main: { instructions: [precisionInstruction("order", "list")] },
+    },
     projects: { "/demo": { budget: { maxTokens: 100 } } },
   });
   if (!(await editor.isVisible())) await advanced.click();
   await editor.fill(scopeDraft);
   const affected = page.locator("summary").filter({ hasText: "변경되는 범위" });
   await affected.click({ timeout: 8000 });
-  const scope = page.locator("summary").filter({ hasText: /^\/demo ·/ });
+  const scope = page
+    .locator("summary")
+    .filter({ hasText: /^\/demo · (?!session:main)/ });
   await scope.click({ timeout: 5000 });
   const row = scope.locator("..");
   for (const code of ["ko", "en", "fr", "zh", "es", "hi", "ko"]) {
@@ -351,6 +357,9 @@ try {
   await row.getByRole("combobox").selectOption("subagent");
   await row.getByLabel("부모 세션 ID").fill("main");
   await row.getByText(/위임 조건이 맞지 않아/).waitFor({ timeout: 4000 });
+  await row
+    .getByText(/비교 순서 유지 · 부모 에이전트 · 자식 에이전트에 위임하지 않음/)
+    .waitFor({ timeout: 4000 });
   assert.equal(await editor.inputValue(), scopeDraft);
   await affected.click();
   console.log(
@@ -511,6 +520,26 @@ try {
   await box("편집 범위").selectOption("projects");
   await page.getByLabel("새 프로젝트 절대경로").fill("/sample");
   await page.getByRole("button", { name: "추가", exact: true }).click();
+  const scopedOptions = page.getByText("이 범위의 선택 지침", { exact: true });
+  await scopedOptions.click();
+  const localOrder = box("범위 비교 순서 유지");
+  const localDraft = () => editor.inputValue().then(JSON.parse);
+  const initialDraft = await localDraft();
+  await localOrder.selectOption("list");
+  await localOrder.selectOption("subject");
+  const modified = await localDraft();
+  assert.deepEqual(modified.projects["/sample"].instructions, [
+    {
+      id: "nk-precision-order",
+      text: comparisonVariants.subject,
+      priority: "preferred",
+      delegate: false,
+    },
+  ]);
+  assert.deepEqual(modified.instructions, initialDraft.instructions);
+  await localOrder.selectOption("");
+  assert.deepEqual(await localDraft(), initialDraft);
+  await scopedOptions.click();
   await page
     .getByRole("combobox", { name: "범위 말투", exact: true })
     .selectOption("casual");

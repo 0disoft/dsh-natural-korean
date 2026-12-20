@@ -1,5 +1,8 @@
+import { PrecisionSummary } from "./scoped-precision-panel.js";
+import { precisionSummary } from "./scoped-precision.js";
+import { previewContext } from "../dist/v1/execution.js";
 import React from "react";
-import { ruleChanges } from "../dist/v1/rule-changes.js";
+import { comparePreviews } from "../dist/v1/rule-changes.js";
 import { nearestProject } from "../dist/v1/profile.js";
 import { diagnosticsOf } from "../dist/v1/diagnostics.js";
 import { describe, ruleName } from "./diagnostics.js";
@@ -44,7 +47,7 @@ function RuleChange({ change: { id, from, to, reason } }) {
   );
 }
 
-function PlanSummary({ title, summary }) {
+function PlanSummary({ title, summary, rows }) {
   const t = useText();
   return h(
     "div",
@@ -58,6 +61,7 @@ function PlanSummary({ title, summary }) {
         { style: { display: "block" } },
         localized(t, summary.costBasis),
       ),
+    h(PrecisionSummary, { rows }),
     summary.diagnostics &&
       h("p", { role: "status" }, describe(t, summary.diagnostics)),
   );
@@ -65,7 +69,7 @@ function PlanSummary({ title, summary }) {
 
 function Comparison({ before, after, header, parent }) {
   const t = useText();
-  let result;
+  let result, left, right;
   try {
     // Global rows have no project directory. Never project a parent's
     // configured project onto a global row.
@@ -77,7 +81,11 @@ function Comparison({ before, after, header, parent }) {
         return h("p", { role: "alert" }, t("globalFolder"));
       header = { ...header, cwd: parent.cwd };
     }
-    result = ruleChanges(before, after, header, parent);
+    const a = previewContext(before, header, parent),
+      b = previewContext(after, header, parent);
+    result = comparePreviews(a, b);
+    left = precisionSummary(a, before, header, parent);
+    right = precisionSummary(b, after, header, parent);
   } catch (e) {
     return h("p", { role: "alert" }, describe(t, diagnosticsOf(e)));
   }
@@ -87,8 +95,16 @@ function Comparison({ before, after, header, parent }) {
     h(
       "div",
       { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBlock: 10 } },
-      h(PlanSummary, { title: t("beforeSave"), summary: result.before }),
-      h(PlanSummary, { title: t("afterSave"), summary: result.after }),
+      h(PlanSummary, {
+        title: t("beforeSave"),
+        summary: result.before,
+        rows: left,
+      }),
+      h(PlanSummary, {
+        title: t("afterSave"),
+        summary: result.after,
+        rows: right,
+      }),
     ),
     result.changes.length
       ? h(
