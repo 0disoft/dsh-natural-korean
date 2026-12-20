@@ -169,3 +169,17 @@ The Harness 0.3.0-rc.4 preflight matched five plan IDs at a common cap of 607. A
 | Both | 607 | 358 |
 
 The preflight made no model calls. Prompt assembly and token counts do not establish an improvement in answer quality.
+
+## Version 1.53
+
+The [offline ordering workflow](../benchmarks/README.md#offline-ordering-review-in-153) reproduces the saved v1.50 single-reviewer development run. Each row below covers 12 source questions in three list conditions. The four controls are separate.
+
+| Arm | Order / 36 | Facts / 36 | Both / 36 | Controls / 4 |
+| --- | ---: | ---: | ---: | ---: |
+| Default | 11 | 31 | 11 | 3 |
+| v1.49 | 18 | 32 | 16 | 3 |
+| Required terms | 10 | 32 | 10 | 3 |
+| Comparison subject | 17 | 34 | 17 | 3 |
+| Both instructions | 15 | 30 | 15 | 3 |
+
+Comparison subject had five wins, four losses and 27 ties against v1.49 on joint success. The original run used a common budget of 607. A single run on reused prompts does not establish a general quality advantage. The archived judgments did not include semantic omission labels. Replaying the data did not generate new responses.

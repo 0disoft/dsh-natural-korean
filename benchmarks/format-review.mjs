@@ -1,14 +1,6 @@
-import { ordering } from "./datasets/ordering.mjs";
-import { focus } from "./datasets/focus.mjs";
-import { precision } from "./datasets/precision.mjs";
-import { technical } from "./datasets/technical.mjs";
-import { preservation } from "./datasets/preservation.mjs";
-import { situations } from "./datasets/situations.mjs";
+import { currentRows } from "./datasets/registry.mjs";
 // Diagnostics for known benchmark templates only. Keep heuristic counts out of scores.
 import { readFileSync } from "node:fs";
-import { acceptance } from "./datasets/acceptance.mjs";
-import { audit } from "./datasets/audit.mjs";
-import { full } from "./datasets/full.mjs";
 import { evaluate } from "./evaluate.mjs";
 
 const sentences = new Intl.Segmenter("ko", { granularity: "sentence" });
@@ -81,17 +73,7 @@ export function reviewFormat(row, text) {
 
 if (import.meta.main) {
   const answers = JSON.parse(readFileSync(process.argv[2], "utf8"));
-  const rows = [
-    ...full,
-    ...audit,
-    ...acceptance,
-    ...situations,
-    ...preservation,
-    ...technical,
-    ...ordering,
-    ...focus,
-    ...precision,
-  ].filter((row) => Object.hasOwn(answers, row.id));
+  const rows = currentRows.filter((row) => Object.hasOwn(answers, row.id));
   if (!rows.length) throw Error("문항 ID별 답변 파일이 필요합니다.");
   for (const row of rows) {
     const text = answers[row.id];

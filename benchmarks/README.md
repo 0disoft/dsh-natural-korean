@@ -197,3 +197,37 @@ node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
 This preflight prepares the default, v1.49 comparison, required terms, comparison subject and combined arms. A separately authorized live round would use 200 calls with zero retries. Keep the 12 matched sources separate from the four controls. Each source appears with the required terms in requested order, in reverse order and without a list. The controls test explicit list order and comparisons that retain the original subject.
 
 Score order and factual direction independently, then report their intersection. Check equality and both attributes. Without a list, accept synonyms and review meaning directly. With a list, inspect literal coverage separately. Decode JSON before reading the answer. Compare matched variants within a source and report the controls separately. These development prompts overlap the 1.49 study and are unsuitable as an independent holdout.
+
+## Offline ordering review in 1.53
+
+Register current split rows and full-run requirements in [the dataset registry](datasets/registry.mjs). Preserve row order and existing IDs. Updating a prompt changes the dataset digest, so keep historical rows available for reading old reviews. The registration list drives experiment validation, generation, blind review and format diagnostics.
+
+### Replay the v1.50 export
+
+After building the project, run the following command with the path to the original five-arm JSON export. It reads the file once and prints the report to standard output.
+
+```sh
+node benchmarks/ordering-review.mjs import "$FLASH200"
+```
+
+This path checks the stored arm receipts, instruction hashes, model, provider, complete question content and response grid. It recomputes joint success from recorded order and fact judgments, ignoring cached totals. The historical file lacks host metadata, the original assembly logs and explicit semantic omission judgments. It cannot independently prove which host produced each response. The report records missing omission counts as `null`. Literal misses and format flags are separate diagnostics.
+
+### Review a new run
+
+Use the results directory of one complete round from the ordering plan. It must contain the five response files and their matching `.meta.json` and `.assembly.json` sidecars. The review commands below are offline. They never generate answers or retry calls. The generation plan still requires separate authorization for up to 200 requests per round with zero automatic retries.
+
+```sh
+node benchmarks/ordering-review.mjs prepare "$RESULTS" .local/ordering-review
+```
+
+The operator keeps `private.json` and the source files. Give only `review.json` to the reviewer. Save a completed copy as `votes.json`. Read the full answer, decoding a JSON wrapper when requested. Keep every token, prompt, reference check and answer unchanged. Fill all three fields inside each judgment with JSON booleans.
+
+- `order` is true when both requested attributes appear in the requested order.
+- `fact` is true when both comparisons preserve the requested subject, direction and equality.
+- `omission` is true if a required attribute is missing in meaning. In that case set both other fields to false. A synonym can convey the attribute even if a literal check fails.
+
+```sh
+node benchmarks/ordering-review.mjs score "$RESULTS" .local/ordering-review .local/ordering-review/votes.json
+```
+
+The scorer rechecks the run and joins votes by random response token. It rejects mismatched content, incomplete votes, repeated tokens, mixed plans and missing assembly evidence. Each arm reports 36 primary rows and four controls under `groups.control`. The `same`, `opposite` and `none` groups each contain 12 items. A win requires joint success where the opponent failed. Wins, losses and ties list the affected question IDs. Source means weight the 12 original questions equally. Paired intervals resample the original sources, keeping list variants together. Rates and differences use fractions. These small development samples are exploratory.

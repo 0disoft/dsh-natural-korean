@@ -1,14 +1,6 @@
-import { ordering } from "./datasets/ordering.mjs";
-import { focus } from "./datasets/focus.mjs";
-import { precision } from "./datasets/precision.mjs";
-import { technical } from "./datasets/technical.mjs";
-import { preservation } from "./datasets/preservation.mjs";
+import { full, selectDataset } from "./datasets/registry.mjs";
 import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
-import { situations } from "./datasets/situations.mjs";
 import { hostSchema, hostVersion } from "./host-schema.mjs";
-import { acceptance } from "./datasets/acceptance.mjs";
-import { audit } from "./datasets/audit.mjs";
-import { contrast } from "./datasets/contrast.mjs";
 // Opt-in only. The host may persist benchmark sessions in its own history.
 import { execFileSync } from "node:child_process";
 import {
@@ -20,7 +12,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
-import { full } from "./datasets/full.mjs";
 import { resume, digest } from "./session.mjs";
 import { pathToFileURL } from "node:url";
 const entry = resolve(process.env.NK_ENTRY || "dist/index.js");
@@ -64,38 +55,7 @@ const options =
         ? { style: "개발", mode: "상세" }
         : {};
 const split = process.env.NK_SPLIT;
-const sets = new Map(
-  Object.entries({
-    preservation,
-    situations,
-    audit,
-    acceptance,
-    contrast,
-    technical,
-    ordering,
-    focus,
-    precision,
-  }),
-);
-const dataset = (sets.get(split) ?? full).filter(
-  (r) => !split || r.split === split,
-);
-if (split === "ordering" && +limit !== ordering.length)
-  throw Error("Incomplete ordering comparison");
-if (split === "focus" && +limit !== focus.length)
-  throw Error("Incomplete focus comparison");
-if (split === "precision" && +limit !== precision.length)
-  throw Error("Incomplete precision comparison");
-if (split === "technical" && +limit !== technical.length)
-  throw Error("Incomplete technical comparison");
-if (
-  dataset.length &&
-  process.env.NK_SPLIT === "situations" &&
-  +limit !== situations.length
-)
-  throw Error("Incomplete situation pairs");
-if (process.env.NK_SPLIT === "preservation" && +limit !== preservation.length)
-  throw Error("Incomplete preservation pairs");
+const dataset = selectDataset(split, +limit);
 const retryLimit = emptyRetryLimit.safeParse(
   process.env.NK_EMPTY_RETRIES === undefined
     ? undefined
@@ -103,10 +63,6 @@ const retryLimit = emptyRetryLimit.safeParse(
 );
 if (!retryLimit.success) throw Error("Invalid empty retry limit");
 const retries = retryLimit.data;
-if (["audit", "acceptance"].includes(split) && +limit !== audit.length)
-  throw Error("Incomplete audit");
-if (!dataset.length || Number(limit) > dataset.length)
-  throw Error("평가 집합과 요청 개수를 확인하세요.");
 if (variant === "natural") {
   const d = validateConfig(migrateConfig(options));
   if (d.experiment && d.experiment.model !== model)

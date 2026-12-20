@@ -115,7 +115,7 @@ function load(entries) {
     ...cluster(items, (r) => r.meanMargin),
   };
 }
-function cluster(data, metric) {
+export function cluster(data, metric) {
   const sources = Object.entries(Object.groupBy(data, (r) => r.source)).map(
     ([source, rows]) => ({ source, margin: mean(rows.map(metric)) }),
   );

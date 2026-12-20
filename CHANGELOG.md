@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.53.0
+
+- Register evaluation splits, row order and completeness requirements once for generation, review and reporting.
+- Add offline blind review for the five comparison-order arms. Report order, factual direction, omissions, source-level uncertainty, paired outcomes and separate controls.
+- Reproduce the v1.50 Flash comparison from a saved export without making model calls. The installed plugin, default guidance and settings are unchanged.
+
 ## v1.52.0
 
 - Show each instruction’s purpose before its version. Read Korean examples in the six-language settings panel and expand comparison examples in the budget table without editing the draft.

@@ -1,10 +1,5 @@
-import { ordering } from "./datasets/ordering.mjs";
-import { focus } from "./datasets/focus.mjs";
-import { precision } from "./datasets/precision.mjs";
-import { technical } from "./datasets/technical.mjs";
-import { preservation } from "./datasets/preservation.mjs";
+import { splits, selectDataset } from "./datasets/registry.mjs";
 import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
-import { situations } from "./datasets/situations.mjs";
 import { execFileSync } from "node:child_process";
 import {
   readFileSync,
@@ -28,19 +23,7 @@ export const schema = z
     preset: z.enum(Object.keys(presets)).optional(),
     rounds: z.int().min(1).max(20).default(1),
     emptyRetries: emptyRetryLimit,
-    split: z.enum([
-      "development",
-      "holdout",
-      "contrast",
-      "audit",
-      "acceptance",
-      "situations",
-      "preservation",
-      "technical",
-      "ordering",
-      "focus",
-      "precision",
-    ]),
+    split: z.enum(Object.keys(splits)),
     limit: z.int().positive(),
     maxCalls: z.int().nonnegative(),
     arms: z
@@ -69,20 +52,7 @@ export function experiment(cli, raw, dir, execute = false) {
   const plan = schema.parse(raw);
   const { model, provider, limit, split, style, maxCalls, arms } = plan;
   const { rounds, emptyRetries, preset } = plan;
-  if (["audit", "acceptance"].includes(split) && limit !== 200)
-    throw Error("Audit requires all 200 questions");
-  if (split === "situations" && limit !== situations.length)
-    throw Error("Incomplete situation pairs");
-  if (split === "preservation" && limit !== preservation.length)
-    throw Error("Incomplete preservation pairs");
-  if (split === "ordering" && limit !== ordering.length)
-    throw Error("Incomplete ordering comparison");
-  if (split === "focus" && limit !== focus.length)
-    throw Error("Incomplete focus comparison");
-  if (split === "precision" && limit !== precision.length)
-    throw Error("Incomplete precision comparison");
-  if (split === "technical" && limit !== technical.length)
-    throw Error("Incomplete technical comparison");
+  selectDataset(split, limit);
   const catalog = new Map();
   const matrix = arms.map((arm) => {
     const name = arm.preset ?? preset;
