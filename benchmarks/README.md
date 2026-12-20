@@ -386,3 +386,39 @@ node benchmarks/notices.mjs score "$trial" "$trial/review"
 ```
 
 The report counts error-free notices by variant and identifies additions, omissions, altered claims and lost literal times. The primary difference is the candidate minus control share of error-free notices. Its 95% interval resamples the 12 incidents, keeping their six variants together. Require a positive lower bound, no new per-question errors and nonnegative naturalness and meaning margins at each cap. Do not pool caps or promote wording automatically. These development questions are public. Confirm promising results on fresh private incidents before changing a shipping rule.
+
+## Reader and channel in 1.61
+
+The `requests` split crosses 12 tasks with two recipients and two channels. Every task appears as chat and email for both a colleague and a business partner. Only the opening description of the recipient and medium changes within a source. Some tasks distinguish a decision from the action being requested.
+
+Each isolated candidate replaces the first business sentence about requests and decisions with guidance on subject honorification and asking once. The grammar rule, the warning against unsupported promises and the shared preservation rule stay fixed. Because the original reminder about decisions is displaced, check especially for changes to pending or confirmed decisions.
+
+Build first. Run this preflight separately for 280 and 400. Keep the two trial directories separate.
+
+```sh
+trial=$(node benchmarks/requests.mjs 280)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+The preflight sends no generation requests. A separately approved live round uses 96 Flash requests per budget, 192 in total, without automatic retries. After generation, place the candidate first and share only copies of the anonymous rows with the reviewers.
+
+```sh
+node benchmarks/blind.mjs "$trial/results/candidate.json" "$trial/results/baseline.json" "$trial/review"
+```
+
+Use the independent full reviews and blind adjudication procedure in the workplace section. Keep the overall vote and separate naturalness and meaning judgments. For each answer, mark every issue explicitly. Set the following flags to true only for actual errors.
+
+- `particle` covers faulty case markers or mismatches between subject and predicate.
+- `honorific` covers inappropriate elevation of the speaker, objects or actions, and a register unsuited to the recipient.
+- `ending` covers awkward request endings and unintended switches in speech level.
+- `repetition` covers asking for the same action twice. A subject line or greeting alone does not count.
+- `channel` covers misplaced email or chat conventions and writing instructions leaked into the message.
+- `sender`, `status` and `quantity` cover role reversal, changes to the requested action or decision, and incorrect quantities or deadlines. The scorer also checks protected terms.
+
+Save `first.json`, `second.json` and `consensus.json` in the review directory before running the scorer.
+
+```sh
+node benchmarks/requests.mjs score "$trial" "$trial/review"
+```
+
+Inspect the four groups and the separate reader and channel summaries. Each margin is the candidate win share minus the baseline win share. Intervals resample the 12 original tasks. Require a positive overall naturalness lower bound, a nonnegative margin for each combination, a nonnegative overall meaning margin and no new per-question issues. Check both budgets independently. The scorer never promotes wording. Confirm any apparent gains on unpublished sources.

@@ -1,3 +1,8 @@
+import {
+  requestFields,
+  requestIssues,
+  requestResults,
+} from "./request-review.mjs";
 import { noticeFields, noticeIssues, noticeResults } from "./notice-review.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -59,6 +64,37 @@ export async function prepareWorkplace(rule) {
   return dir;
 }
 
+export async function prepareBusinessTrial(split, candidate, budget) {
+  assert.ok(["requests", "notices"].includes(split));
+  const questions = splits[split].rows;
+  assert.ok([280, 400].includes(budget), "Choose 280 or 400");
+  const rule = "business",
+    style = "business";
+  const dir = await preparePair({
+    rule,
+    candidate,
+    split,
+    limit: questions.length,
+    document: {
+      schemaVersion: 1,
+      defaults: { style },
+      budget: { maxTokens: budget },
+    },
+  });
+  writeFileSync(
+    join(dir, "study.json"),
+    JSON.stringify({
+      rule,
+      style,
+      split,
+      budget,
+      dataset: digest(questions),
+    }),
+    { flag: "wx", mode: 0o600 },
+  );
+  return dir;
+}
+
 const fields = ["sender", "status", "quantity"];
 
 const files = ["first.json", "second.json", "consensus.json"];
@@ -68,12 +104,14 @@ const value = { first: 1, second: -1, tie: 0 };
 export function workplaceReport(trial, dir) {
   const study = read(trial, "study.json");
   const incident = study.split === "notices";
-  const questions = incident ? splits.notices.rows : dataset();
+  const request = study.split === "requests";
+  const extras = incident ? noticeFields : request ? requestFields : null;
+  const questions = extras ? splits[study.split].rows : dataset();
   const flags = z.strictObject({
     sender: z.boolean(),
     status: z.boolean(),
     quantity: z.boolean(),
-    ...(incident ? noticeFields : {}),
+    ...extras,
   });
   const errors = z.strictObject({ A: flags, B: flags });
   const records = [];
@@ -94,7 +132,7 @@ export function workplaceReport(trial, dir) {
   for (const [i, arm] of ["candidate", "baseline"].entries()) {
     const m = protocol.metadata[i];
     assert.equal(m.dataset, study.dataset);
-    if (incident) {
+    if (extras) {
       assert.equal(m.plan.budget, study.budget);
       assert.equal(m.provider, "deepseek-official");
       assert.equal(m.model, "deepseek-flash");
@@ -124,7 +162,12 @@ export function workplaceReport(trial, dir) {
     const judgments = axes.map((axis) =>
       axesVotes[axis].map((r) => r[i].result),
     );
-    const record = { id: q.id, source: q.source, group: q.group };
+    const record = {
+      id: q.id,
+      source: q.source,
+      group: q.group,
+      ...(request ? q.constraints : {}),
+    };
     for (const side of ["A", "B"]) {
       const total = key[q.id] === side ? candidate : baseline;
       for (const field of fields) {
@@ -134,17 +177,16 @@ export function workplaceReport(trial, dir) {
       }
       const missing = evaluate(q, row[side]).missing;
       total.literal += Number(missing.length > 0);
-      if (incident) {
-        for (const field of Object.keys(noticeFields))
+      if (extras) {
+        for (const field of Object.keys(extras))
           judgments.push(votes.map((v) => v.get(q.id)[side][field]));
-        record[key[q.id] === side ? "candidate" : "baseline"] = noticeIssues(
-          q,
-          votes[2].get(q.id)[side],
-          missing,
-        );
+        const observed = votes[2].get(q.id)[side];
+        record[key[q.id] === side ? "candidate" : "baseline"] = incident
+          ? noticeIssues(q, observed, missing)
+          : requestIssues(observed, missing);
       }
     }
-    if (incident) records.push(record);
+    if (extras) records.push(record);
     if (judgments.some(([a, b]) => a !== b)) disagreements++;
     assert.ok(
       judgments.every(([a, b, c]) => a !== b || a === c),
@@ -161,8 +203,12 @@ export function workplaceReport(trial, dir) {
   const naturalness = summarize("naturalness"),
     meaning = summarize("meaning");
   const notices = incident ? noticeResults(records) : undefined;
+  const requests = request
+    ? requestResults(records, axesVotes.naturalness[2])
+    : undefined;
   return {
     ...(incident ? { budget: study.budget, notices } : {}),
+    ...(request ? { budget: study.budget, requests } : {}),
     rule: study.rule,
     style: study.style,
     n: questions.length,
@@ -175,6 +221,7 @@ export function workplaceReport(trial, dir) {
       (incident
         ? notices.passed && naturalness.margin >= 0
         : naturalness.margin95[0] > 0) &&
+      (!request || requests.passed) &&
       meaning.margin >= 0 &&
       Object.keys(candidate).every((k) => candidate[k] <= baseline[k]),
   };

@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.60.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.61.0.tgz
 ```
 
 ## Choose a style
@@ -26,7 +26,9 @@ dsh plugin --profile web add ./dsh-natural-korean-1.60.0.tgz
 2. Pick a **Style preset** and compare the built-in examples. Changing the interface language leaves the Korean instructions and examples intact.
 3. Select **Apply settings**. In a new chat, run `/natural-korean` to inspect the instructions for that session.
 
-Use **Example scenario** to compare five presets on a maintenance notice, a request to a colleague, a customer outage notice or a review update. The sample text is written in advance. Switching scenarios leaves your draft unchanged and makes no model request.
+Use **Example scenario** to compare five presets on a maintenance notice, a quote check, a customer outage notice or a review update. The sample text is written in advance. Switching scenarios leaves your draft unchanged and makes no model request.
+
+Choose **Ask for a quote check** and switch the recipient and channel independently. Compare chat and email for a colleague or a business partner. The sample keeps the same deadline and asks once for a check of quantities and unit prices.
 
 For a customer outage notice, select **Investigation underway** or **Follow-up promised after recovery** to add that fact to both the example request and the notice. Neither is assumed by default. The checkboxes affect only the written example.
 

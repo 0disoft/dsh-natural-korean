@@ -11,6 +11,7 @@ import { orderingShort } from "./ordering-short.mjs";
 import { positions } from "./positions.mjs";
 import { attribution } from "./attribution.mjs";
 import { notices } from "./notices.mjs";
+import { requests } from "./requests.mjs";
 import { focus } from "./focus.mjs";
 import { precision } from "./precision.mjs";
 import { digest } from "../session.mjs";
@@ -31,6 +32,7 @@ export const splits = {
   positions: { rows: positions, complete: "three-item ordering" },
   attribution: { rows: attribution, complete: "subject attribution" },
   notices: { rows: notices, complete: "incident notices" },
+  requests: { rows: requests, complete: "reader and channel comparisons" },
   focus: { rows: focus, complete: "focus comparison" },
   precision: { rows: precision, complete: "precision comparison" },
 };

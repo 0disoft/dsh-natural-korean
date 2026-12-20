@@ -1,3 +1,4 @@
+import { requestExample } from "../client/request-examples.js";
 import { examples, outageExample } from "../client/style-examples.js";
 import {
   precisionCatalog,
@@ -120,6 +121,17 @@ try {
     await page
       .getByText(examples.colleague.answers.friendly, { exact: true })
       .waitFor();
+    for (const [label, expected] of [
+      [ui.sampleReader, "colleague"],
+      [ui.sampleChannel, "chat"],
+    ]) {
+      assert.equal(
+        await page
+          .getByRole("combobox", { name: label, exact: true })
+          .inputValue(),
+        expected,
+      );
+    }
     await page.getByText(ui.advanced, { exact: true }).click();
     await page.getByRole("combobox", { name: ui.style, exact: true }).waitFor();
     await page.getByText(ui.advanced, { exact: true }).click();
@@ -317,6 +329,26 @@ try {
         .getByText("“" + sample.question + "”", { exact: true })
         .waitFor();
       await page.getByText(sample.answers[id], { exact: true }).waitFor();
+      if (scene === "colleague") {
+        const reader = box("예시 수신자"),
+          channel = box("전달 방식");
+        assert.equal(await reader.inputValue(), "colleague");
+        assert.equal(await channel.inputValue(), "chat");
+        for (const [to, via] of [
+          ["partner", "chat"],
+          ["colleague", "email"],
+          ["partner", "email"],
+        ]) {
+          await reader.selectOption(to);
+          await channel.selectOption(via);
+          const sample = requestExample(id, to, via);
+          await page
+            .getByText("“" + sample.question + "”", { exact: true })
+            .waitFor();
+          await page.getByText(sample.answer, { exact: true }).waitFor();
+          assert.equal(await draftText(), draft);
+        }
+      }
       if (scene === "outage") {
         const options = page.getByRole("group", {
           name: "예시 요청에 포함할 사실",

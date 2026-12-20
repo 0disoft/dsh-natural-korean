@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.61.0
+
+- Compare 20 written requests across five Korean presets, two recipients and two channels. The preview preserves the deadline and requested action without changing the draft.
+- Add 48 paired workplace prompts and review particles, honorifics, endings, repeated requests and channel fit independently.
+- Test one business clause in isolated copies. Keep the original grammar, runtime instructions, defaults and configuration format.
+
 ## v1.60.0
 
 - Let readers add an investigation or a promised follow-up to the sample outage request and notice independently in all five presets. Clarify that an unknown recovery time does not imply an unscheduled recovery.

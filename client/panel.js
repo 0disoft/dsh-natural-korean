@@ -1,3 +1,4 @@
+import { requestExample } from "./request-examples.js";
 import { examples, noticeFacts, outageExample } from "./style-examples.js";
 import { PrecisionPanel } from "./precision-panel.js";
 import { CostSettings } from "./cost.js";
@@ -51,19 +52,40 @@ const choicesFor = (t) =>
       localized(t, item.name),
     ]),
   );
-function StyleSample({ scene, current }) {
+function StyleSample({ scene, current, select }) {
   const t = useText();
   const [selected, setSelected] = React.useState({});
+  const [reader, setReader] = React.useState("colleague");
+  const [medium, setMedium] = React.useState("chat");
   const { question, answer } =
-    scene === "outage"
-      ? outageExample(current, selected)
-      : {
-          question: examples[scene].question,
-          answer: examples[scene].answers[current],
-        };
+    scene === "colleague"
+      ? requestExample(current, reader, medium)
+      : scene === "outage"
+        ? outageExample(current, selected)
+        : {
+            question: examples[scene].question,
+            answer: examples[scene].answers[current],
+          };
   return h(
     React.Fragment,
     null,
+    scene === "colleague" &&
+      h(
+        React.Fragment,
+        null,
+        select(
+          t("sampleReader"),
+          reader,
+          { colleague: t("readerColleague"), partner: t("readerPartner") },
+          setReader,
+        ),
+        select(
+          t("sampleChannel"),
+          medium,
+          { chat: t("channelChat"), email: t("channelEmail") },
+          setMedium,
+        ),
+      ),
     scene === "outage" &&
       h(
         "fieldset",
@@ -88,7 +110,15 @@ function StyleSample({ scene, current }) {
       { lang: "ko", style: { marginBlock: 8, opacity: 0.78 } },
       "“" + question + "”",
     ),
-    h("p", { lang: "ko", "aria-live": "polite", style: { margin: 0 } }, answer),
+    h(
+      "p",
+      {
+        lang: "ko",
+        "aria-live": "polite",
+        style: { margin: 0, whiteSpace: "pre-wrap" },
+      },
+      answer,
+    ),
   );
 }
 function QuickStyle({ doc, settings, change, select }) {
@@ -137,7 +167,7 @@ function QuickStyle({ doc, settings, change, select }) {
           ),
           setScene,
         ),
-        h(StyleSample, { key: scene, scene, current }),
+        h(StyleSample, { key: scene, scene, current, select }),
       ),
     h(Instructions, {
       basic: true,

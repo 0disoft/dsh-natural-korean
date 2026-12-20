@@ -240,3 +240,9 @@ A synthetic 192-answer CLI review checks pair counts, separate caps and an ambig
 The [incident notice experiment](../benchmarks/README.md#incident-notices-in-160) dry-ran two business-style comparisons on Harness 0.3.0-rc.3. All four plan IDs matched their receipts. Both versions used 260 estimated units at a cap of 280 and 345 at a cap of 400. The business clause was selected in all plans. Only isolated copies contain the proposed wording.
 
 Synthetic reviews exercise omissions, unsupported actions, tentative versus confirmed times, adjudication and budget mismatches. The browser check toggles both facts independently in all five style examples and confirms the settings draft is unchanged. No new live generations or independent human reviews were performed.
+
+## Version 1.61
+
+The [request study](../benchmarks/README.md#reader-and-channel-in-161) uses 12 tasks, each with four combinations of recipient and medium. All four dry-run plan IDs matched the prepared receipts on Harness 0.3.0-rc.3. The business, grammar and preservation rules were active at both budgets. Tests verify that a loss in one group cannot be hidden by a positive overall margin and that adjudication preserves agreed error flags.
+
+The settings checks cover all 20 written request examples and verify that recipient and channel changes do not modify the draft. No live model generation or independent human review was performed for this version.

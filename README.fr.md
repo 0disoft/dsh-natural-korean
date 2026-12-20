@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si votre gestionnaire de packages retarde les nouvelles versions, téléchargez l'archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et exécutez la commande suivante depuis le répertoire de téléchargement.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.60.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.61.0.tgz
 ```
 
 ## Choisir un style
@@ -26,7 +26,9 @@ dsh plugin --profile web add ./dsh-natural-korean-1.60.0.tgz
 2. Choisissez un **Préréglage de style** et comparez les exemples intégrés. Changer la langue de l'interface laisse intactes les instructions et les exemples en coréen.
 3. Sélectionnez **Appliquer les paramètres**. Dans un nouveau chat, exécutez `/natural-korean` pour inspecter les instructions de cette session.
 
-Dans **Situation illustrée**, comparez cinq styles pour annoncer une maintenance, solliciter un collègue, signaler une panne aux clients ou rendre compte d’une vérification. Les exemples sont rédigés à l’avance. Changer de situation préserve le brouillon sans appeler le modèle.
+Dans **Situation illustrée**, comparez cinq styles pour annoncer une maintenance, faire vérifier un devis, signaler une panne aux clients ou rendre compte d’une vérification. Les exemples sont rédigés à l’avance. Changer de situation préserve le brouillon sans appeler le modèle.
+
+Dans **Demander la vérification d’un devis**, changez séparément le destinataire et le canal. Comparez le message et l’e-mail pour un collègue ou un partenaire commercial. Le délai de vérification des quantités et des prix unitaires reste le même.
 
 Dans l’exemple de panne, indiquez si la cause est en cours de recherche ou si un nouvel avis est prévu après le rétablissement. Chaque fait sélectionné apparaît dans la demande et dans l’avis. Les réglages restent inchangés.
 

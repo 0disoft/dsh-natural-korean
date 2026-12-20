@@ -1,3 +1,4 @@
+import { requestExample } from "./request-examples.js";
 import { question, recommendations } from "./preferences.js";
 
 const outageFacts =
@@ -14,20 +15,10 @@ export const examples = {
     ),
   },
   colleague: {
-    question:
-      "동료에게 오늘 오후 3시까지 견적서의 수량과 단가를 확인해 달라고 부탁해 줘.",
-    answers: {
-      natural:
-        "오늘 오후 3시까지 견적서에 적힌 수량과 단가를 확인해 주실 수 있을까요?",
-      friendly:
-        "오늘 오후 3시까지 견적서의 수량과 단가가 맞는지 한번 봐 주실래요?",
-      developer:
-        "견적서 수량·단가 확인 부탁드려요. 오늘 오후 3시까지 가능할까요?",
-      office:
-        "오늘 오후 3시까지 견적서의 수량과 단가를 확인해 주시기 바랍니다.",
-      writing:
-        "견적서에 적힌 수량과 단가가 맞는지 살펴봐 주실 수 있을까요? 오늘 오후 3시까지 확인해 주시면 감사하겠습니다.",
-    },
+    question: requestExample("natural").question,
+    answers: Object.fromEntries(
+      Object.keys(recommendations).map((id) => [id, requestExample(id).answer]),
+    ),
   },
   outage: {
     question: outageFacts + " " + noticeRequest,
@@ -36,7 +27,8 @@ export const examples = {
         "오늘 오전 9시부터 일부 고객님이 로그인하지 못하고 있습니다. 복구 시각은 아직 알 수 없습니다.",
       friendly:
         "오늘 오전 9시부터 일부 고객님이 로그인하지 못하고 계세요. 언제 다시 로그인할 수 있을지는 아직 알기 어려워요.",
-      developer: "오늘 오전 9시부터 일부 고객 로그인 불가. 복구 시각은 아직 확인되지 않음.",
+      developer:
+        "오늘 오전 9시부터 일부 고객 로그인 불가. 복구 시각은 아직 확인되지 않음.",
       office:
         "오늘 오전 9시부터 일부 고객님께서 로그인하지 못하고 계십니다. 복구 시각은 아직 확인되지 않았습니다. 이용에 불편을 드려 죄송합니다.",
       writing:
