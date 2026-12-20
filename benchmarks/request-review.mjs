@@ -8,6 +8,14 @@ export const requestFields = {
   repetition: z.boolean(),
   channel: z.boolean(),
 };
+export const rewriteFields = {
+  redundancy: z.boolean(),
+  doublePassive: z.boolean(),
+  lostRepeat: z.boolean(),
+  changedAction: z.boolean(),
+};
+export const rewriteTemplate = () =>
+  Object.fromEntries(Object.keys(rewriteFields).map((k) => [k, null]));
 export const requestTemplate = () =>
   Object.fromEntries(Object.keys(requestFields).map((k) => [k, null]));
 
@@ -19,6 +27,12 @@ export function requestIssues(observed, missing) {
 }
 
 export function requestResults(records, preference) {
+  return preferenceResults(records, preference, {
+    byReader: "reader",
+    byChannel: "channel",
+  });
+}
+export function preferenceResults(records, preference, dimensions) {
   const byId = new Map(preference.map((r) => [r.id, r.result]));
   function summarize(rows) {
     const counts = (arm) => {
@@ -56,8 +70,12 @@ export function requestResults(records, preference) {
   return {
     overall: summarize(records),
     groups,
-    byReader: breakdown((r) => r.reader),
-    byChannel: breakdown((r) => r.channel),
+    ...Object.fromEntries(
+      Object.entries(dimensions).map(([key, field]) => [
+        key,
+        breakdown((r) => r[field]),
+      ]),
+    ),
     regressions,
     passed:
       !regressions.length && Object.values(groups).every((g) => g.margin >= 0),

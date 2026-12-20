@@ -1,3 +1,4 @@
+import { rewriteExamples } from "../client/rewrite-examples.js";
 import { reportExamples } from "../client/report-examples.js";
 import { requestExample } from "../client/request-examples.js";
 import { examples, outageExample } from "../client/style-examples.js";
@@ -347,6 +348,19 @@ try {
             .getByText("“" + sample.question + "”", { exact: true })
             .waitFor();
           await page.getByText(sample.answer, { exact: true }).waitFor();
+          assert.equal(await draftText(), draft);
+        }
+      }
+      if (scene === "rewrite") {
+        const status = box("작업 상태");
+        assert.equal(await status.inputValue(), "completed");
+        for (const state of ["planned", "completed"]) {
+          await status.selectOption(state);
+          const item = rewriteExamples[state];
+          await page
+            .getByText("“" + item.question + "”", { exact: true })
+            .waitFor();
+          await page.getByText(item.answers[id], { exact: true }).waitFor();
           assert.equal(await draftText(), draft);
         }
       }

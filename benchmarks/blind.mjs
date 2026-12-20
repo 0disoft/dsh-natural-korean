@@ -1,5 +1,5 @@
 import { reportTemplate } from "./report-review.mjs";
-import { requestTemplate } from "./request-review.mjs";
+import { requestTemplate, rewriteTemplate } from "./request-review.mjs";
 import { noticeTemplate } from "./notice-review.mjs";
 import { assemblyStatus, digest } from "./session.mjs";
 import { axes, identity, reviewRows, verifyPair } from "./protocol.mjs";
@@ -40,6 +40,7 @@ const rows = subset.map(({ id, prompt, constraints, review, split }) => {
     status: null,
     quantity: null,
     ...(split === "notices" ? noticeTemplate() : {}),
+    ...(split === "rewrites" ? rewriteTemplate() : {}),
     ...(split === "reports" ? reportTemplate() : {}),
     ...(split === "requests" ? requestTemplate() : {}),
   });
@@ -51,7 +52,9 @@ const rows = subset.map(({ id, prompt, constraints, review, split }) => {
     B: sources[1 - a][id],
     ...(constraints ? { meaningChecks: meaningChecks({ constraints }) } : {}),
     review,
-    ...(["workplace", "notices", "requests", "reports"].includes(split)
+    ...(["workplace", "notices", "requests", "reports", "rewrites"].includes(
+      split,
+    )
       ? {
           errors: {
             A: flags(),

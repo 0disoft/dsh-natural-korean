@@ -1,5 +1,7 @@
 import { reportFields, reportIssues } from "./report-review.mjs";
 import {
+  rewriteFields,
+  preferenceResults,
   requestFields,
   requestIssues,
   requestResults,
@@ -70,12 +72,29 @@ export async function prepareBusinessTrial(split, candidate, budget) {
   return prepareStageTrial(split, candidate, budget);
 }
 
-export async function prepareStageTrial(split, candidate, budget) {
-  assert.ok(["requests", "notices", "reports"].includes(split));
+export async function prepareStageTrial(
+  split,
+  candidate,
+  budget,
+  rewriteStyle,
+) {
+  assert.ok(["requests", "notices", "reports", "rewrites"].includes(split));
   const questions = splits[split].rows;
   assert.ok([280, 400].includes(budget), "Choose 280 or 400");
-  const rule = split === "reports" ? "report" : "business",
-    style = rule;
+  const rewrite = split === "rewrites";
+  if (rewrite) {
+    assert.ok(
+      ["business", "report"].includes(rewriteStyle),
+      "Choose business or report",
+    );
+    assert.equal(budget, 400);
+  }
+  const rule = rewrite
+      ? "translationese"
+      : split === "reports"
+        ? "report"
+        : "business",
+    style = rewrite ? rewriteStyle : rule;
   const dir = await preparePair({
     rule,
     candidate,
@@ -111,12 +130,14 @@ export function workplaceReport(trial, dir) {
   const study = read(trial, "study.json");
   const incident = study.split === "notices";
   const request = study.split === "requests";
+  const rewrite = study.split === "rewrites";
   const report = study.split === "reports";
   const factIssues = incident ? noticeIssues : report ? reportIssues : null;
   const extras = {
     notices: noticeFields,
     requests: requestFields,
     reports: reportFields,
+    rewrites: rewriteFields,
   }[study.split];
   const questions = extras ? splits[study.split].rows : dataset();
   const flags = z.strictObject({
@@ -178,7 +199,7 @@ export function workplaceReport(trial, dir) {
       id: q.id,
       source: q.source,
       group: q.group,
-      ...(request ? q.constraints : {}),
+      ...(request || rewrite ? q.constraints : {}),
     };
     for (const side of ["A", "B"]) {
       const total = key[q.id] === side ? candidate : baseline;
@@ -215,11 +236,18 @@ export function workplaceReport(trial, dir) {
   const naturalness = summarize("naturalness"),
     meaning = summarize("meaning");
   const facts = factIssues ? noticeResults(records) : undefined;
+  const rewrites = rewrite
+    ? preferenceResults(records, axesVotes.naturalness[2], {
+        byActor: "actor",
+        byState: "state",
+      })
+    : undefined;
   const requests = request
     ? requestResults(records, axesVotes.naturalness[2])
     : undefined;
   return {
     ...(facts ? { budget: study.budget, [study.split]: facts } : {}),
+    ...(rewrite ? { budget: study.budget, rewrites } : {}),
     ...(request ? { budget: study.budget, requests } : {}),
     rule: study.rule,
     style: study.style,
@@ -233,6 +261,7 @@ export function workplaceReport(trial, dir) {
       (facts
         ? facts.passed && naturalness.margin >= 0
         : naturalness.margin95[0] > 0) &&
+      (!rewrite || rewrites.passed) &&
       (!request || requests.passed) &&
       meaning.margin >= 0 &&
       Object.keys(candidate).every((k) => candidate[k] <= baseline[k]),

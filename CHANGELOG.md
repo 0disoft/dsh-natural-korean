@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.63.0
+
+- Preview ten Korean rewrites across five presets and two action states. The six interface languages share the same examples.
+- Compare one experimental wording change in business and report styles on 48 prompts. Track redundant wording, double passives, loss of repetition and changes to the action independently.
+- Keep runtime rules, default settings and stored configuration unchanged.
+
 ## v1.62.0
 
 - Compare pending and completed approvals in ten written examples across five Korean presets. The original count example remains selected by default.

@@ -1,3 +1,4 @@
+import { rewrites } from "./rewrites.mjs";
 import { reports } from "./reports.mjs";
 import { workplaceRows } from "./workplace.mjs";
 import { full, previousFull, legacyFull } from "./full.mjs";
@@ -33,6 +34,7 @@ export const splits = {
   positions: { rows: positions, complete: "three-item ordering" },
   attribution: { rows: attribution, complete: "subject attribution" },
   notices: { rows: notices, complete: "incident notices" },
+  rewrites: { rows: rewrites, complete: "workplace rewrites" },
   reports: { rows: reports, complete: "stage reports" },
   requests: { rows: requests, complete: "reader and channel comparisons" },
   focus: { rows: focus, complete: "focus comparison" },

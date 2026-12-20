@@ -1,3 +1,4 @@
+import { rewriteExamples } from "./rewrite-examples.js";
 import { requestExample } from "./request-examples.js";
 import { question, recommendations } from "./preferences.js";
 
@@ -35,6 +36,7 @@ export const examples = {
         "오늘 오전 9시부터 일부 고객님이 서비스에 로그인하지 못하고 있습니다. 불편을 드려 죄송합니다. 아직은 언제 다시 로그인하실 수 있을지 정확히 말씀드리기 어렵습니다.",
     },
   },
+  rewrite: rewriteExamples.completed,
   inspection: {
     question:
       "팀장에게 자막 파일 12개 중 8개는 ‘검수 완료’, 4개는 ‘검수 요청’ 상태라고 보고해 줘. 상태명은 그대로 써 줘.",

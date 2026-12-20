@@ -14,7 +14,7 @@ import { previewContext, validateConfig } from "../../dist/index.js";
 import { digest } from "../../benchmarks/session.mjs";
 import { workplaceRows } from "../../benchmarks/datasets/workplace.mjs";
 
-test("all five presets cover the same four situations without adding prompt text", () => {
+test("all five presets cover the same situations without adding prompt text", () => {
   for (const [scene, { question, answers }] of Object.entries(examples)) {
     for (const dict of Object.values(dictionaries))
       assert.ok(dict["scene_" + scene] && dict.sampleScene);

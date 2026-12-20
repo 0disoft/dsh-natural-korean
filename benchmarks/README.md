@@ -451,3 +451,34 @@ node benchmarks/reports.mjs score "$trial" "$trial/review"
 ```
 
 Inspect all four groups. At each budget the lower 95% bound on the gain in error-free reports must exceed zero, resampling the 12 sources together with their variants. Any new per-question error or negative meaning or naturalness margin blocks eligibility. Results do not change the runtime rule. Replicate gains on unpublished tasks before adoption.
+
+## Workplace rewrites in 1.63
+
+Twelve tasks cross a named or unspecified team with completed or planned work. Each source uses both a double passive and two expressions for repeating an action. The rewritten message should still describe a repeated action. A natural passive is acceptable when the actor is unknown.
+
+Compare the first clause of the translationese rule in isolated copies. The business and report profiles omit this rule at 280, so both studies use 400. Run each style separately, substituting `report` for `business` on the second run.
+
+```sh
+trial=$(node benchmarks/rewrites.mjs business)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+The preflight sends no generation requests. A separately authorized run uses 96 Flash calls per style, 192 total without retries. After generation, keep the candidate first and distribute only anonymous rows to two independent reviewers.
+
+```sh
+node benchmarks/blind.mjs "$trial/results/candidate.json" "$trial/results/baseline.json" "$trial/review"
+```
+
+Read each pair fully. Record the overall vote, naturalness and meaning. Set each error flag explicitly for both answers.
+
+- Mark `redundancy` for needless duplication and `doublePassive` for stacked passive forms.
+- Mark `lostRepeat` when a repeated action becomes a plain action. Mark `changedAction` for a different or omitted operation.
+- Use `sender` for an invented, missing or incorrect actor, `status` for changed progress or timing and `quantity` for incorrect counts. The scorer checks literal preservation separately.
+
+Save independent reviews as `first.json` and `second.json`, then resolve disagreements in `consensus.json`.
+
+```sh
+node benchmarks/rewrites.mjs score "$trial" "$trial/review"
+```
+
+Check each style independently. Require a positive lower 95% bound on the naturalness margin across the 12 source clusters, nonnegative naturalness in each group, nonnegative overall meaning and no new per-question errors. Inspect the actor and state summaries. Replicate on unpublished tasks before changing any runtime instructions.

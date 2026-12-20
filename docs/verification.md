@@ -252,3 +252,9 @@ The settings checks cover all 20 written request examples and verify that recipi
 The [stage report study](../benchmarks/README.md#stage-reports-in-162) preflight matched both arms at each budget on Harness 0.3.0-rc.3. The tests exercise swapped teams and timestamps, changed status labels, a checkpoint mistaken for an event, mixed budgets and inconsistent adjudication. Synthetic judgments verify scoring only.
 
 The browser checks switch between the count summary and ten written approval examples without changing the draft. No live generation or independent review was performed.
+
+## Version 1.63
+
+The [rewrite study](../benchmarks/README.md#workplace-rewrites-in-163) preflight on Harness 0.3.0-rc.3 matched all four plan IDs. The rule is active at a cap of 400 for business and report styles. Synthetic reviews exercise mixed styles, conflicting adjudication, invented actors, changed progress and lost repetition. No live generation or human review was performed.
+
+The browser checks switch between completed and planned work across five presets and confirm the settings draft remains unchanged.
