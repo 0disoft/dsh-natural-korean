@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.51.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.52.0.tgz
 ```
 
 ## Choose a style
@@ -28,9 +28,9 @@ dsh plugin --profile web add ./dsh-natural-korean-1.51.0.tgz
 
 Under **Precision options**, select any combination of people’s roles, comparison order and complete sentences. All three start off. Check the global preview for omitted instructions. The budget button raises the limit for the full global plan only when you select it. Turning the options off leaves that limit in place.
 
-Saved v1.48 instructions stay unchanged. For comparison order and complete sentences, use **Instruction version** to switch between v1.48 and v1.49. Newly enabled options use v1.49.
+Choose by purpose under **Instruction version**. Each label includes the version that introduced the wording. Comparison order and complete sentences start with v1.49 when enabled. You can switch back to v1.48. Existing choices stay unchanged.
 
-For comparisons, v1.50 adds three choices. Separate required terms from output order, judge each attribute from the requested subject’s perspective, or combine both instructions. Select a version explicitly and check the budget preview.
+For comparisons, choose **Required terms**, **Comparison subject** or **Both** to try the v1.50 options. Expand a written Korean example in the budget table before you choose. Examples are displayed locally and never added to the prompt.
 
 Open **Compare instruction budgets** before choosing a comparison instruction. Each row shows whether it fits, which rules the draft would lose, how many glossary entries would be omitted and the budget needed for all eligible instructions. Choosing a row changes only the draft instruction.
 

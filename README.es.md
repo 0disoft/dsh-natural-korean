@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si tu gestor de paquetes retrasa las versiones nuevas, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) y ejecuta el siguiente comando desde el directorio de descarga.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.51.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.52.0.tgz
 ```
 
 ## Elige un estilo
@@ -28,9 +28,9 @@ dsh plugin --profile web add ./dsh-natural-korean-1.51.0.tgz
 
 En **Opciones de precisión**, puedes activar por separado los roles de las personas, el orden de comparación y las oraciones completas. Las tres opciones están desactivadas inicialmente. Consulta la vista previa global para ver las omisiones. El botón de presupuesto aumenta el límite para incluir todas las instrucciones globales. Desmarcar las opciones conserva ese límite.
 
-Las instrucciones guardadas de v1.48 se conservan. Para el orden de comparación y las oraciones completas, elige v1.48 o v1.49 en **Versión de la instrucción**. Al activar estas opciones se usa v1.49.
+En **Versión de la instrucción**, elige según tu objetivo. Cada opción indica la versión en la que apareció. Al activar el orden de comparación o las oraciones completas se usa v1.49. Puedes volver a v1.48. Se conservan los ajustes guardados.
 
-En v1.50 puedes distinguir las expresiones obligatorias del orden de salida, evaluar cada atributo desde el sujeto solicitado o combinar ambas instrucciones. Selecciona la versión y revisa el presupuesto en la vista previa.
+Para las comparaciones, v1.50 permite elegir expresiones obligatorias, sujeto de comparación o ambas opciones. Despliega un ejemplo en coreano en la tabla de presupuestos antes de elegir. Los ejemplos se muestran localmente y no se envían al modelo.
 
 Abre **Comparar presupuestos de instrucciones** para ver si cabe cada opción, qué reglas se perderían respecto al borrador, cuántos términos se omitirían y el presupuesto necesario para incluir todo. Elegir una fila solo cambia la instrucción del borrador.
 

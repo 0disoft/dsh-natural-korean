@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.52.0
+
+- Show each instruction’s purpose before its version. Read Korean examples in the six-language settings panel and expand comparison examples in the budget table without editing the draft.
+- Share one template catalog between the editor and evaluation plans. Pin each study to explicit template keys while preserving all saved wording, initial selections and prompt budgets.
+
 ## v1.51.0
 
 - Compare global budget estimates before choosing a comparison instruction in all six interface languages. See inclusion, rules lost relative to the draft, omitted glossary entries and the full budget.

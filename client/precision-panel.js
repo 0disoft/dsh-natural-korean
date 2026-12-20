@@ -1,11 +1,8 @@
-import {
-  ComparisonBudgetPanel,
-  versionName,
-} from "./comparison-budget-panel.js";
+import { ComparisonBudgetPanel } from "./comparison-budget-panel.js";
 import { ruleName } from "./diagnostics.js";
 import React from "react";
 import { useText } from "./language.js";
-import { guidance, precisionOption } from "./precision.js";
+import { precisionCatalog, versionName, precisionOption } from "./precision.js";
 import { budgetPreview } from "../dist/v1/planner.js";
 import { budgetRange } from "../dist/v1/budget.js";
 
@@ -14,7 +11,7 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
   const t = useText();
   const [expanded, setExpanded] = React.useState(false);
   const list = Array.isArray(doc.instructions) ? doc.instructions : [];
-  const options = Object.keys(guidance).map((key) => ({
+  const options = Object.keys(precisionCatalog).map((key) => ({
     key,
     ...precisionOption(key, list),
   }));
@@ -78,11 +75,6 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
             }),
             t("precision_" + key),
           ),
-          h(
-            "small",
-            { style: { display: "block", marginInlineStart: 22 }, lang: "ko" },
-            text,
-          ),
           version &&
             h(
               "label",
@@ -102,11 +94,35 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
                   h(
                     "option",
                     { key: v, value: v, disabled: conflicts.includes(v) },
-                    versionName(t, v),
+                    versionName(t, key, v),
                   ),
                 ),
               ),
             ),
+          selected &&
+            h(
+              "small",
+              {
+                style: {
+                  display: "block",
+                  marginInlineStart: 22,
+                  marginBlock: 4,
+                },
+              },
+              t("precisionExample") + " · ",
+              h(
+                "span",
+                { lang: "ko" },
+                precisionCatalog[key].templates[
+                  version ?? precisionCatalog[key].initial
+                ].example,
+              ),
+            ),
+          h(
+            "small",
+            { style: { display: "block", marginInlineStart: 22 }, lang: "ko" },
+            text,
+          ),
           key === "order" &&
             expanded &&
             !blocked &&

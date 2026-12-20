@@ -1,4 +1,5 @@
 import {
+  precisionCatalog,
   guidance,
   previousGuidance,
   comparisonVariants,
@@ -148,6 +149,18 @@ try {
     const subject = table
       .getByRole("row")
       .filter({ hasText: ui.comparison_subject });
+    assert.ok(
+      (await subject.innerText()).includes(ui.comparison_subject + " · v1.50"),
+    );
+    const exampleToggle = subject.locator("summary");
+    assert.equal(await exampleToggle.innerText(), ui.precisionExample);
+    await exampleToggle.click();
+    await subject
+      .getByText(precisionCatalog.order.templates.subject.example, {
+        exact: true,
+      })
+      .waitFor();
+    await exampleToggle.click();
     assert.match(await subject.innerText(), /464/);
     assert.ok((await subject.innerText()).includes(ui.precisionIncluded));
     const combined = table
@@ -198,6 +211,11 @@ try {
   for (const [variant, text] of Object.entries(comparisonVariants)) {
     await versions.first().selectOption(variant);
     await precisionPanel.getByText(text, { exact: true }).waitFor();
+    await precisionPanel
+      .getByText(precisionCatalog.order.templates[variant].example, {
+        exact: true,
+      })
+      .waitFor();
     const draft = JSON.parse(await draftText());
     assert.equal(draft.instructions[1].text, text);
     assert.equal(draft.budget, undefined);

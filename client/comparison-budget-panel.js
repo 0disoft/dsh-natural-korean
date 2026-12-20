@@ -1,13 +1,9 @@
+import { versionName, precisionCatalog } from "./precision.js";
 import React from "react";
 import { useText } from "./language.js";
 import { ruleName } from "./diagnostics.js";
 import { chooseComparison, comparisonBudgets } from "./comparison-budget.js";
 const h = React.createElement;
-
-export function versionName(t, v) {
-  if (v === null) return t("disabled");
-  return v.startsWith("1.") ? "v" + v : "v1.50 · " + t("comparison_" + v);
-}
 
 export function ComparisonBudgetPanel({ checked, list, change }) {
   const t = useText();
@@ -58,7 +54,7 @@ function BudgetTable({ rows, list, change }) {
     "comparisonFull",
   ];
   const body = rows.map((row) => {
-    const name = versionName(t, row.version);
+    const name = versionName(t, "order", row.version);
     const action = row.current
       ? h("small", null, t("comparisonCurrent"))
       : h(
@@ -77,7 +73,28 @@ function BudgetTable({ rows, list, change }) {
         key: row.version ?? "off",
         style: row.current ? { background: "#7181f51a" } : undefined,
       },
-      h("th", { scope: "row", style: cell }, name, h("br"), action),
+      h(
+        "th",
+        { scope: "row", style: cell },
+        name,
+        h("br"),
+        action,
+        row.version &&
+          h(
+            "details",
+            { style: { fontWeight: "normal" } },
+            h(
+              "summary",
+              { style: { cursor: "pointer" } },
+              t("precisionExample"),
+            ),
+            h(
+              "small",
+              { lang: "ko" },
+              precisionCatalog.order.templates[row.version].example,
+            ),
+          ),
+      ),
       h(
         "td",
         { style: cell },

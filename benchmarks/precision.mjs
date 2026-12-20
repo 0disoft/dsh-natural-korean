@@ -3,7 +3,7 @@ import { focus } from "./datasets/focus.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { precisionOption } from "../client/precision.js";
+import { precisionInstruction } from "../client/precision.js";
 import {
   validateConfig,
   previewContext,
@@ -16,37 +16,35 @@ import { precision } from "./datasets/precision.mjs";
 export function preparePrecision(split = "precision") {
   assert.ok(["precision", "focus", "ordering"].includes(split));
   const dataset = { precision, focus, ordering }[split];
-  const keys = ["roles", "order", "sentence"];
-  const all = keys.map((key) => precisionOption(key, []).toggle()[0]);
-  const [roles, order, sentence] = all;
-  const comparison = precisionOption("order", [order]);
-  const groups =
-    split === "ordering"
-      ? {
-          baseline: [],
-          order149: [order],
-          list: comparison.switchVersion("list"),
-          subject: comparison.switchVersion("subject"),
-          combined: comparison.switchVersion("combined"),
-        }
-      : split === "focus"
-        ? {
-            baseline: [],
-            order148: precisionOption("order", [order]).switchVersion(),
-            order: [order],
-            sentence148: precisionOption("sentence", [
-              sentence,
-            ]).switchVersion(),
-            sentence: [sentence],
-            combined: [order, sentence],
-          }
-        : {
-            baseline: [],
-            roles: [roles],
-            order: [order],
-            sentence: [sentence],
-            combined: all,
-          };
+  // Pin each historical arm independently of the editor's initial selection.
+  const roles = precisionInstruction("roles", "1.48");
+  const order = precisionInstruction("order", "1.49");
+  const sentence = precisionInstruction("sentence", "1.49");
+  const all = [roles, order, sentence];
+  const groups = {
+    precision: {
+      baseline: [],
+      roles: [roles],
+      order: [order],
+      sentence: [sentence],
+      combined: all,
+    },
+    focus: {
+      baseline: [],
+      order148: [precisionInstruction("order", "1.48")],
+      order: [order],
+      sentence148: [precisionInstruction("sentence", "1.48")],
+      sentence: [sentence],
+      combined: [order, sentence],
+    },
+    ordering: {
+      baseline: [],
+      order149: [order],
+      list: [precisionInstruction("order", "list")],
+      subject: [precisionInstruction("order", "subject")],
+      combined: [precisionInstruction("order", "combined")],
+    },
+  }[split];
   const { profile, plan } = previewContext(
     validateConfig({
       schemaVersion: 1,

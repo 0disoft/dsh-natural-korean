@@ -176,7 +176,7 @@ Review the full text against the facts in `meaningChecks.check`. Trace the sende
 
 ## Comparison and sentence checks in 1.49
 
-Use the focus split to compare the saved and revised wording on identical prompts. The original precision command uses the current settings templates.
+Use the focus split to compare the saved and revised wording on identical prompts. The precision, focus and ordering plans pin their template keys in `benchmarks/precision.mjs`. They read the exact text from `client/precision.js` independently of the initial UI selection. Add a new key when revising wording that an existing plan uses.
 
 ```sh
 trial=$(node benchmarks/precision.mjs focus)
