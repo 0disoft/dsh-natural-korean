@@ -9,7 +9,12 @@ import { assemblyStatus, digest } from "./session.mjs";
 import { verifyPair } from "./protocol.mjs";
 import { precisionStudy } from "./precision.mjs";
 import { evaluate } from "./evaluate.mjs";
-import { shortReport, positionReport } from "./short-report.mjs";
+import { attributionTemplate, judgeAttribution } from "./attribution.mjs";
+import {
+  shortReport,
+  positionReport,
+  attributionReport,
+} from "./short-report.mjs";
 import { orderingReport } from "./ordering-report.mjs";
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -21,6 +26,7 @@ const write = (path, data) =>
 
 function reviewStudy(split) {
   const positions = split === "positions";
+  const attribution = split === "attribution";
   const short = split === "orderingShort";
   const questions = splits[split].rows;
   const ids = questions.map((q) => q.id);
@@ -104,12 +110,14 @@ function reviewStudy(split) {
     const key = cells.map(() => randomUUID());
     const rows = cells.map((cell, i) => ({
       ...visible(cell, key[i]),
-      judgment: {
-        ...(positions ? { sequence: null } : { order: null }),
-        fact: null,
-        omission: null,
-        ...(short || positions ? { reversal: null } : {}),
-      },
+      judgment: attribution
+        ? attributionTemplate()
+        : {
+            ...(positions ? { sequence: null } : { order: null }),
+            fact: null,
+            omission: null,
+            ...(short || positions ? { reversal: null } : {}),
+          },
     }));
     for (let i = rows.length - 1; i > 0; i--) {
       const j = randomInt(i + 1);
@@ -137,6 +145,11 @@ function reviewStudy(split) {
       assert.ok(review, "Unknown review ID");
       const { judgment: vote, ...rest } = review;
       assert.deepEqual(rest, visible(cell, key[i]), "Review content changed");
+      if (attribution)
+        return {
+          ...cell,
+          ...judgeAttribution(byId.get(cell.id), cell.answer, vote),
+        };
       const verdict = judgment.parse(vote);
       if (positions) {
         assert.ok(
@@ -155,6 +168,7 @@ function reviewStudy(split) {
       );
       return { ...cell, ...verdict };
     });
+    if (attribution) return attributionReport(scores, delivery);
     if (positions) return positionReport(scores, delivery);
     return short ? shortReport(scores, delivery) : orderingReport(scores, arms);
   }
@@ -175,6 +189,7 @@ const historical = reviewStudy("ordering");
 export const { loadOrdering, blindOrdering, scoreOrdering } = historical;
 export const shortReview = reviewStudy("orderingShort");
 export const positionReview = reviewStudy("positions");
+export const attributionReview = reviewStudy("attribution");
 
 // The archived export has no host version, delivery sidecars or semantic omission votes.
 // Validate the embedded prompts and receipts rather than claiming new assembly evidence.
@@ -230,17 +245,17 @@ export function importFlash200({ scope, receipts: archive, rows }) {
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  const short = args[0] === "--short";
-  const positions = args[0] === "--positions";
-  if (short || positions) args.shift();
-  const { loadOrdering, blindOrdering, scoreOrdering } = positions
-    ? positionReview
-    : short
-      ? shortReview
-      : historical;
+  const methods = new Map([
+    ["--short", shortReview],
+    ["--positions", positionReview],
+    ["--attribution", attributionReview],
+  ]);
+  const method = methods.get(args[0]) ?? historical;
+  if (method !== historical) args.shift();
+  const { loadOrdering, blindOrdering, scoreOrdering } = method;
   const [mode, input, dir, file, ...extra] = args;
   if (!input || extra.length) throw Error("Expected mode and input");
-  if (!short && !positions && mode === "import" && !dir)
+  if (method === historical && mode === "import" && !dir)
     console.log(JSON.stringify(importFlash200(read(input)), null, 2));
   else if (mode === "prepare" && dir && !file) {
     const { rows, privateKey } = blindOrdering(loadOrdering(input));

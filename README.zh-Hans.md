@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 如果你的包管理器延迟了新版本的发布，请从 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) 下载归档文件，并在下载目录中运行以下命令。
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.58.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.59.0.tgz
 ```
 
 ## 选择风格
@@ -41,6 +41,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.58.0.tgz
 打开**比较指令预算预览**，查看每个选项能否生效、相比当前草稿会缺少哪些规则、遗漏的术语数量以及包含全部指令所需的预算。选择一行只会修改草稿中的比较指令。
 
 展开预算预览中的**三项比较的顺序示例**，查看按条件指定前两项和明确要求按列表顺序排列时，同一组词的顺序有何不同。
+
+展开**比较主体与数值示例**，点击**切换比较主体**。比较方向随之改变，但各班的报名人数保持不变，两个班的名额仍然相等。切换示例不会更改设置。
 
 ![Natural Korean settings in DeepSeek Harness](docs/images/settings-zh.png)
 

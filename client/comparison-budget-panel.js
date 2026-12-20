@@ -38,6 +38,34 @@ export function ComparisonBudgetPanel({ checked, list, change }) {
   );
 }
 
+function SubjectExample() {
+  const t = useText();
+  const [reverse, setReverse] = React.useState(false);
+  return h(
+    "details",
+    { style: { marginBlock: 8 } },
+    h("summary", { style: { cursor: "pointer" } }, t("comparisonAttribution")),
+    h("small", null, t("sample")),
+    h(
+      "p",
+      { lang: "ko" },
+      "가반은 신청자 32명, 정원 30명입니다. 나반은 신청자 28명, 정원 30명입니다.",
+    ),
+    h(
+      "button",
+      { type: "button", onClick: () => setReverse((v) => !v) },
+      t("comparisonSwap"),
+    ),
+    h(
+      "p",
+      { lang: "ko", "aria-live": "polite" },
+      reverse
+        ? "나반의 신청자는 28명으로 가반의 32명보다 4명 적고, 정원은 두 반 모두 30명입니다."
+        : "가반의 신청자는 32명으로 나반의 28명보다 4명 많고, 정원은 두 반 모두 30명입니다.",
+    ),
+  );
+}
+
 function BudgetTable({ rows, list, change }) {
   const t = useText();
   const cell = {
@@ -125,6 +153,7 @@ function BudgetTable({ rows, list, change }) {
     React.Fragment,
     null,
     h("small", null, t("comparisonHint")),
+    h(SubjectExample),
     h(
       "details",
       { style: { marginBlock: 8 } },

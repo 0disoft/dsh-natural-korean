@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.59.0
+
+- Switch the subject of a written Korean comparison in the settings preview. See how the direction changes while the counts stay with their original subjects and equality stays intact.
+- Add 24 paired sources and a benchmark-only wording candidate with the same estimated cost and rule selection as the current instruction.
+- Track incorrect subjects, direction errors, broken equality and misassigned numbers in blind reviews. Existing prompts and defaults stay unchanged.
+
 ## v1.58.0
 
 - Show how position constraints and explicit list order produce different three-item comparisons in the budget preview, with labels in all six interface languages.

@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 패키지 관리자가 새 릴리스를 늦게 반영하는 경우 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases)에서 아카이브를 다운로드한 뒤 다운로드 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.58.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.59.0.tgz
 ```
 
 ## 문체 선택
@@ -41,6 +41,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.58.0.tgz
 **비교 지침별 예산 미리보기**를 열면 선택 전에 지침 포함 여부, 현재 초안에서 빠지는 규칙, 생략되는 용어 수, 전체 포함 한도를 비교할 수 있습니다. 표에서 **선택**을 누르면 초안의 비교 지침만 바뀝니다.
 
 예산 미리보기에서 **세 항목의 비교 순서 예시**를 펼쳐 보세요. 첫 번째와 두 번째 위치를 조건으로 정할 때와 목록 순서를 지정할 때 같은 세 항목을 어떻게 다르게 쓰는지 보여 줍니다.
+
+**비교 기준과 수치 예시**에서 **비교 주어 바꾸기**를 눌러 보세요. 신청자가 더 많은지 적은지는 바뀌지만 각 반의 신청자 수와 두 반의 정원이 같다는 사실은 그대로입니다. 예시를 바꿔도 설정은 유지됩니다.
 
 ![DeepSeek Harness의 Natural Korean 설정 화면](docs/images/settings-ko.png)
 

@@ -1,3 +1,4 @@
+import { attributionCounts } from "./attribution.mjs";
 import assert from "node:assert/strict";
 import { splits } from "./datasets/registry.mjs";
 import { evaluate } from "./evaluate.mjs";
@@ -28,6 +29,7 @@ function counts(rows) {
           ),
         }
       : {}),
+    ...(rows[0]?.errors ? { attributionErrors: attributionCounts(rows) } : {}),
     literalMisses: count("missing"),
     invalidJson: count("invalid"),
     formatFlags: count("flag"),
@@ -74,6 +76,7 @@ export function orderingReport(scores, arms, data = splits.ordering.rows) {
         group: q.group,
         order: r.order,
         sequence: r.sequence,
+        errors: r.errors,
         fact: r.fact,
         omission: r.omission,
         reversal: r.reversal,

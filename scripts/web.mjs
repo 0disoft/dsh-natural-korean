@@ -163,6 +163,30 @@ try {
     });
     await table.getByText(ui.comparisonFull, { exact: true }).waitFor();
     assert.equal(await table.locator("tbody tr").count(), 6);
+    const attribution = page
+      .locator("summary")
+      .and(page.getByText(ui.comparisonAttribution, { exact: true }));
+    await attribution.click();
+    const demo = attribution.locator("..");
+    const swap = demo.getByRole("button", {
+      name: ui.comparisonSwap,
+      exact: true,
+    });
+    const output = demo.locator('[aria-live="polite"]');
+    const initial = await output.innerText();
+    assert.match(
+      initial,
+      /가반의 신청자는 32명으로 나반의 28명보다 4명 많고, 정원은 두 반 모두 30명/,
+    );
+    await swap.click();
+    assert.match(
+      await output.innerText(),
+      /나반의 신청자는 28명으로 가반의 32명보다 4명 적고, 정원은 두 반 모두 30명/,
+    );
+    assert.equal(await draftText(), draftBeforePreview);
+    await swap.click();
+    assert.equal(await output.innerText(), initial);
+    await attribution.click();
     const positions = page
       .locator("summary")
       .and(page.getByText(ui.comparisonPositions, { exact: true }));

@@ -228,3 +228,9 @@ The [workplace protocol](../benchmarks/README.md#workplace-wording-in-157) was d
 The [three-item study](../benchmarks/README.md#three-item-order-in-158) compares the current subject guidance with a single experimental ordering clause. Each instruction costs 184 estimated units. At 464, both plans include every default rule. At 280, both use 273 units and omit grammar, discourse, translationese and formatting. The four dry-run plan IDs matched the receipts on Harness 0.3.0-rc.3.
 
 Synthetic blind votes exercise all-correct sequences, swapped final positions, omissions and new reversals. Replaying the saved 1.56 review reproduced its original report. The two new settings examples are written in advance and do not modify the draft. No new Flash responses were collected and the candidate has no measured quality gain.
+
+## Version 1.59
+
+The [subject and number study](../benchmarks/README.md#subject-and-number-attribution-in-159) compares the current control with a single experimental clause. Both cost 184 estimated units. Both use 464 at the full cap and 273 at the standard cap of 280. All four dry-run plan IDs matched their receipts on Harness 0.3.0-rc.3.
+
+A synthetic 192-answer CLI review checks pair counts, separate caps and an ambiguous assignment that blocks eligibility. The saved 1.56 review and the 1.58 synthetic review reproduce their prior reports. Browser checks switch the subject in both directions and verify the settings draft remains unchanged. The preview is a fixed example. No live model calls or quality claims are part of this change.

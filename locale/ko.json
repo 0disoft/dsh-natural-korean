@@ -276,6 +276,8 @@
     "precisionNotDelegated": "자식 에이전트에 위임하지 않음",
     "precisionVersion": "지침 버전",
     "comparisonPreview": "비교 지침별 예산 미리보기",
+    "comparisonAttribution": "비교 기준과 수치 예시",
+    "comparisonSwap": "비교 주어 바꾸기",
     "comparisonPositions": "세 항목의 비교 순서 예시",
     "comparisonByCondition": "조건에 따라 순서 정하기",
     "comparisonByList": "목록 순서를 지정한 경우",

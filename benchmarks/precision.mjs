@@ -1,4 +1,4 @@
-import { shortStudy, positionStudy } from "./short-study.mjs";
+import { shortStudy, positionStudy, attributionStudy } from "./short-study.mjs";
 import { splits } from "./datasets/registry.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -70,13 +70,14 @@ function historicalStudy(split) {
   });
   return { receipts, arms };
 }
+const studies = new Map([
+  ["orderingShort", shortStudy],
+  ["positions", positionStudy],
+  ["attribution", attributionStudy],
+]);
 export function precisionStudy(split = "precision") {
   const { arms, ...evidence } =
-    split === "positions"
-      ? positionStudy()
-      : split === "orderingShort"
-        ? shortStudy()
-        : historicalStudy(split);
+    studies.get(split)?.() ?? historicalStudy(split);
   const dataset = splits[split].rows;
   return {
     ...evidence,

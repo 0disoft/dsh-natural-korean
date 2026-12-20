@@ -276,6 +276,8 @@
     "precisionNotDelegated": "चाइल्ड एजेंट को नहीं भेजा गया",
     "precisionVersion": "निर्देश का संस्करण",
     "comparisonPreview": "निर्देशों के बजट की तुलना",
+    "comparisonAttribution": "तुलना का विषय और आँकड़े",
+    "comparisonSwap": "तुलना का विषय बदलें",
     "comparisonPositions": "तीन मदों की तुलना का क्रम",
     "comparisonByCondition": "दी गई शर्तों के अनुसार क्रम",
     "comparisonByList": "सूची का क्रम स्पष्ट रूप से माँगने पर",

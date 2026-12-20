@@ -276,6 +276,8 @@
     "precisionNotDelegated": "No se transmite al agente hijo",
     "precisionVersion": "Versión de la instrucción",
     "comparisonPreview": "Comparar presupuestos de instrucciones",
+    "comparisonAttribution": "Cifras y sujeto de la comparación",
+    "comparisonSwap": "Cambiar el sujeto",
     "comparisonPositions": "Orden de tres elementos",
     "comparisonByCondition": "Orden según las condiciones solicitadas",
     "comparisonByList": "Orden explícito de la lista",

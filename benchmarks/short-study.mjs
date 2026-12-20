@@ -29,14 +29,25 @@ export function positionStudy() {
     ...subject,
     text: "요청한 주어를 기준으로 항목마다 더 큰지, 작은지, 같은지 판단하세요. 각 항목의 위치를 지키고 목록 순서는 명시한 경우에만 따르세요.",
   };
+  return matchedStudy(subject, "positions", candidate);
+}
+export function attributionStudy() {
+  const subject = precisionInstruction("order", "subject");
+  const candidate = {
+    ...subject,
+    text: "수치·대상을 짝짓고, 주어가 바뀌면 대소만 뒤집고 같음은 유지하세요. 지정한 조건에 맞는 항목부터 나머지 요청 항목까지 모두 쓰세요.",
+  };
+  return matchedStudy(subject, "attribution", candidate);
+}
+function matchedStudy(subject, name, candidate) {
   const study = comparisonStudy(
-    { subject: [subject], positions: [candidate] },
+    { subject: [subject], [name]: [candidate] },
     subject.id,
   );
   for (const suffix of Object.values(caps)) {
     const control = study.delivery["subject" + suffix];
     assert.equal(control.status, "selected");
-    assert.deepEqual(study.delivery["positions" + suffix], control);
+    assert.deepEqual(study.delivery[name + suffix], control);
   }
   return study;
 }

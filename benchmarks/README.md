@@ -327,3 +327,31 @@ node benchmarks/ordering-review.mjs --positions score "$trial/results" "$trial/r
 Number the three attributes in the displayed reference check from 1 to 3. Record the actual comparison sequence as a three-character string. For a reference of A, B, C, an answer comparing A, C, B gets `132`. Judge the order of the comparisons themselves even if the answer calls an item “first” later. Use `other` when there is no single complete permutation. Mark an omitted comparison as `omission: true`, `sequence: "other"` and `fact: false`. Judge facts and reversals separately as in the short study. Only `123` passes order. A correct order can still have reversed facts.
 
 The report lists `firstCorrectTailWrong` IDs for `132` and counts each observed sequence by arm and group. The joint success gate uses the same per-budget threshold and regression checks as the short study. The bootstrap resamples all three variants of each original source together. No automatic promotion follows a passing result.
+
+## Subject and number attribution in 1.59
+
+The `attribution` split has 24 new sources, each with two questions that differ only in the requested subject. Both questions require the two names, both attribute labels, the original numbers and units, and one sentence. A shared value may appear once. Each combination of input layout (by attribute or by subject), output format (plain or JSON) and subject (retain or reverse) covers six patterns of inequalities and equalities.
+
+The experimental arm replaces only the first sentence of the current subject instruction. The second sentence governing order stays fixed. In each budget pair the control and candidate must match in estimated cost, total usage, delivery and omitted rules. Neither the experimental wording nor any review data enters the editor.
+
+```sh
+npm run build
+trial=$(node benchmarks/precision.mjs attribution)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+The commands above only prepare and check the study. A separately authorized round takes 192 Flash calls with no retries. For a completed round, use the offline commands below.
+
+```sh
+node benchmarks/ordering-review.mjs --attribution prepare "$trial/results" "$trial/review"
+cp "$trial/review/review.json" "$trial/review/votes.json"
+# Read the full answers and fill in the anonymous judgments.
+node benchmarks/ordering-review.mjs --attribution score "$trial/results" "$trial/review" "$trial/review/votes.json"
+```
+
+- Mark `subjectCorrect` for the requested subject and `order` for the actual attribute order.
+- Fill the two `attributes` entries in the reference order even when the answer reorders them. Record what the answer asserts about the requested subject using `less`, `equal`, `greater` or `missing` for `relation`. A missing comparison fails both order and fact.
+- Record `values` as `correct`, `swapped`, `wrong`, `missing` or `ambiguous`. Check who owns each value independently of the direction stated in words. For instance, an answer can say “fewer” correctly while assigning the larger number to the requested subject.
+- The scorer checks numeric literals and units independently. Reviewers must still check the assignment. A correct literal match alone cannot establish the owner.
+
+Each budget reports retained and reversed subjects separately. `bothSubjectsCorrect` counts sources with joint success in both questions. `attributionErrors` lists affected question IDs by type. Regression codes ending in `-0` and `-1` refer to the first and second reference attributes. Each new error code on a question blocks eligibility, including when that question already had a different error. The original five-point improvement threshold, positive lower bound of the paired 95% interval and literal, JSON and reversal checks still apply independently at both caps. No result automatically changes a shipping instruction.

@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.58.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.59.0.tgz
 ```
 
 ## Choose a style
@@ -41,6 +41,8 @@ Use **Comparison subject** when switching viewpoints. It cannot guarantee the ou
 Open **Compare instruction budgets** before choosing a comparison instruction. Each row shows whether it fits, which rules the draft would lose, how many glossary entries would be omitted and the budget needed for all eligible instructions. Choosing a row changes only the draft instruction.
 
 Expand **Ordering three items** in the budget preview to see how the same terms can follow either two position constraints or an explicit list order.
+
+Open **Numbers and the comparison subject** and select **Switch the subject**. The direction changes, each class keeps its own applicant count and the two capacities remain equal. This written example leaves your settings unchanged.
 
 ![Natural Korean settings in DeepSeek Harness](docs/images/settings-en.png)
 
