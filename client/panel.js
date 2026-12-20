@@ -1,4 +1,4 @@
-import { examples } from "./style-examples.js";
+import { examples, noticeFacts, outageExample } from "./style-examples.js";
 import { PrecisionPanel } from "./precision-panel.js";
 import { CostSettings } from "./cost.js";
 import {
@@ -51,6 +51,46 @@ const choicesFor = (t) =>
       localized(t, item.name),
     ]),
   );
+function StyleSample({ scene, current }) {
+  const t = useText();
+  const [selected, setSelected] = React.useState({});
+  const { question, answer } =
+    scene === "outage"
+      ? outageExample(current, selected)
+      : {
+          question: examples[scene].question,
+          answer: examples[scene].answers[current],
+        };
+  return h(
+    React.Fragment,
+    null,
+    scene === "outage" &&
+      h(
+        "fieldset",
+        { style: { border: "1px solid #8886", borderRadius: 6, margin: 0 } },
+        h("legend", null, t("noticeFacts")),
+        ...Object.keys(noticeFacts).map((id) =>
+          h(
+            "label",
+            { key: id, style: { display: "block" } },
+            h("input", {
+              type: "checkbox",
+              checked: !!selected[id],
+              onChange: (e) =>
+                setSelected({ ...selected, [id]: e.target.checked }),
+            }),
+            t("notice_" + id),
+          ),
+        ),
+      ),
+    h(
+      "p",
+      { lang: "ko", style: { marginBlock: 8, opacity: 0.78 } },
+      "“" + question + "”",
+    ),
+    h("p", { lang: "ko", "aria-live": "polite", style: { margin: 0 } }, answer),
+  );
+}
 function QuickStyle({ doc, settings, change, select }) {
   const t = useText(),
     titles = titlesFor(t),
@@ -58,7 +98,6 @@ function QuickStyle({ doc, settings, change, select }) {
   const defaults = doc.defaults ?? {};
   const current = matchRecommendation(settings);
   const [scene, setScene] = React.useState("maintenance");
-  const sample = examples[scene];
   return h(
     React.Fragment,
     null,
@@ -98,16 +137,7 @@ function QuickStyle({ doc, settings, change, select }) {
           ),
           setScene,
         ),
-        h(
-          "p",
-          { lang: "ko", style: { marginBlock: 8, opacity: 0.78 } },
-          "“" + sample.question + "”",
-        ),
-        h(
-          "p",
-          { lang: "ko", "aria-live": "polite", style: { margin: 0 } },
-          sample.answers[current],
-        ),
+        h(StyleSample, { key: scene, scene, current }),
       ),
     h(Instructions, {
       basic: true,

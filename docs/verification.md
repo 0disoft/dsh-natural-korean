@@ -234,3 +234,9 @@ Synthetic blind votes exercise all-correct sequences, swapped final positions, o
 The [subject and number study](../benchmarks/README.md#subject-and-number-attribution-in-159) compares the current control with a single experimental clause. Both cost 184 estimated units. Both use 464 at the full cap and 273 at the standard cap of 280. All four dry-run plan IDs matched their receipts on Harness 0.3.0-rc.3.
 
 A synthetic 192-answer CLI review checks pair counts, separate caps and an ambiguous assignment that blocks eligibility. The saved 1.56 review and the 1.58 synthetic review reproduce their prior reports. Browser checks switch the subject in both directions and verify the settings draft remains unchanged. The preview is a fixed example. No live model calls or quality claims are part of this change.
+
+## Version 1.60
+
+The [incident notice experiment](../benchmarks/README.md#incident-notices-in-160) dry-ran two business-style comparisons on Harness 0.3.0-rc.3. All four plan IDs matched their receipts. Both versions used 260 estimated units at a cap of 280 and 345 at a cap of 400. The business clause was selected in all plans. Only isolated copies contain the proposed wording.
+
+Synthetic reviews exercise omissions, unsupported actions, tentative versus confirmed times, adjudication and budget mismatches. The browser check toggles both facts independently in all five style examples and confirms the settings draft is unchanged. No new live generations or independent human reviews were performed.

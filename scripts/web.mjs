@@ -1,4 +1,4 @@
-import { examples } from "../client/style-examples.js";
+import { examples, outageExample } from "../client/style-examples.js";
 import {
   precisionCatalog,
   precisionInstruction,
@@ -317,6 +317,38 @@ try {
         .getByText("“" + sample.question + "”", { exact: true })
         .waitFor();
       await page.getByText(sample.answers[id], { exact: true }).waitFor();
+      if (scene === "outage") {
+        const options = page.getByRole("group", {
+          name: "예시 요청에 포함할 사실",
+          exact: true,
+        });
+        const investigation = options.getByRole("checkbox", {
+          name: "원인 조사 중",
+          exact: true,
+        });
+        const followUp = options.getByRole("checkbox", {
+          name: "복구 후 재공지 예정",
+          exact: true,
+        });
+        for (const [investigating, notify] of [
+          [true, false],
+          [true, true],
+          [false, true],
+          [false, false],
+        ]) {
+          await investigation.setChecked(investigating);
+          await followUp.setChecked(notify);
+          const example = outageExample(id, {
+            investigation: investigating,
+            followUp: notify,
+          });
+          await page
+            .getByText("“" + example.question + "”", { exact: true })
+            .waitFor();
+          await page.getByText(example.answer, { exact: true }).waitFor();
+          assert.equal(await draftText(), draft);
+        }
+      }
       assert.equal(await draftText(), draft);
     }
     await box("예시 상황").selectOption("maintenance");

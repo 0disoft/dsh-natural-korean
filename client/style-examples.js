@@ -1,5 +1,8 @@
 import { question, recommendations } from "./preferences.js";
 
+const outageFacts =
+  "오늘 오전 9시부터 일부 고객이 로그인할 수 없어. 복구 시각은 아직 몰라.";
+const noticeRequest = "고객에게 알려 줘.";
 export const examples = {
   maintenance: {
     question,
@@ -27,14 +30,13 @@ export const examples = {
     },
   },
   outage: {
-    question:
-      "오늘 오전 9시부터 일부 고객이 로그인할 수 없어. 복구 시각은 아직 몰라. 고객에게 알려 줘.",
+    question: outageFacts + " " + noticeRequest,
     answers: {
       natural:
         "오늘 오전 9시부터 일부 고객님이 로그인하지 못하고 있습니다. 복구 시각은 아직 알 수 없습니다.",
       friendly:
         "오늘 오전 9시부터 일부 고객님이 로그인하지 못하고 계세요. 언제 다시 로그인할 수 있을지는 아직 알기 어려워요.",
-      developer: "오늘 오전 9시부터 일부 고객 로그인 불가. 복구 시각 미정.",
+      developer: "오늘 오전 9시부터 일부 고객 로그인 불가. 복구 시각은 아직 확인되지 않음.",
       office:
         "오늘 오전 9시부터 일부 고객님께서 로그인하지 못하고 계십니다. 복구 시각은 아직 확인되지 않았습니다. 이용에 불편을 드려 죄송합니다.",
       writing:
@@ -57,3 +59,42 @@ export const examples = {
     },
   },
 };
+
+// Example-only facts. Each switch changes both the source and the notice.
+export const noticeFacts = {
+  investigation: {
+    request: "원인을 조사 중이야.",
+    replies: {
+      natural: "현재 원인을 조사하고 있습니다.",
+      friendly: "지금 원인을 알아보고 있어요.",
+      developer: "원인 조사 중.",
+      office: "현재 장애 원인을 조사하고 있습니다.",
+      writing: "현재 로그인에 문제가 생긴 원인을 조사하고 있습니다.",
+    },
+  },
+  followUp: {
+    request: "복구되면 다시 공지할 거야.",
+    replies: {
+      natural: "복구되면 다시 안내드리겠습니다.",
+      friendly: "다시 로그인할 수 있게 되면 알려 드릴게요.",
+      developer: "복구 후 재공지 예정.",
+      office: "복구가 완료되는 대로 다시 공지하겠습니다.",
+      writing: "다시 로그인하실 수 있게 되면 공지로 알려 드리겠습니다.",
+    },
+  },
+};
+
+export function outageExample(preset, selected) {
+  const facts = Object.entries(noticeFacts)
+    .filter(([id]) => selected[id])
+    .map(([, fact]) => fact);
+  return {
+    question: [outageFacts, ...facts.map((f) => f.request), noticeRequest].join(
+      " ",
+    ),
+    answer: [
+      examples.outage.answers[preset],
+      ...facts.map((f) => f.replies[preset]),
+    ].join(" "),
+  };
+}

@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si tu gestor de paquetes retrasa las versiones nuevas, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) y ejecuta el siguiente comando desde el directorio de descarga.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.59.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.60.0.tgz
 ```
 
 ## Elige un estilo
@@ -27,6 +27,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.59.0.tgz
 3. Selecciona **Aplicar ajustes**. En un chat nuevo, ejecuta `/natural-korean` para revisar las instrucciones de esa sesión.
 
 En **Situación del ejemplo**, compara cinco estilos para un aviso de mantenimiento, una solicitud a un colega, un aviso de incidencia o un informe de revisión. Los textos están escritos de antemano. Cambiar de situación conserva el borrador y no consulta al modelo.
+
+En el ejemplo de incidencia, selecciona si se está investigando la causa o si se avisará al restablecer el servicio. Cada dato se añade a la solicitud y al aviso de ejemplo. Las casillas no cambian los ajustes.
 
 En **Opciones de precisión**, puedes activar por separado los roles de las personas, el orden de comparación y las oraciones completas. Las tres opciones están desactivadas inicialmente. Consulta la vista previa global para ver las omisiones. El botón de presupuesto aumenta el límite para incluir todas las instrucciones globales. Desmarcar las opciones conserva ese límite.
 

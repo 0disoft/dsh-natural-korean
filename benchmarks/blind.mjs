@@ -1,3 +1,4 @@
+import { noticeTemplate } from "./notice-review.mjs";
 import { assemblyStatus, digest } from "./session.mjs";
 import { axes, identity, reviewRows, verifyPair } from "./protocol.mjs";
 import { randomInt } from "node:crypto";
@@ -32,6 +33,12 @@ verifyPair(
 const key = {};
 const rows = subset.map(({ id, prompt, constraints, review, split }) => {
   const a = randomInt(2);
+  const flags = () => ({
+    sender: null,
+    status: null,
+    quantity: null,
+    ...(split === "notices" ? noticeTemplate() : {}),
+  });
   key[id] = a ? "B" : "A";
   return {
     id,
@@ -40,11 +47,11 @@ const rows = subset.map(({ id, prompt, constraints, review, split }) => {
     B: sources[1 - a][id],
     ...(constraints ? { meaningChecks: meaningChecks({ constraints }) } : {}),
     review,
-    ...(split === "workplace"
+    ...(split === "workplace" || split === "notices"
       ? {
           errors: {
-            A: { sender: null, status: null, quantity: null },
-            B: { sender: null, status: null, quantity: null },
+            A: flags(),
+            B: flags(),
           },
         }
       : {}),

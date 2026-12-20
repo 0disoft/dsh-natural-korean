@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.59.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.60.0.tgz
 ```
 
 ## Choose a style
@@ -27,6 +27,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.59.0.tgz
 3. Select **Apply settings**. In a new chat, run `/natural-korean` to inspect the instructions for that session.
 
 Use **Example scenario** to compare five presets on a maintenance notice, a request to a colleague, a customer outage notice or a review update. The sample text is written in advance. Switching scenarios leaves your draft unchanged and makes no model request.
+
+For a customer outage notice, select **Investigation underway** or **Follow-up promised after recovery** to add that fact to both the example request and the notice. Neither is assumed by default. The checkboxes affect only the written example.
 
 Under **Precision options**, select any combination of people’s roles, comparison order and complete sentences. All three start off. Check the global preview for omitted instructions. The budget button raises the limit for the full global plan only when you select it. Turning the options off leaves that limit in place.
 

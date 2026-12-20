@@ -355,3 +355,34 @@ node benchmarks/ordering-review.mjs --attribution score "$trial/results" "$trial
 - The scorer checks numeric literals and units independently. Reviewers must still check the assignment. A correct literal match alone cannot establish the owner.
 
 Each budget reports retained and reversed subjects separately. `bothSubjectsCorrect` counts sources with joint success in both questions. `attributionErrors` lists affected question IDs by type. Regression codes ending in `-0` and `-1` refer to the first and second reference attributes. Each new error code on a question blocks eligibility, including when that question already had a different error. The original five-point improvement threshold, positive lower bound of the paired 95% interval and literal, JSON and reversal checks still apply independently at both caps. No result automatically changes a shipping instruction.
+
+## Incident notices in 1.60
+
+The `notices` split covers 12 independent incidents with six requests each. Each control states the affected users, start time, unavailable function and available function. Its five variants separately add an investigation, a repair in progress, an unknown recovery time, a tentative recovery time or a promised follow-up. The experimental business rule changes only its second sentence. The shared preservation rule stays intact.
+
+After building, run the following preflight separately for 280 and 400. Use a separate trial directory for each cap.
+
+```sh
+trial=$(node benchmarks/notices.mjs 280)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+No generation occurs in preflight. One separately authorized live round uses 144 Flash requests per cap, 288 in total, with zero automatic retries. A matching estimate and byte length do not establish identical tokenizer costs.
+
+After a completed trial, prepare a blind review with the candidate first.
+
+```sh
+node benchmarks/blind.mjs "$trial/results/candidate.json" "$trial/results/baseline.json" "$trial/review"
+```
+
+Use the two independent Korean reviews and adjudication procedure in the workplace section. Keep only the anonymous rows with the reviewers. For each side mark the existing sender, status and quantity flags. Include any change to the affected population, broken or available functions in status. Mark incorrect numbers or times under quantity. Separately record what the response actually asserts, regardless of the source.
+
+- For `investigation`, `repair` and `followUp`, use `present` for an investigation underway, active recovery work or a promised notice after recovery respectively. Use `absent` when unmentioned and `other` for a different claim, including a denial or a changed commitment.
+- For `time`, use `absent`, `unknown`, `unscheduled`, `estimate`, `confirmed` or `other`. A missing source statement does not imply an unknown time. An operator who cannot confirm a time has not necessarily ruled out an existing schedule.
+- Save complete votes as `first.json`, `second.json` and `consensus.json`. Do not override judgments on which the first two reviewers agreed.
+
+```sh
+node benchmarks/notices.mjs score "$trial" "$trial/review"
+```
+
+The report counts error-free notices by variant and identifies additions, omissions, altered claims and lost literal times. The primary difference is the candidate minus control share of error-free notices. Its 95% interval resamples the 12 incidents, keeping their six variants together. Require a positive lower bound, no new per-question errors and nonnegative naturalness and meaning margins at each cap. Do not pool caps or promote wording automatically. These development questions are public. Confirm promising results on fresh private incidents before changing a shipping rule.

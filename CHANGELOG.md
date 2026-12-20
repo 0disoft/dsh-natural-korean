@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.60.0
+
+- Let readers add an investigation or a promised follow-up to the sample outage request and notice independently in all five presets. Clarify that an unknown recovery time does not imply an unscheduled recovery.
+- Test a single experimental business clause against the existing wording on 12 incidents with six variants each. Review invented actions, dropped commitments and changes in certainty separately.
+- Keep the shipping rules, default settings and stored configuration unchanged.
+
 ## v1.59.0
 
 - Switch the subject of a written Korean comparison in the settings preview. See how the direction changes while the counts stay with their original subjects and equality stays intact.
