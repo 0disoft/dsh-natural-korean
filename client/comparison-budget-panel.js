@@ -126,6 +126,29 @@ function BudgetTable({ rows, list, change }) {
     null,
     h("small", null, t("comparisonHint")),
     h(
+      "details",
+      { style: { marginBlock: 8 } },
+      h("summary", { style: { cursor: "pointer" } }, t("comparisonPositions")),
+      h("small", null, t("sample")),
+      h(
+        "p",
+        { lang: "ko" },
+        "가반은 나반보다 교실이 많고 학생은 적으며 교사 수는 같아요. 필수 표현은 ‘교실, 교사, 학생’입니다.",
+      ),
+      h("strong", null, t("comparisonByCondition")),
+      h(
+        "p",
+        { lang: "ko" },
+        "“같은 항목부터, 그다음은 더 적은 항목을 써 줘.” → 가반은 나반과 교사 수가 같고, 학생은 더 적으며, 교실은 더 많습니다.",
+      ),
+      h("strong", null, t("comparisonByList")),
+      h(
+        "p",
+        { lang: "ko" },
+        "“필수 표현의 목록 순서대로 써 줘.” → 가반은 나반보다 교실이 더 많고, 교사 수는 같으며, 학생은 더 적습니다.",
+      ),
+    ),
+    h(
       "div",
       { style: { overflowX: "auto" } },
       h(

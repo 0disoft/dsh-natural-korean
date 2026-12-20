@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si votre gestionnaire de packages retarde les nouvelles versions, téléchargez l'archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et exécutez la commande suivante depuis le répertoire de téléchargement.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.57.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.58.0.tgz
 ```
 
 ## Choisir un style
@@ -39,6 +39,8 @@ Pour les comparaisons, v1.50 propose les termes imposés, le sujet de la compara
 Choisissez le sujet de la comparaison pour changer de point de vue. L’ordre de sortie reste incertain. Précisez quel attribut vient en premier et si l’ordre de la liste est obligatoire.
 
 Ouvrez **Comparer les budgets des consignes** pour vérifier si chaque option tient dans le budget, les règles perdues par rapport au brouillon, le nombre de termes omis et le budget requis pour tout inclure. Choisir une ligne change uniquement la consigne du brouillon.
+
+Dans l’aperçu du budget, ouvrez **Ordre de trois éléments**. Comparez le résultat obtenu en fixant les deux premières positions avec celui qui suit l’ordre explicite de la liste.
 
 ![Paramètres de Natural Korean dans DeepSeek Harness](docs/images/settings-fr.png)
 

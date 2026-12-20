@@ -300,3 +300,30 @@ unset NK_WORKPLACE_FILE
 ```
 
 Score each style separately. The paired margin is the candidate win share minus the baseline win share. Its 95% interval resamples original sources. Eligibility requires a positive naturalness lower bound, a nonnegative meaning margin and no increase in sender, status, quantity or literal failures. A passing report never changes the installed rules. Use fresh sources for confirmation after exploratory tuning.
+
+## Three-item order in 1.58
+
+The `positions` split tests one experimental replacement for the second sentence of the comparison subject instruction. The first sentence and the instruction ID stay fixed. Both versions cost 184 under the study estimator. Each cap must produce identical delivery and rule choices across the two arms. The experimental text is unavailable in the settings editor.
+
+Each of 24 new sources produces three prompts. In `aligned`, the required terms already follow the two requested positions. In `conflict`, the same position constraints apply but the list changes. Half of the conflicting lists keep only the first position correct. The others reverse the order. In `explicit`, the same conflicting list becomes the requested order. Each group balances all six output permutations, numeric and verbal inputs, original and reversed subjects, and JSON and plain output.
+
+Build and check the four arms without making a generation request.
+
+```sh
+npm run build
+trial=$(node benchmarks/precision.mjs positions)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+A separately authorized live round needs 288 calls with zero retries. For a completed round, run the offline review.
+
+```sh
+node benchmarks/ordering-review.mjs --positions prepare "$trial/results" "$trial/review"
+cp "$trial/review/review.json" "$trial/review/votes.json"
+# Complete each judgment in votes.json before scoring.
+node benchmarks/ordering-review.mjs --positions score "$trial/results" "$trial/review" "$trial/review/votes.json"
+```
+
+Number the three attributes in the displayed reference check from 1 to 3. Record the actual comparison sequence as a three-character string. For a reference of A, B, C, an answer comparing A, C, B gets `132`. Judge the order of the comparisons themselves even if the answer calls an item “first” later. Use `other` when there is no single complete permutation. Mark an omitted comparison as `omission: true`, `sequence: "other"` and `fact: false`. Judge facts and reversals separately as in the short study. Only `123` passes order. A correct order can still have reversed facts.
+
+The report lists `firstCorrectTailWrong` IDs for `132` and counts each observed sequence by arm and group. The joint success gate uses the same per-budget threshold and regression checks as the short study. The bootstrap resamples all three variants of each original source together. No automatic promotion follows a passing result.

@@ -1,3 +1,4 @@
+import { positions } from "./datasets/positions.mjs";
 import assert from "node:assert/strict";
 import { orderingShort } from "./datasets/ordering-short.mjs";
 import { orderingReport } from "./ordering-report.mjs";
@@ -6,22 +7,31 @@ import { caps } from "./short-study.mjs";
 
 // Never pool budget conditions. Compare the same source and requested format.
 export function shortReport(scores, delivery) {
+  return pairedReport(scores, delivery, orderingShort, [
+    "baseline",
+    "order149",
+    "subject",
+    "short",
+  ]);
+}
+export function positionReport(scores, delivery) {
+  return pairedReport(scores, delivery, positions, ["subject", "positions"]);
+}
+function pairedReport(scores, delivery, questions, groups) {
   const results = {};
   assert.ok(scores.every((row) => Object.hasOwn(delivery, row.arm)));
   for (const [cap, suffix] of Object.entries(caps)) {
-    const names = ["baseline", "order149", "subject", "short"].map(
-      (name) => name + suffix,
-    );
+    const names = groups.map((name) => name + suffix);
     const rows = scores.filter((r) => names.includes(r.arm));
-    const report = orderingReport(rows, names, orderingShort);
-    const [, , reference, candidate] = names;
+    const report = orderingReport(rows, names, questions);
+    const [reference, candidate] = names.slice(-2);
     const { difference } = report[candidate].paired[reference];
     const regressions = { reversal: [], literal: [], json: [] };
     const answers = (arm) =>
       new Map(rows.filter((r) => r.arm === arm).map((r) => [r.id, r]));
     const before = answers(reference),
       after = answers(candidate);
-    for (const q of orderingShort) {
+    for (const q of questions) {
       const a = before.get(q.id),
         b = after.get(q.id);
       const previous = evaluate(q, a.answer),
@@ -33,7 +43,7 @@ export function shortReport(scores, delivery) {
     }
     const checks = {
       delivered: names
-        .slice(1)
+        .filter((name) => name !== "baseline" + suffix)
         .every((name) => delivery[name].status === "selected"),
       gain: difference.margin >= 0.05,
       interval: difference.margin95?.[0] > 0,

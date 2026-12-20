@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.58.0
+
+- Show how position constraints and explicit list order produce different three-item comparisons in the budget preview, with labels in all six interface languages.
+- Compare one experimental ordering clause with the current subject instruction using the same cost and active rules at both budget limits. Existing settings and runtime instructions stay unchanged.
+- Add 72 prompts from 24 original sources and record actual comparison sequences in blind reviews. Identify answers that get the first position right but swap the other two.
+
 ## v1.57.0
 
 - Compare five Korean style presets across maintenance, peer requests, customer outages and review updates. The six interface languages share the same 20 written examples.

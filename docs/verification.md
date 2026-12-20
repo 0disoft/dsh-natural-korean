@@ -222,3 +222,9 @@ Each requested instruction was selected at both caps. With a cap of 280 the shor
 The settings panel displays 20 fixed Korean examples. Browser checks cycle through all four scenarios for each preset and compare the draft before and after. The selector is local to the panel. The prompt and serialized settings do not contain the examples.
 
 The [workplace protocol](../benchmarks/README.md#workplace-wording-in-157) was dry-run on Harness 0.3.0-rc.3 with 12 private prompts. Both plan IDs matched the prepared receipts for each of three isolated trials. Synthetic votes test consensus and regression handling. No live generations or independent human reviews were performed. The shipping rules remain unchanged and no naturalness gain is claimed.
+
+## Version 1.58
+
+The [three-item study](../benchmarks/README.md#three-item-order-in-158) compares the current subject guidance with a single experimental ordering clause. Each instruction costs 184 estimated units. At 464, both plans include every default rule. At 280, both use 273 units and omit grammar, discourse, translationese and formatting. The four dry-run plan IDs matched the receipts on Harness 0.3.0-rc.3.
+
+Synthetic blind votes exercise all-correct sequences, swapped final positions, omissions and new reversals. Replaying the saved 1.56 review reproduced its original report. The two new settings examples are written in advance and do not modify the draft. No new Flash responses were collected and the candidate has no measured quality gain.

@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si tu gestor de paquetes retrasa las versiones nuevas, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) y ejecuta el siguiente comando desde el directorio de descarga.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.57.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.58.0.tgz
 ```
 
 ## Elige un estilo
@@ -39,6 +39,8 @@ Para las comparaciones, v1.50 permite elegir expresiones obligatorias, sujeto de
 Usa el sujeto de comparación cuando cambies de perspectiva. El orden de salida no está garantizado. Indica qué atributo va primero y si debe respetarse el orden de la lista.
 
 Abre **Comparar presupuestos de instrucciones** para ver si cabe cada opción, qué reglas se perderían respecto al borrador, cuántos términos se omitirían y el presupuesto necesario para incluir todo. Elegir una fila solo cambia la instrucción del borrador.
+
+Abre **Orden de tres elementos** en la vista previa del presupuesto para comparar dos formas de ordenar los mismos términos según las condiciones de las dos primeras posiciones o el orden explícito de la lista.
 
 ![Natural Korean settings in DeepSeek Harness](docs/images/settings-es.png)
 

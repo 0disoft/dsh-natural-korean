@@ -9,7 +9,7 @@ import { assemblyStatus, digest } from "./session.mjs";
 import { verifyPair } from "./protocol.mjs";
 import { precisionStudy } from "./precision.mjs";
 import { evaluate } from "./evaluate.mjs";
-import { shortReport } from "./short-report.mjs";
+import { shortReport, positionReport } from "./short-report.mjs";
 import { orderingReport } from "./ordering-report.mjs";
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -20,6 +20,7 @@ const write = (path, data) =>
   });
 
 function reviewStudy(split) {
+  const positions = split === "positions";
   const short = split === "orderingShort";
   const questions = splits[split].rows;
   const ids = questions.map((q) => q.id);
@@ -45,7 +46,7 @@ function reviewStudy(split) {
           digest([...ids].sort()),
           "Unexpected question set",
         );
-      verifyPair([meta.baseline, m], ids);
+      verifyPair([meta[arms[0]], m], ids);
     }
   }
 
@@ -74,16 +75,20 @@ function reviewStudy(split) {
         cells.push({ arm, id, answer });
       }
     }
-    assert.match(meta.baseline.experiment, /^[a-f0-9]{64}$/);
-    validateRun(meta, meta.baseline.experiment);
+    assert.match(meta[arms[0]].experiment, /^[a-f0-9]{64}$/);
+    validateRun(meta, meta[arms[0]].experiment);
     return { cells, run: digest({ meta, cells }) };
   }
 
   const judgment = z.strictObject({
-    order: z.boolean(),
+    ...(positions
+      ? {
+          sequence: z.enum(["123", "132", "213", "231", "312", "321", "other"]),
+        }
+      : { order: z.boolean() }),
     fact: z.boolean(),
     omission: z.boolean(),
-    ...(short ? { reversal: z.boolean() } : {}),
+    ...(short || positions ? { reversal: z.boolean() } : {}),
   });
   const visible = (cell, token) => {
     const question = byId.get(cell.id);
@@ -100,10 +105,10 @@ function reviewStudy(split) {
     const rows = cells.map((cell, i) => ({
       ...visible(cell, key[i]),
       judgment: {
-        order: null,
+        ...(positions ? { sequence: null } : { order: null }),
         fact: null,
         omission: null,
-        ...(short ? { reversal: null } : {}),
+        ...(short || positions ? { reversal: null } : {}),
       },
     }));
     for (let i = rows.length - 1; i > 0; i--) {
@@ -133,6 +138,13 @@ function reviewStudy(split) {
       const { judgment: vote, ...rest } = review;
       assert.deepEqual(rest, visible(cell, key[i]), "Review content changed");
       const verdict = judgment.parse(vote);
+      if (positions) {
+        assert.ok(
+          !verdict.omission || verdict.sequence === "other",
+          "Omitted attributes cannot form a permutation",
+        );
+        verdict.order = verdict.sequence === "123";
+      }
       assert.ok(
         !verdict.omission || (!verdict.order && !verdict.fact),
         "An omitted attribute cannot satisfy both required comparisons",
@@ -143,6 +155,7 @@ function reviewStudy(split) {
       );
       return { ...cell, ...verdict };
     });
+    if (positions) return positionReport(scores, delivery);
     return short ? shortReport(scores, delivery) : orderingReport(scores, arms);
   }
 
@@ -161,6 +174,7 @@ function reviewStudy(split) {
 const historical = reviewStudy("ordering");
 export const { loadOrdering, blindOrdering, scoreOrdering } = historical;
 export const shortReview = reviewStudy("orderingShort");
+export const positionReview = reviewStudy("positions");
 
 // The archived export has no host version, delivery sidecars or semantic omission votes.
 // Validate the embedded prompts and receipts rather than claiming new assembly evidence.
@@ -217,13 +231,16 @@ export function importFlash200({ scope, receipts: archive, rows }) {
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const short = args[0] === "--short";
-  if (short) args.shift();
-  const { loadOrdering, blindOrdering, scoreOrdering } = short
-    ? shortReview
-    : historical;
+  const positions = args[0] === "--positions";
+  if (short || positions) args.shift();
+  const { loadOrdering, blindOrdering, scoreOrdering } = positions
+    ? positionReview
+    : short
+      ? shortReview
+      : historical;
   const [mode, input, dir, file, ...extra] = args;
   if (!input || extra.length) throw Error("Expected mode and input");
-  if (!short && mode === "import" && !dir)
+  if (!short && !positions && mode === "import" && !dir)
     console.log(JSON.stringify(importFlash200(read(input)), null, 2));
   else if (mode === "prepare" && dir && !file) {
     const { rows, privateKey } = blindOrdering(loadOrdering(input));

@@ -163,6 +163,23 @@ try {
     });
     await table.getByText(ui.comparisonFull, { exact: true }).waitFor();
     assert.equal(await table.locator("tbody tr").count(), 6);
+    const positions = page
+      .locator("summary")
+      .and(page.getByText(ui.comparisonPositions, { exact: true }));
+    await positions.click();
+    const examplesPanel = positions.locator("..");
+    for (const label of [ui.comparisonByCondition, ui.comparisonByList]) {
+      await examplesPanel.getByText(label, { exact: true }).waitFor();
+    }
+    assert.match(
+      await examplesPanel.innerText(),
+      /교사 수가 같고, 학생은 더 적으며, 교실은 더 많습니다/,
+    );
+    assert.match(
+      await examplesPanel.innerText(),
+      /교실이 더 많고, 교사 수는 같으며, 학생은 더 적습니다/,
+    );
+    await positions.click();
     const subject = table
       .getByRole("row")
       .filter({ hasText: ui.comparison_subject });

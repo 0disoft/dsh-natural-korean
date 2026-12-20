@@ -8,6 +8,7 @@ import { preservation } from "./preservation.mjs";
 import { technical } from "./technical.mjs";
 import { ordering } from "./ordering.mjs";
 import { orderingShort } from "./ordering-short.mjs";
+import { positions } from "./positions.mjs";
 import { focus } from "./focus.mjs";
 import { precision } from "./precision.mjs";
 import { digest } from "../session.mjs";
@@ -25,6 +26,7 @@ export const splits = {
   technical: { rows: technical, complete: "technical comparison" },
   ordering: { rows: ordering, complete: "ordering comparison" },
   orderingShort: { rows: orderingShort, complete: "short comparison" },
+  positions: { rows: positions, complete: "three-item ordering" },
   focus: { rows: focus, complete: "focus comparison" },
   precision: { rows: precision, complete: "precision comparison" },
 };

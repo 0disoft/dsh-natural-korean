@@ -1,4 +1,4 @@
-import { shortStudy } from "./short-study.mjs";
+import { shortStudy, positionStudy } from "./short-study.mjs";
 import { splits } from "./datasets/registry.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -72,7 +72,11 @@ function historicalStudy(split) {
 }
 export function precisionStudy(split = "precision") {
   const { arms, ...evidence } =
-    split === "orderingShort" ? shortStudy() : historicalStudy(split);
+    split === "positions"
+      ? positionStudy()
+      : split === "orderingShort"
+        ? shortStudy()
+        : historicalStudy(split);
   const dataset = splits[split].rows;
   return {
     ...evidence,

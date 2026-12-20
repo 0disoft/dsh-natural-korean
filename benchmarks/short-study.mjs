@@ -21,6 +21,26 @@ export function shortStudy() {
       },
     ],
   };
+  return comparisonStudy(groups, subject.id);
+}
+export function positionStudy() {
+  const subject = precisionInstruction("order", "subject");
+  const candidate = {
+    ...subject,
+    text: "요청한 주어를 기준으로 항목마다 더 큰지, 작은지, 같은지 판단하세요. 각 항목의 위치를 지키고 목록 순서는 명시한 경우에만 따르세요.",
+  };
+  const study = comparisonStudy(
+    { subject: [subject], positions: [candidate] },
+    subject.id,
+  );
+  for (const suffix of Object.values(caps)) {
+    const control = study.delivery["subject" + suffix];
+    assert.equal(control.status, "selected");
+    assert.deepEqual(study.delivery["positions" + suffix], control);
+  }
+  return study;
+}
+function comparisonStudy(groups, instructionId) {
   const preview = (instructions, maxTokens) => {
     const config = validateConfig({
       schemaVersion: 1,
@@ -44,7 +64,7 @@ export function shortStudy() {
       const id = name + suffix;
       const { config, plan } = preview(instructions, suffix ? 280 : fullBudget);
       const decision = plan.decisions.find(
-        (d) => d.id === "instruction:" + subject.id,
+        (d) => d.id === "instruction:" + instructionId,
       );
       const status = instructions.length ? decision?.reason : "baseline";
       assert.ok(status && !plan.errors.length);

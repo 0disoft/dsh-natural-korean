@@ -16,6 +16,18 @@ function counts(rows) {
     ...(rows[0]?.reversal !== undefined
       ? { reversals: count("reversal") }
       : {}),
+    ...(rows[0]?.sequence !== undefined
+      ? {
+          firstCorrectTailWrong: rows
+            .filter((r) => r.sequence === "132")
+            .map((r) => r.id),
+          sequences: Object.fromEntries(
+            Object.entries(Object.groupBy(rows, (r) => r.sequence)).map(
+              ([key, items]) => [key, items.length],
+            ),
+          ),
+        }
+      : {}),
     literalMisses: count("missing"),
     invalidJson: count("invalid"),
     formatFlags: count("flag"),
@@ -61,6 +73,7 @@ export function orderingReport(scores, arms, data = splits.ordering.rows) {
         source: q.source,
         group: q.group,
         order: r.order,
+        sequence: r.sequence,
         fact: r.fact,
         omission: r.omission,
         reversal: r.reversal,
