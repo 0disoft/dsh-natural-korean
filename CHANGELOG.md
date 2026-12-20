@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.54.0
+
+- Reduce validation work for large configurations with distinct preferred instruction IDs. Preserve exact IDs when checking repeated instructions and required overrides.
+- Keep prompt rendering, configuration limits, diagnostic locations and delegation behavior unchanged.
+- Measure validation groups and plan checks for unique IDs, overrides, cleared instructions and nested profiles.
+
 ## v1.53.0
 
 - Register evaluation splits, row order and completeness requirements once for generation, review and reporting.

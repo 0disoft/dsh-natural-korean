@@ -3,21 +3,51 @@ import { contexts, affectedProfiles, affectedLayer } from "./contexts.js";
 import { parseConfig, type ConfigV1, type Layer } from "./schema.js";
 import { freeze, resolveProfile } from "./profile.js";
 import { checkPlan } from "./planner.js";
-// parseConfig has checked every glossary. Its optional allocation happens
-// after required rules, so it cannot invalidate them. Keep instruction IDs
-// for duplicate detection and shadowing. Never render from this projection.
-function constraints(layer: Layer) {
+// Only checkPlan may use this projection. It stops after required rules;
+// optional glossary entries and preferred text cannot invalidate the plan.
+function constraints(layer: Layer, repeated?: Set<string>) {
   return {
     ...layer,
     glossary: undefined,
     glossaryPolicy: undefined,
-    instructions: layer.instructions?.map((i) =>
-      i.priority === "preferred" ? { id: i.id, priority: i.priority } : i,
-    ),
+    instructions: layer.instructions?.map((i) => {
+      if (i.priority === "required") return i;
+      // A singleton cannot be a duplicate or shadow a required instruction.
+      // null is distinct from any valid ID and keeps [] (clear) separate.
+      if (repeated && !repeated.has(i.id)) return null;
+      return { id: i.id, priority: i.priority };
+    }),
   };
 }
+
+function* validationProjection(doc: ConfigV1) {
+  if (doc.reset || doc.children === "delegate") return constraints;
+  const projects = Object.values(doc.projects);
+  const sessions = Object.values(doc.sessions);
+  // Avoid an index for small drafts. Scan in batches like contexts.buckets.
+  if (projects.length + sessions.length < 32) return constraints;
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  let scanned = 0;
+  for (const layers of [
+    [doc, doc.defaults],
+    Object.values(doc.profiles ?? {}),
+    projects,
+    sessions,
+  ]) {
+    for (const layer of layers) {
+      if (++scanned % 32 === 0) yield;
+      for (const { id } of layer.instructions ?? []) {
+        if (seen.has(id)) repeated.add(id);
+        else seen.add(id);
+      }
+    }
+  }
+  return (layer: Layer) => constraints(layer, repeated);
+}
+
 // Publish the profile graph and axis proofs together, only after a complete pass.
-export function validationSteps() {
+export function validationSteps(metrics?: { groups: number; checks: number }) {
   function proofs() {
     return {
       tasks: new Set<string>(),
@@ -47,9 +77,11 @@ export function validationSteps() {
     // With no comparison document, contexts visits the full Cartesian product.
     // Publish its three axes only after every combination has succeeded.
     const next = proofs();
-    for (const group of contexts(doc, undefined, constraints, dirty)) {
+    const projection = yield* validationProjection(doc);
+    for (const group of contexts(doc, undefined, projection, dirty)) {
       yield;
       if (!group) continue;
+      if (metrics) metrics.groups++;
       const { task, path, session } = group;
       next.tasks.add(task.signature);
       next.paths.add(path.signature);
@@ -68,6 +100,7 @@ export function validationSteps() {
         const header = { ...group.header, origin };
         try {
           const profile = resolveProfile(doc, header);
+          if (metrics) metrics.checks++;
           const plan = checkPlan(profile);
           if (plan.errors.length)
             throw failure(

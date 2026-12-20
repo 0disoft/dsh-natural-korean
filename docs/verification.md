@@ -183,3 +183,17 @@ The [offline ordering workflow](../benchmarks/README.md#offline-ordering-review-
 | Both instructions | 15 | 30 | 15 | 3 |
 
 Comparison subject had five wins, four losses and 27 ties against v1.49 on joint success. The original run used a common budget of 607. A single run on reused prompts does not establish a general quality advantage. The archived judgments did not include semantic omission labels. Replaying the data did not generate new responses.
+
+## Version 1.54
+
+Validation can group single-use preferred instruction IDs because they cannot duplicate another item or replace an inherited required instruction. The index spans global settings, defaults, profiles, projects and sessions. Repeated IDs, required entries, list lengths and explicit clears retain their validation semantics. Reset, delegated and small configurations retain the original grouping. The index never feeds runtime rendering or impact comparison.
+
+On Node 26.15.1 under Linux, ten independent processes per revision ran on the same CPU with alternating order. The [validation benchmark](../benchmarks/README.md#validation-scaling-in-154) recorded these medians in milliseconds.
+
+| Workload | v1.53 | v1.54 |
+| --- | ---: | ---: |
+| Initial validation, 20,000 combinations with unique IDs | 338.94 | 21.08 |
+| Single-project edit on the same fixture | 7.92 | 4.39 |
+| Small configuration p95 | 0.0753 | 0.0625 |
+
+The large fixture has four validation groups and eight plan checks including light children. Adding the required override, clear and nested profile in sequence gives 6, 9 and 16 groups respectively. The 20,000 validation and 100,000 impact limits are unchanged. These synthetic measurements do not predict response generation speed.

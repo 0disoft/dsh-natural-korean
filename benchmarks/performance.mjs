@@ -137,3 +137,35 @@ for (const [scenario, patch, expected, threshold] of [
   )
     throw Error("변경 분석 지연 " + scenario);
 }
+
+// Count actual validation work separately from elapsed time. The four loads
+// build on one another and each still represents 20,000 legal contexts.
+import { validationSteps } from "../dist/v1/validation.js";
+import { validationLoad } from "./validation-load.mjs";
+const large = validationLoad();
+function measureValidation(scenario) {
+  const metrics = { groups: 0, checks: 0 };
+  const steps = validationSteps(metrics);
+  const begin = performance.now();
+  for (const _ of steps(large)) {
+    /* Drain the same cooperative iterator as the editor. */
+  }
+  console.log({
+    validation: scenario,
+    ...metrics,
+    ms: performance.now() - begin,
+  });
+}
+measureValidation("unique");
+large.instructions = [{ id: "p1", text: "keep", priority: "required" }];
+measureValidation("shadow");
+large.sessions.s1.instructions = [];
+measureValidation("clear");
+large.profiles = {
+  parent: {
+    instructions: [{ id: "s2", text: "always", priority: "required" }],
+  },
+  team: { use: ["parent"] },
+};
+large.projects["/p3"].use = ["team"];
+measureValidation("nested");

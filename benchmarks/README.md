@@ -231,3 +231,16 @@ node benchmarks/ordering-review.mjs score "$RESULTS" .local/ordering-review .loc
 ```
 
 The scorer rechecks the run and joins votes by random response token. It rejects mismatched content, incomplete votes, repeated tokens, mixed plans and missing assembly evidence. Each arm reports 36 primary rows and four controls under `groups.control`. The `same`, `opposite` and `none` groups each contain 12 items. A win requires joint success where the opponent failed. Wins, losses and ties list the affected question IDs. Source means weight the 12 original questions equally. Paired intervals resample the original sources, keeping list variants together. Rates and differences use fractions. These small development samples are exploratory.
+
+## Validation scaling in 1.54
+
+Run `node benchmarks/performance.mjs` to count validation groups and plan checks on four cumulative 20,000-context fixtures. The unique fixture uses 499 projects and 39 sessions, each with a distinct preferred instruction ID. The following fixtures add a required override, an explicit clear and a nested profile.
+
+For a timing comparison, build both checkouts first. Run the same script in a fresh process for each checkout, alternating which one runs first. Use ten samples per checkout on the same machine and compare medians. Times are in milliseconds.
+
+```sh
+node benchmarks/validation-load.mjs /path/to/previous/checkout
+node benchmarks/validation-load.mjs .
+```
+
+Each process measures the first validation of the large fixture, the median of nine single-project edits and p95 across 2,000 small validations after 1,500 warm-up iterations. The small fixture uses one project and one session. Keep elapsed times separate from structural assertions in the unit suite.
