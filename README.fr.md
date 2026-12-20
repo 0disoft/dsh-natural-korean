@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si votre gestionnaire de packages retarde les nouvelles versions, téléchargez l'archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et exécutez la commande suivante depuis le répertoire de téléchargement.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.56.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.57.0.tgz
 ```
 
 ## Choisir un style
@@ -25,6 +25,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.56.0.tgz
 1. Redémarrez DeepSeek Harness et ouvrez **Plugins → Natural Korean**.
 2. Choisissez un **Préréglage de style** et comparez les exemples intégrés. Changer la langue de l'interface laisse intactes les instructions et les exemples en coréen.
 3. Sélectionnez **Appliquer les paramètres**. Dans un nouveau chat, exécutez `/natural-korean` pour inspecter les instructions de cette session.
+
+Dans **Situation illustrée**, comparez cinq styles pour annoncer une maintenance, solliciter un collègue, signaler une panne aux clients ou rendre compte d’une vérification. Les exemples sont rédigés à l’avance. Changer de situation préserve le brouillon sans appeler le modèle.
 
 Dans **Options de précision**, activez séparément le rôle des personnes, l’ordre de comparaison et les phrases complètes. Ces trois options sont désactivées par défaut. Vérifiez les omissions dans l’aperçu global. Le bouton de budget augmente la limite pour inclure toutes les consignes globales. Désélectionner les options conserve cette limite.
 

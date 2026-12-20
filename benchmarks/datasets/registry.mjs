@@ -1,3 +1,4 @@
+import { workplaceRows } from "./workplace.mjs";
 import { full, previousFull, legacyFull } from "./full.mjs";
 import { contrast, legacyContrast } from "./contrast.mjs";
 import { audit } from "./audit.mjs";
@@ -32,6 +33,11 @@ const additional = Object.entries(splits)
   .filter(([name]) => name !== "development" && name !== "holdout")
   .map(([, s]) => s.rows);
 export const currentRows = [full, ...additional].flat();
+if (process.env.NK_WORKPLACE_FILE) {
+  const rows = workplaceRows(process.env.NK_WORKPLACE_FILE, currentRows);
+  splits.workplace = { rows, complete: "workplace comparison" };
+  currentRows.push(...rows);
+}
 const byHash = new Map(
   [
     ...Object.values(splits),

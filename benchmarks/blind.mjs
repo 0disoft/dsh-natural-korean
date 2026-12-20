@@ -30,7 +30,7 @@ verifyPair(
   subset.map((r) => r.id),
 );
 const key = {};
-const rows = subset.map(({ id, prompt, constraints, review }) => {
+const rows = subset.map(({ id, prompt, constraints, review, split }) => {
   const a = randomInt(2);
   key[id] = a ? "B" : "A";
   return {
@@ -40,6 +40,14 @@ const rows = subset.map(({ id, prompt, constraints, review }) => {
     B: sources[1 - a][id],
     ...(constraints ? { meaningChecks: meaningChecks({ constraints }) } : {}),
     review,
+    ...(split === "workplace"
+      ? {
+          errors: {
+            A: { sender: null, status: null, quantity: null },
+            B: { sender: null, status: null, quantity: null },
+          },
+        }
+      : {}),
     vote: "",
     criteria: Object.fromEntries(axes.map((k) => [k, ""])),
   };

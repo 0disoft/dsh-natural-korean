@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.57.0
+
+- Compare five Korean style presets across maintenance, peer requests, customer outages and review updates. The six interface languages share the same 20 written examples.
+- Keep the scenario selection local to the editor. Preserve the existing three preset fields, configuration format and runtime guidance.
+- Prepare isolated workplace wording trials and score independent naturalness and meaning judgments after adjudication. No experimental wording is enabled.
+
 ## v1.56.0
 
 - Add a benchmark-only comparison instruction and 48 questions from 24 new sources. Compare four choices under both the standard and full budgets.

@@ -1,3 +1,4 @@
+import { examples } from "../client/style-examples.js";
 import {
   precisionCatalog,
   precisionInstruction,
@@ -90,11 +91,14 @@ try {
     .selectOption("friendly");
   const draftText = () => page.locator("details textarea").last().inputValue();
   const snapshot = await draftText();
+  await page
+    .getByRole("combobox", { name: "Example scenario", exact: true })
+    .selectOption("colleague");
   await language.selectOption("zh");
   await page.getByRole("heading", { name: "韩语写作风格" }).waitFor();
   assert.equal(await draftText(), snapshot);
   await page.getByRole("combobox", { name: "推荐风格", exact: true }).waitFor();
-  for (const code of ["hi", "es", "fr"]) {
+  for (const code of ["zh", "hi", "es", "fr"]) {
     const { ui } = JSON.parse(readFileSync("locale/" + code + ".json", "utf8"));
     await language.selectOption(code);
     await page
@@ -107,6 +111,15 @@ try {
         .inputValue(),
       "friendly",
     );
+    assert.equal(
+      await page
+        .getByRole("combobox", { name: ui.sampleScene, exact: true })
+        .inputValue(),
+      "colleague",
+    );
+    await page
+      .getByText(examples.colleague.answers.friendly, { exact: true })
+      .waitFor();
     await page.getByText(ui.advanced, { exact: true }).click();
     await page.getByRole("combobox", { name: ui.style, exact: true }).waitFor();
     await page.getByText(ui.advanced, { exact: true }).click();
@@ -118,6 +131,9 @@ try {
     );
   }
   await language.selectOption("ko");
+  await page
+    .getByRole("combobox", { name: "예시 상황", exact: true })
+    .selectOption("maintenance");
   assert.equal(await draftText(), snapshot);
   await page
     .getByRole("button", { name: "다시 불러오기", exact: true })
@@ -253,6 +269,16 @@ try {
     assert.equal(await tone.inputValue(), values.tone);
     assert.equal(await box("답변 길이").inputValue(), values.length);
     await page.getByText(example, { exact: true }).waitFor();
+    const draft = await draftText();
+    for (const [scene, sample] of Object.entries(examples)) {
+      await box("예시 상황").selectOption(scene);
+      await page
+        .getByText("“" + sample.question + "”", { exact: true })
+        .waitFor();
+      await page.getByText(sample.answers[id], { exact: true }).waitFor();
+      assert.equal(await draftText(), draft);
+    }
+    await box("예시 상황").selectOption("maintenance");
   }
   await tone.selectOption("casual");
   assert.equal(await preset.inputValue(), "");

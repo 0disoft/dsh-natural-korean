@@ -271,3 +271,32 @@ node benchmarks/ordering-review.mjs --short score "$trial/results" "$trial/revie
 Set `order` for exactly the requested attributes in the requested sequence, including single-item scope. Set `fact` for a correct subject, relations and any stated values. A semantic omission makes both false. Mark `reversal` for an inverted comparison or a change between equality and inequality. A reversal makes fact false. Literal and JSON checks run independently. Review only the anonymous file and keep the private key separate.
 
 The report compares joint success against the subject arm within each budget. Each budget must gain at least five percentage points with a positive lower bound on a 95% paired bootstrap interval over the 24 source means. Any newly reversed fact, newly missing protected term or newly invalid JSON response blocks eligibility, even if another item improves. Missing assembly evidence invalidates scoring. An omitted instruction blocks eligibility and appears in the delivery record. This development screen does not change the fixed acceptance gate or publish an option.
+
+## Workplace wording in 1.57
+
+Use a private JSON array under `.local/`. Each object contains a `group` (one of `request`, `decline`, `outage`, `inspection`), a Korean `prompt` and a nonempty `keep` array of exact strings requested in that prompt. Include all four groups. Use independent, unpublished sources, one per row. The loader rejects exact repeats of registered prompts. Check for paraphrases manually. Freeze the file before preparing trials and keep the same environment variable for every step.
+
+```sh
+export NK_WORKPLACE_FILE="$PWD/.local/workplace.json"
+trial=$(node benchmarks/workplace.mjs grammar)
+node benchmarks/experiment.mjs "$DSH_BIN_JS" "$trial/plan.json" "$trial/results"
+```
+
+Prepare `grammar` (general), `report` (report) and `translationese` (business) separately. The command above is a dry run. Each live trial requires explicit approval for two requests per source with no automatic retries. A candidate changes one equal-byte phrase in an isolated copy. The cap of 400 keeps rule selection fixed. The experiment reuses the original cost estimate and does not measure tokenizer parity.
+
+After generation, put the candidate first. Only send the anonymous rows to the two independent Korean reviewers.
+
+```sh
+node benchmarks/blind.mjs "$trial/results/candidate.json" "$trial/results/baseline.json" "$trial/review"
+```
+
+Save completed copies of `rows.json` as `first.json` and `second.json`. Read both answers in full and set `review.coverage` to `full`. Record the overall vote and separate `criteria.naturalness` and `criteria.meaning` votes using A, B or tie. Judge idiomatic particles, honorifics, passive phrasing and redundancy separately from facts. Set every boolean in `errors.A` and `errors.B` explicitly. Mark a wrong sender or recipient under `sender`, a changed state or commitment under `status` and a wrong number, unit or time under `quantity`.
+
+Resolve disagreements while still blind and save a complete `consensus.json`. Preserve the two original files. The scorer checks agreed judgments, coverage, assembly evidence and plan identities. The operator must establish reviewer independence and source confidentiality.
+
+```sh
+node benchmarks/workplace.mjs score "$trial" "$trial/review"
+unset NK_WORKPLACE_FILE
+```
+
+Score each style separately. The paired margin is the candidate win share minus the baseline win share. Its 95% interval resamples original sources. Eligibility requires a positive naturalness lower bound, a nonnegative meaning margin and no increase in sender, status, quantity or literal failures. A passing report never changes the installed rules. Use fresh sources for confirmation after exploratory tuning.

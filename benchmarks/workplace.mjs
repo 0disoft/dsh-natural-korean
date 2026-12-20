@@ -1,0 +1,160 @@
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
+import { rules } from "../dist/rules/registry.js";
+import { splits } from "./datasets/registry.mjs";
+import { preparePair } from "./rule-pair.mjs";
+import { digest } from "./session.mjs";
+import { readReview } from "./score.mjs";
+import { cluster } from "./trends.mjs";
+import { evaluate } from "./evaluate.mjs";
+
+const candidates = {
+  grammar: ["general", "화자·독자별 조사와 어미.", "주체에 맞는 조사·높임말."],
+  report: [
+    "report",
+    "독자에 맞게 변경점과 검증 결과, 미결 사항 구분.",
+    "변경점, 검증 결과, 미결 사항을 구분해서 쓰세요.",
+  ],
+  translationese: [
+    "business",
+    "직역·겹말 대신 익숙한 용어로.",
+    "겹말·이중 피동은 줄여 쓰세요.",
+  ],
+};
+const read = (dir, file) => JSON.parse(readFileSync(join(dir, file), "utf8"));
+function dataset() {
+  assert.ok(
+    splits.workplace,
+    "Set NK_WORKPLACE_FILE to an unpublished question file",
+  );
+  return splits.workplace.rows;
+}
+export async function prepareWorkplace(rule) {
+  const rows = dataset();
+  assert.ok(
+    Object.hasOwn(candidates, rule),
+    "Choose grammar, report or translationese",
+  );
+  const [style, original, phrase] = candidates[rule];
+  assert.equal(rules[rule].split(original).length, 2);
+  const dir = await preparePair({
+    rule,
+    candidate: rules[rule].replace(original, phrase),
+    split: "workplace",
+    limit: rows.length,
+    document: {
+      schemaVersion: 1,
+      defaults: { style },
+      budget: { maxTokens: 400 },
+    },
+  });
+  writeFileSync(
+    join(dir, "study.json"),
+    JSON.stringify({ rule, style, dataset: digest(rows) }),
+    { flag: "wx", mode: 0o600 },
+  );
+  return dir;
+}
+
+const fields = ["sender", "status", "quantity"];
+const flags = z.strictObject({
+  sender: z.boolean(),
+  status: z.boolean(),
+  quantity: z.boolean(),
+});
+const errors = z.strictObject({ A: flags, B: flags });
+const files = ["first.json", "second.json", "consensus.json"];
+const axes = ["naturalness", "meaning"];
+const value = { first: 1, second: -1, tie: 0 };
+
+export function workplaceReport(trial, dir) {
+  const questions = dataset(),
+    study = read(trial, "study.json");
+  assert.equal(study.dataset, digest(questions));
+  const receipts = read(trial, "receipts.json");
+  const { protocol, checksum, key, raters, axesVotes, rows } = readReview(
+    dir,
+    files,
+  );
+  assert.ok(
+    checksum && axes.every((axis) => axesVotes[axis]),
+    "Both review axes required",
+  );
+  const votes = files.map(
+    (file) =>
+      new Map(read(dir, file).map((r) => [r.id, errors.parse(r.errors)])),
+  );
+  for (const [i, arm] of ["candidate", "baseline"].entries()) {
+    const m = protocol.metadata[i];
+    assert.equal(m.dataset, study.dataset);
+    assert.equal(m.variant, "natural");
+    assert.equal(m.plan.planId, receipts[arm].planId);
+    assert.ok(m.experiment && m.experiment === protocol.metadata[0].experiment);
+    assert.equal(m.questions, digest(questions.map((q) => q.id).sort()));
+  }
+  const totals = () => ({ sender: 0, status: 0, quantity: 0, literal: 0 });
+  const candidate = totals(),
+    baseline = totals();
+  const answers = new Map(rows.map((r) => [r.id, r]));
+  let disagreements = 0;
+  for (const [i, q] of questions.entries()) {
+    const row = answers.get(q.id);
+    assert.equal(row.prompt, q.prompt);
+    assert.ok(
+      raters.every((r) => r[i].review.coverage === "full"),
+      "Full review required",
+    );
+    assert.ok(
+      [0, 1].every((k) => protocol.assembly[k][q.id] === "matched"),
+      "Missing assembly evidence",
+    );
+    const judgments = axes.map((axis) =>
+      axesVotes[axis].map((r) => r[i].result),
+    );
+    for (const side of ["A", "B"]) {
+      const total = key[q.id] === side ? candidate : baseline;
+      for (const field of fields) {
+        const values = votes.map((v) => v.get(q.id)[side][field]);
+        judgments.push(values);
+        total[field] += Number(values[2]);
+      }
+      total.literal += Number(evaluate(q, row[side]).missing.length > 0);
+    }
+    if (judgments.some(([a, b]) => a !== b)) disagreements++;
+    assert.ok(
+      judgments.every(([a, b, c]) => a !== b || a === c),
+      "Consensus changed an agreed judgment",
+    );
+  }
+  const summarize = (axis) => {
+    const { margin, margin95 } = cluster(
+      axesVotes[axis][2],
+      (r) => value[r.result],
+    );
+    return { margin, margin95 };
+  };
+  const naturalness = summarize("naturalness"),
+    meaning = summarize("meaning");
+  return {
+    rule: study.rule,
+    style: study.style,
+    n: questions.length,
+    disagreements,
+    naturalness,
+    meaning,
+    candidate,
+    baseline,
+    eligible:
+      naturalness.margin95[0] > 0 &&
+      meaning.margin >= 0 &&
+      Object.keys(candidate).every((k) => candidate[k] <= baseline[k]),
+  };
+}
+if (import.meta.main) {
+  const [mode, a, b] = process.argv.slice(2);
+  if (mode === "score")
+    console.log(JSON.stringify(workplaceReport(a, b), null, 2));
+  else console.log(await prepareWorkplace(mode));
+}

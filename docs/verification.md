@@ -216,3 +216,9 @@ The [short comparison study](../benchmarks/README.md#short-comparison-study-in-1
 | Short candidate | 125 | 405 | 272 | discourse, translationese, formatting |
 
 Each requested instruction was selected at both caps. With a cap of 280 the shorter alternative also retains the grammar rule, so an observed difference there could reflect both wording and rule selection.
+
+## Version 1.57
+
+The settings panel displays 20 fixed Korean examples. Browser checks cycle through all four scenarios for each preset and compare the draft before and after. The selector is local to the panel. The prompt and serialized settings do not contain the examples.
+
+The [workplace protocol](../benchmarks/README.md#workplace-wording-in-157) was dry-run on Harness 0.3.0-rc.3 with 12 private prompts. Both plan IDs matched the prepared receipts for each of three isolated trials. Synthetic votes test consensus and regression handling. No live generations or independent human reviews were performed. The shipping rules remain unchanged and no naturalness gain is claimed.

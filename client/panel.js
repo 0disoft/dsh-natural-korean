@@ -1,3 +1,4 @@
+import { examples } from "./style-examples.js";
 import { PrecisionPanel } from "./precision-panel.js";
 import { CostSettings } from "./cost.js";
 import {
@@ -12,7 +13,6 @@ const bundleFor = createBundleSelector(__BUNDLE_ID__, __NUANCE_ID__);
 import { Instructions } from "./instructions.js";
 import {
   recommendations,
-  question,
   matchRecommendation,
   applyRecommendation,
   budgetField,
@@ -57,7 +57,8 @@ function QuickStyle({ doc, settings, change, select }) {
     choices = choicesFor(t);
   const defaults = doc.defaults ?? {};
   const current = matchRecommendation(settings);
-  const sample = recommendations[current];
+  const [scene, setScene] = React.useState("maintenance");
+  const sample = examples[scene];
   return h(
     React.Fragment,
     null,
@@ -76,7 +77,7 @@ function QuickStyle({ doc, settings, change, select }) {
         change({ defaults: { ...defaults, [k]: v } }),
       ),
     ),
-    sample &&
+    current &&
       h(
         "div",
         {
@@ -89,12 +90,24 @@ function QuickStyle({ doc, settings, change, select }) {
           },
         },
         h("small", null, t("sample")),
+        select(
+          t("sampleScene"),
+          scene,
+          Object.fromEntries(
+            Object.keys(examples).map((id) => [id, t("scene_" + id)]),
+          ),
+          setScene,
+        ),
         h(
           "p",
-          { style: { marginBlock: 8, opacity: 0.78 } },
-          "“" + question + "”",
+          { lang: "ko", style: { marginBlock: 8, opacity: 0.78 } },
+          "“" + sample.question + "”",
         ),
-        h("p", { style: { margin: 0 } }, sample.example),
+        h(
+          "p",
+          { lang: "ko", "aria-live": "polite", style: { margin: 0 } },
+          sample.answers[current],
+        ),
       ),
     h(Instructions, {
       basic: true,
