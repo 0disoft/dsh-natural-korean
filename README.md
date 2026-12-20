@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and run the following command from the download directory.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.50.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.51.0.tgz
 ```
 
 ## Choose a style
@@ -31,6 +31,8 @@ Under **Precision options**, select any combination of people’s roles, compari
 Saved v1.48 instructions stay unchanged. For comparison order and complete sentences, use **Instruction version** to switch between v1.48 and v1.49. Newly enabled options use v1.49.
 
 For comparisons, v1.50 adds three choices. Separate required terms from output order, judge each attribute from the requested subject’s perspective, or combine both instructions. Select a version explicitly and check the budget preview.
+
+Open **Compare instruction budgets** before choosing a comparison instruction. Each row shows whether it fits, which rules the draft would lose, how many glossary entries would be omitted and the budget needed for all eligible instructions. Choosing a row changes only the draft instruction.
 
 ![Natural Korean settings in DeepSeek Harness](docs/images/settings-en.png)
 

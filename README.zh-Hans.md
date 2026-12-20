@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 如果你的包管理器延迟了新版本的发布，请从 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) 下载归档文件，并在下载目录中运行以下命令。
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.50.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.51.0.tgz
 ```
 
 ## 选择风格
@@ -31,6 +31,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.50.0.tgz
 已保存的 v1.48 指令保持不变。比较顺序和完整句子选项可以通过**指令版本**在 v1.48 和 v1.49 之间切换。新开启时使用 v1.49。
 
 在比较顺序的指令版本中，可手动选择 v1.50 的三种方式：区分必用词和输出顺序、以指定主体逐项判断，或同时使用两者。请在预览中检查预算。
+
+打开**比较指令预算预览**，查看每个选项能否生效、相比当前草稿会缺少哪些规则、遗漏的术语数量以及包含全部指令所需的预算。选择一行只会修改草稿中的比较指令。
 
 ![Natural Korean settings in DeepSeek Harness](docs/images/settings-zh.png)
 

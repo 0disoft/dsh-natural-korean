@@ -131,7 +131,49 @@ try {
   const precisionPanel = page.locator("details").filter({
     has: page.locator("summary").filter({ hasText: "정확한 표현 (선택)" }),
   });
-  await precisionPanel.locator("summary").click();
+  await precisionPanel.locator(":scope > summary").click();
+  const previewToggle = precisionPanel
+    .locator("details > summary")
+    .filter({ hasText: "비교 지침별 예산 미리보기" });
+  const draftBeforePreview = await draftText();
+  await previewToggle.click();
+  for (const code of ["en", "fr", "zh", "hi", "es", "ko"]) {
+    const { ui } = JSON.parse(readFileSync("locale/" + code + ".json", "utf8"));
+    await language.selectOption(code);
+    const table = page.getByRole("table", {
+      name: ui.comparisonPreview,
+    });
+    await table.getByText(ui.comparisonFull, { exact: true }).waitFor();
+    assert.equal(await table.locator("tbody tr").count(), 6);
+    const subject = table
+      .getByRole("row")
+      .filter({ hasText: ui.comparison_subject });
+    assert.match(await subject.innerText(), /464/);
+    assert.ok((await subject.innerText()).includes(ui.precisionIncluded));
+    const combined = table
+      .getByRole("row")
+      .filter({ hasText: ui.comparison_combined });
+    assert.match(await combined.innerText(), /607/);
+    assert.ok((await combined.innerText()).includes(ui.precisionOmitted));
+    assert.equal(await draftText(), draftBeforePreview);
+  }
+  await previewToggle.click();
+  assert.equal(await draftText(), draftBeforePreview);
+  await previewToggle.click();
+  await precisionPanel
+    .getByRole("button", { name: /선택 · .*비교 기준 판단/ })
+    .click();
+  await precisionPanel
+    .getByText(comparisonVariants.subject, { exact: true })
+    .waitFor();
+  assert.equal(JSON.parse(await draftText()).budget, undefined);
+  await precisionPanel
+    .getByRole("button", { name: "선택 · 꺼짐", exact: true })
+    .click();
+  await precisionPanel.getByRole("table").getByText("현재 선택").waitFor();
+  assert.deepEqual(JSON.parse(await draftText()).instructions, []);
+  await previewToggle.click();
+  await precisionPanel.locator("table").waitFor({ state: "detached" });
   const checks = precisionPanel.getByRole("checkbox");
   assert.equal(await checks.count(), 3);
   for (let i = 0; i < 3; i++) {

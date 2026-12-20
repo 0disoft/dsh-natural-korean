@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si votre gestionnaire de packages retarde les nouvelles versions, téléchargez l'archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et exécutez la commande suivante depuis le répertoire de téléchargement.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.50.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.51.0.tgz
 ```
 
 ## Choisir un style
@@ -31,6 +31,8 @@ Dans **Options de précision**, activez séparément le rôle des personnes, l�
 Les consignes enregistrées en v1.48 sont conservées. Pour l’ordre de comparaison et les phrases complètes, choisissez v1.48 ou v1.49 dans **Version de la consigne**. Toute nouvelle activation utilise v1.49.
 
 En v1.50, vous pouvez distinguer les termes imposés de l’ordre de rédaction, évaluer chaque critère du point de vue du sujet demandé ou combiner les deux consignes. Sélectionnez la version et vérifiez le budget dans l’aperçu.
+
+Ouvrez **Comparer les budgets des consignes** pour vérifier si chaque option tient dans le budget, les règles perdues par rapport au brouillon, le nombre de termes omis et le budget requis pour tout inclure. Choisir une ligne change uniquement la consigne du brouillon.
 
 ![Paramètres de Natural Korean dans DeepSeek Harness](docs/images/settings-fr.png)
 

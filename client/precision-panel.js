@@ -1,3 +1,7 @@
+import {
+  ComparisonBudgetPanel,
+  versionName,
+} from "./comparison-budget-panel.js";
 import { ruleName } from "./diagnostics.js";
 import React from "react";
 import { useText } from "./language.js";
@@ -8,6 +12,7 @@ import { budgetRange } from "../dist/v1/budget.js";
 const h = React.createElement;
 export function PrecisionPanel({ doc, change, budget, checked }) {
   const t = useText();
+  const [expanded, setExpanded] = React.useState(false);
   const list = Array.isArray(doc.instructions) ? doc.instructions : [];
   const options = Object.keys(guidance).map((key) => ({
     key,
@@ -29,7 +34,10 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
     : [];
   return h(
     "details",
-    { style: { marginBlock: 12 } },
+    {
+      style: { marginBlock: 12 },
+      onToggle: (e) => setExpanded(e.currentTarget.open),
+    },
     h("summary", null, t("precisionTitle")),
     h("p", null, t("precisionHelp")),
     ...options.map(
@@ -94,13 +102,15 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
                   h(
                     "option",
                     { key: v, value: v, disabled: conflicts.includes(v) },
-                    v.startsWith("1.")
-                      ? "v" + v
-                      : "v1.50 · " + t("comparison_" + v),
+                    versionName(t, v),
                   ),
                 ),
               ),
             ),
+          key === "order" &&
+            expanded &&
+            !blocked &&
+            h(ComparisonBudgetPanel, { checked, list, change }),
           (blocked || (version && !canSwitch)) &&
             h("small", null, t("precisionBlocked")),
           selected &&

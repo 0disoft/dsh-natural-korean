@@ -17,7 +17,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 패키지 관리자가 새 릴리스를 늦게 반영하는 경우 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases)에서 아카이브를 다운로드한 뒤 다운로드 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.50.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.51.0.tgz
 ```
 
 ## 문체 선택
@@ -31,6 +31,8 @@ dsh plugin --profile web add ./dsh-natural-korean-1.50.0.tgz
 저장한 v1.48 지침은 그대로 유지됩니다. 비교 순서와 문장 완결성은 **지침 버전**에서 v1.48과 v1.49를 오갈 수 있습니다. 새로 켜면 v1.49가 적용됩니다.
 
 비교 순서 유지의 **지침 버전**에서 v1.50의 **필수 표현과 순서 구분**, **비교 기준 판단**, **두 지침 함께** 중 하나를 선택할 수 있습니다. 선택 후 전역 미리보기에서 예산을 확인하세요.
+
+**비교 지침별 예산 미리보기**를 열면 선택 전에 지침 포함 여부, 현재 초안에서 빠지는 규칙, 생략되는 용어 수, 전체 포함 한도를 비교할 수 있습니다. 표에서 **선택**을 누르면 초안의 비교 지침만 바뀝니다.
 
 ![DeepSeek Harness의 Natural Korean 설정 화면](docs/images/settings-ko.png)
 

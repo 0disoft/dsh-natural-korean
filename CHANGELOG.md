@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.51.0
+
+- Compare global budget estimates before choosing a comparison instruction in all six interface languages. See inclusion, rules lost relative to the draft, omitted glossary entries and the full budget.
+- Select a row to update only the comparison instruction in the draft. Budget increases and saving remain separate actions. Default guidance and saved settings are unchanged.
+
 ## v1.50.0
 
 - Offer three opt-in comparison templates in six interface languages. Separate required wording from output order, judge each attribute relative to the requested subject, or combine both.

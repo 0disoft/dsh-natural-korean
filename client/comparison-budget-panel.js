@@ -1,0 +1,139 @@
+import React from "react";
+import { useText } from "./language.js";
+import { ruleName } from "./diagnostics.js";
+import { chooseComparison, comparisonBudgets } from "./comparison-budget.js";
+const h = React.createElement;
+
+export function versionName(t, v) {
+  if (v === null) return t("disabled");
+  return v.startsWith("1.") ? "v" + v : "v1.50 · " + t("comparison_" + v);
+}
+
+export function ComparisonBudgetPanel({ checked, list, change }) {
+  const t = useText();
+  const [open, setOpen] = React.useState(false);
+  const rows = React.useMemo(
+    () => (open && checked?.valid ? comparisonBudgets(checked) : []),
+    [open, checked],
+  );
+  return h(
+    "details",
+    {
+      style: { marginBlock: 8 },
+      onToggle: (e) => setOpen(e.currentTarget.open),
+    },
+    h("summary", { style: { cursor: "pointer" } }, t("comparisonPreview")),
+    open &&
+      (rows.length
+        ? h(BudgetTable, { rows, list, change })
+        : h(
+            "p",
+            { role: "status" },
+            t(
+              !checked
+                ? "calculating"
+                : !checked.valid
+                  ? "invalid"
+                  : checked.valid.reset
+                    ? "resetHelp"
+                    : "disabled",
+            ),
+          )),
+  );
+}
+
+function BudgetTable({ rows, list, change }) {
+  const t = useText();
+  const cell = {
+    padding: "6px 8px",
+    textAlign: "start",
+    verticalAlign: "top",
+    borderBottom: "1px solid #8885",
+  };
+  const headers = [
+    "precisionVersion",
+    "comparisonUsage",
+    "comparisonLost",
+    "comparisonTerms",
+    "comparisonFull",
+  ];
+  const body = rows.map((row) => {
+    const name = versionName(t, row.version);
+    const action = row.current
+      ? h("small", null, t("comparisonCurrent"))
+      : h(
+          "button",
+          {
+            type: "button",
+            "aria-label": t("comparisonUse") + " · " + name,
+            onClick: () =>
+              change({ instructions: chooseComparison(list, row.version) }),
+          },
+          t("comparisonUse"),
+        );
+    return h(
+      "tr",
+      {
+        key: row.version ?? "off",
+        style: row.current ? { background: "#7181f51a" } : undefined,
+      },
+      h("th", { scope: "row", style: cell }, name, h("br"), action),
+      h(
+        "td",
+        { style: cell },
+        row.used + " / " + row.budget,
+        h("br"),
+        t(row.status),
+      ),
+      h(
+        "td",
+        { style: cell },
+        row.lost.map((id) => ruleName(t, id)).join(", ") || "—",
+      ),
+      h("td", { style: cell }, row.omitted),
+      h(
+        "td",
+        { style: cell },
+        row.fullBudget,
+        row.additional > 0 &&
+          h(
+            "small",
+            { style: { display: "block" } },
+            "(+" + row.additional + ")",
+          ),
+      ),
+    );
+  });
+  return h(
+    React.Fragment,
+    null,
+    h("small", null, t("comparisonHint")),
+    h(
+      "div",
+      { style: { overflowX: "auto" } },
+      h(
+        "table",
+        {
+          style: {
+            fontSize: "0.9em",
+            width: "100%",
+            borderCollapse: "collapse",
+          },
+          "aria-label": t("comparisonPreview"),
+        },
+        h(
+          "thead",
+          null,
+          h(
+            "tr",
+            null,
+            ...headers.map((key) =>
+              h("th", { key, scope: "col", style: cell }, t(key)),
+            ),
+          ),
+        ),
+        h("tbody", null, ...body),
+      ),
+    ),
+  );
+}
