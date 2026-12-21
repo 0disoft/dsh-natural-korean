@@ -15,11 +15,11 @@ export function ImpactList({ before, after }) {
   const t = useText(),
     labels = labelsFor(t);
   const [state, setState] = React.useState(null);
-  const [open, setOpen] = React.useState(false);
+
   const [page, setPage] = React.useState(0);
   React.useEffect(() => {
     setPage(0);
-    setOpen(false);
+
     return analyze(before, after, (data) =>
       setState({ before, after, ...data }),
     );
@@ -35,17 +35,16 @@ export function ImpactList({ before, after }) {
     );
   if (!count) return done ? null : h("p", { role: "status" }, t("calculating"));
   const start = page * size;
-  const rows = open ? impactPageContexts(groups, start, size) : [];
+  const rows = impactPageContexts(groups, start, size);
   return h(
-    "details",
-    { onToggle: (e) => setOpen(e.currentTarget.open) },
+    "section",
+    null,
     h(
-      "summary",
-      null,
+      "h5",
+      { "data-nk-impact": "" },
       t("affected").replace("{count}", count) + (done ? "" : t("progress")),
     ),
-    open &&
-      count > size &&
+    count > size &&
       h(
         "nav",
         { "aria-label": t("pages") },

@@ -17,7 +17,7 @@ Install Node.js 22.18 or later, pnpm and DeepSeek Harness 0.2.2-rc.5 or later. M
 | Concise development | 내일 10:00~10:10 서버 점검으로 접속 불가 |
 | Professional business | 내일 오전 10시부터 10분간 서버 점검으로 접속이 중단됩니다. |
 
-The personal instructions field edits only the global item with ID `personal`. Clearing it leaves other items intact. To set priorities and delegation, open **Advanced settings → Projects, sessions and profiles** and select the default scope.
+The personal instructions field edits only the global item with ID `personal`. Clearing it leaves other items intact. Use the shortcuts at the top to compare wording and budgets, select a scope or review changes. To set priorities and delegation, go to **Advanced settings → Projects, sessions and profiles** and select the default scope.
 
 ## Troubleshooting
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.66.0
+
+- Jump from the style controls to wording and budget, scope settings, or change review. Compare templates, examples and budget effects directly on the page.
+- Show sharing exclusions and change summaries before opening raw JSON or individual scope details. Saved settings, default guidance and budget calculations are unchanged.
+
 ## v1.65.0
 
 - Open Natural Korean from the main Settings menu. The plugin detail page still opens the same editor and uses the same saved configuration.

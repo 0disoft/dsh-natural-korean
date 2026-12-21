@@ -41,12 +41,12 @@ function Snapshot({ title, doc }) {
     ),
   );
 }
-export function Review({ before, after }) {
+export function Review({ before, after, showTitle = true }) {
   const t = useText();
   return h(
     "section",
     null,
-    h("h4", null, t("stepReview")),
+    showTitle && h("h4", null, t("stepReview")),
     h(
       "div",
       { style: { display: "flex", flexWrap: "wrap", gap: 12 } },

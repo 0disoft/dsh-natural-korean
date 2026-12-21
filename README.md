@@ -26,7 +26,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and install it from the download directory:
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.65.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.66.0.tgz
 ```
 
 ## Quick start
@@ -71,9 +71,9 @@ Under **Precision options**, three opt-in instruction groups start disabled:
 - **Follow the requested comparison order**: Keep comparison direction and requested terms intact. Alternate templates under **Instruction version** include **Required terms**, **Comparison subject**, and **Both**. **Comparison subject** switches viewpoints without guaranteeing output order; state the required order explicitly in the prompt when needed.
 - **Use complete sentences when requested**: Require predicates for notes or measurements when sentences are requested (alternate wording is available under **Instruction version**).
 
-Open **Compare instruction budgets** to see whether each comparison template fits, which rules would be displaced, how many glossary terms would be omitted, and the budget needed for all eligible instructions. Raising the limit with the budget button keeps that limit even if you later turn the options off.
+Use **Compare instruction budgets** to see whether each comparison template fits, which rules would be displaced, how many glossary terms would be omitted, and the budget needed for all eligible instructions. Raising the limit with the budget button keeps that limit even if you later turn the options off.
 
-In the project or session editor, open **Precision options for this scope** to override individual items or select **Inherit** to restore the parent value.
+In the project or session editor, use **Precision options for this scope** to override individual items or select **Inherit** to restore the parent value.
 
 ### Local examples
 

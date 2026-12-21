@@ -130,8 +130,7 @@ export function ScopeComparison({ before, after, header, origins }) {
     "div",
     {
       style: {
-        borderInlineStart: "3px solid #7886d8",
-        padding: "6px 12px",
+        paddingBlock: 6,
         marginBlock: 8,
       },
     },

@@ -26,7 +26,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si votre gestionnaire de packages n’a pas encore indexé la dernière version, téléchargez l’archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et lancez la commande depuis le dossier de téléchargement :
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.65.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.66.0.tgz
 ```
 
 ## Démarrage rapide
@@ -71,9 +71,9 @@ Dans **Options de précision**, les trois groupes facultatifs sont désactivés 
 - **Respecter l’ordre de comparaison demandé** : préserve le sens de la comparaison et les termes demandés. **Version de la consigne** permet de choisir d’autres modèles tels que **Termes imposés**, **Sujet de la comparaison** et **Les deux**. **Sujet de la comparaison** change de point de vue sans garantir l’ordre de sortie ; précisez l’ordre dans le prompt si nécessaire.
 - **Rédiger des phrases complètes sur demande** : impose un prédicat pour les notes ou mesures lorsqu’une phrase complète est demandée (d’autres formulations sont disponibles sous **Version de la consigne**).
 
-Ouvrez **Comparer les budgets des consignes** pour voir si chaque modèle tient dans le budget, quelles règles seraient perdues par rapport au brouillon, combien de termes seraient omis et le budget requis pour tout inclure. Relever la limite avec le bouton de budget conserve cette valeur même si vous désactivez ensuite les options.
+Consultez **Comparer les budgets des consignes** pour voir si chaque modèle tient dans le budget, quelles règles seraient perdues par rapport au brouillon, combien de termes seraient omis et le budget requis pour tout inclure. Relever la limite avec le bouton de budget conserve cette valeur même si vous désactivez ensuite les options.
 
-Dans l’éditeur de projet ou de session, ouvrez **Consignes facultatives pour cette portée** pour remplacer un élément précis ou sélectionnez **Hériter** afin de rétablir la valeur parente.
+Dans l’éditeur de projet ou de session, utilisez **Consignes facultatives pour cette portée** pour remplacer un élément précis ou sélectionnez **Hériter** afin de rétablir la valeur parente.
 
 ### Exemples locaux
 

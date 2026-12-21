@@ -154,14 +154,12 @@ try {
       await panel.evaluate((element) => {
         element.parentElement.scrollTop = 0;
       });
-      await page
-        .locator('[role="dialog"]:has([data-nk-panel])')
-        .screenshot({
-          path: join(
-            process.env.NK_SETTINGS_CAPTURE,
-            "settings-" + code + ".png",
-          ),
-        });
+      await page.locator('[role="dialog"]:has([data-nk-panel])').screenshot({
+        path: join(
+          process.env.NK_SETTINGS_CAPTURE,
+          "settings-" + code + ".png",
+        ),
+      });
     }
   }
   await page.evaluate((previous) => {
@@ -231,9 +229,11 @@ try {
         expected,
       );
     }
-    await page.getByText(ui.advanced, { exact: true }).click();
+    await page
+      .getByRole("heading", { name: ui.advanced, exact: true })
+      .waitFor();
     await page.getByRole("combobox", { name: ui.style, exact: true }).waitFor();
-    await page.getByText(ui.advanced, { exact: true }).click();
+
     assert.equal(
       await page.evaluate(() =>
         localStorage.getItem("dsh-natural-korean.ui-language"),
@@ -257,15 +257,29 @@ try {
       .locator("xpath=../../..")
       .screenshot({ path: process.env.NK_CAPTURE });
   console.log("Verified draft preservation across six interface languages");
-  const precisionPanel = page.locator("details").filter({
-    has: page.locator("summary").filter({ hasText: "정확한 표현 (선택)" }),
-  });
-  await precisionPanel.locator(":scope > summary").click();
-  const previewToggle = precisionPanel
-    .locator("details > summary")
-    .filter({ hasText: "비교 지침별 예산 미리보기" });
+  const precisionPanel = page.locator(".nk-precision");
   const draftBeforePreview = await draftText();
-  await previewToggle.click();
+  await precisionPanel.getByRole("table").waitFor();
+  for (const [key, label] of [
+    ["stepScope", "jumpScope"],
+    ["stepReview", "jumpReview"],
+    ["precisionTitle", "jumpPrecision"],
+  ]) {
+    const { ui } = JSON.parse(readFileSync("locale/ko.json", "utf8"));
+    await page
+      .locator(".nk-jump")
+      .getByRole("button", { name: ui[label], exact: true })
+      .click();
+    assert.ok(
+      await page
+        .locator('[data-nk-target="' + key + '"]')
+        .evaluate(
+          (el) =>
+            document.activeElement === el &&
+            el.getBoundingClientRect().top >= 0,
+        ),
+    );
+  }
   for (const code of ["en", "fr", "zh", "hi", "es", "ko"]) {
     const { ui } = JSON.parse(readFileSync("locale/" + code + ".json", "utf8"));
     await language.selectOption(code);
@@ -275,9 +289,9 @@ try {
     await table.getByText(ui.comparisonFull, { exact: true }).waitFor();
     assert.equal(await table.locator("tbody tr").count(), 6);
     const attribution = page
-      .locator("summary")
+      .locator("h5")
       .and(page.getByText(ui.comparisonAttribution, { exact: true }));
-    await attribution.click();
+
     const demo = attribution.locator("..");
     const swap = demo.getByRole("button", {
       name: ui.comparisonSwap,
@@ -297,11 +311,11 @@ try {
     assert.equal(await draftText(), draftBeforePreview);
     await swap.click();
     assert.equal(await output.innerText(), initial);
-    await attribution.click();
+
     const positions = page
-      .locator("summary")
+      .locator("h5")
       .and(page.getByText(ui.comparisonPositions, { exact: true }));
-    await positions.click();
+
     const examplesPanel = positions.locator("..");
     for (const label of [ui.comparisonByCondition, ui.comparisonByList]) {
       await examplesPanel.getByText(label, { exact: true }).waitFor();
@@ -314,22 +328,19 @@ try {
       await examplesPanel.innerText(),
       /교실이 더 많고, 교사 수는 같으며, 학생은 더 적습니다/,
     );
-    await positions.click();
+
     const subject = table
       .getByRole("row")
       .filter({ hasText: ui.comparison_subject });
     assert.ok(
       (await subject.innerText()).includes(ui.comparison_subject + " · v1.50"),
     );
-    const exampleToggle = subject.locator("summary");
-    assert.equal(await exampleToggle.innerText(), ui.precisionExample);
-    await exampleToggle.click();
     await subject
       .getByText(precisionCatalog.order.templates.subject.example, {
         exact: true,
       })
       .waitFor();
-    await exampleToggle.click();
+
     assert.match(await subject.innerText(), /464/);
     assert.ok((await subject.innerText()).includes(ui.precisionIncluded));
     const combined = table
@@ -339,9 +350,9 @@ try {
     assert.ok((await combined.innerText()).includes(ui.precisionOmitted));
     assert.equal(await draftText(), draftBeforePreview);
   }
-  await previewToggle.click();
+
   assert.equal(await draftText(), draftBeforePreview);
-  await previewToggle.click();
+
   await precisionPanel
     .getByRole("button", { name: /선택 · .*비교 기준 판단/ })
     .click();
@@ -354,8 +365,8 @@ try {
     .click();
   await precisionPanel.getByRole("table").getByText("현재 선택").waitFor();
   assert.deepEqual(JSON.parse(await draftText()).instructions, []);
-  await previewToggle.click();
-  await precisionPanel.locator("table").waitFor({ state: "detached" });
+
+  await precisionPanel.locator("table").waitFor();
   const checks = precisionPanel.getByRole("checkbox");
   assert.equal(await checks.count(), 3);
   for (let i = 0; i < 3; i++) {
@@ -381,6 +392,8 @@ try {
     await versions.first().selectOption(variant);
     await precisionPanel.getByText(text, { exact: true }).waitFor();
     await precisionPanel
+      .locator("small")
+      .filter({ has: page.locator("span") })
       .getByText(precisionCatalog.order.templates[variant].example, {
         exact: true,
       })
@@ -389,7 +402,7 @@ try {
     assert.equal(draft.instructions[1].text, text);
     assert.equal(draft.budget, undefined);
   }
-  const fit = precisionPanel.getByRole("button");
+  const fit = precisionPanel.locator(".nk-fit");
   await fit.waitFor();
   const cap = Number((await fit.innerText()).match(/\d+/)[0]);
   const beforeFit = JSON.parse(await draftText());
@@ -397,7 +410,11 @@ try {
   assert.equal(beforeFit.budget, undefined);
   await fit.click();
   await fit.waitFor({ state: "detached" });
-  await precisionPanel.getByText("전역 미리보기에 포함됨").nth(2).waitFor();
+  await precisionPanel
+    .locator("[role=status]")
+    .filter({ hasText: "전역 미리보기에 포함됨" })
+    .nth(2)
+    .waitFor();
   assert.equal(JSON.parse(await draftText()).budget.maxTokens, cap);
   for (let i = 0; i < 3; i++) await checks.nth(i).uncheck();
   assert.deepEqual(JSON.parse(await draftText()).instructions, []);
@@ -414,8 +431,8 @@ try {
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
   const box = (name) => page.getByRole("combobox", { name, exact: true });
   const preset = box("추천 문체");
-  const more = page.locator("summary").filter({ hasText: /^고급 설정$/ });
-  assert.equal(await box("비용 기준").count(), 0);
+  await box("비용 기준").waitFor();
+  await page.locator(".nk-usage").waitFor();
   for (const [id, { values, example }] of Object.entries(recommendations)) {
     await preset.selectOption(id);
     assert.equal(await tone.inputValue(), values.tone);
@@ -589,8 +606,10 @@ try {
   });
   if (!(await editor.isVisible())) await advanced.click();
   await editor.fill(scopeDraft);
-  const affected = page.locator("summary").filter({ hasText: "변경되는 범위" });
-  await affected.click({ timeout: 8000 });
+  const affected = page
+    .locator("[data-nk-impact]")
+    .filter({ hasText: "변경되는 범위" });
+  await affected.waitFor({ timeout: 8000 });
   const scope = page
     .locator("summary")
     .filter({ hasText: /^\/demo · (?!session:main)/ });
@@ -618,7 +637,7 @@ try {
     .getByText(/비교 순서 유지 · 부모 에이전트 · 자식 에이전트에 위임하지 않음/)
     .waitFor({ timeout: 4000 });
   assert.equal(await editor.inputValue(), scopeDraft);
-  await affected.click();
+  await scope.click();
   console.log(
     "Verified scoped rule changes, localized budget estimates and delegated fallback",
   );
@@ -661,8 +680,8 @@ try {
             worstFrameMs = Math.max(worstFrameMs, now - prior);
             prior = now;
             frames++;
-            const summary = [...root.querySelectorAll("summary")].find((s) =>
-              s.textContent.includes("변경되는 범위"),
+            const summary = [...root.querySelectorAll("[data-nk-impact]")].find(
+              (s) => s.textContent.includes("변경되는 범위"),
             );
             if (summary) firstUpdateMs ??= now - start;
             if (
@@ -696,8 +715,10 @@ try {
     );
   const timing = await measureEdit(large, 10000);
   console.log("1만 조합 입력 후 요약과 50ms 이상 장기 작업(ms)", timing);
-  const largeSummary = page.locator("summary").filter({ hasText: "10000곳" });
-  await largeSummary.click();
+  const largeSummary = page
+    .locator("[data-nk-impact]")
+    .filter({ hasText: "10000곳" });
+  await largeSummary.waitFor();
   const nextPage = page.getByRole("button", { name: "다음 범위", exact: true });
   await nextPage.click();
   await nextPage.click();
@@ -718,7 +739,7 @@ try {
     .getByRole("button", { name: "다시 불러오기", exact: true })
     .click();
   await page
-    .locator("summary")
+    .locator("[data-nk-impact]")
     .filter({ hasText: "5000곳" })
     .waitFor({ state: "detached" });
   await page
@@ -728,31 +749,21 @@ try {
   await page
     .getByText(recommendations.friendly.example, { exact: true })
     .waitFor();
-  await more.click();
+
   assert.equal(await box("문서 유형").inputValue(), "general");
-  const impact = page.locator("summary").filter({ hasText: "변경되는 범위" });
-  await impact.click().catch(async (e) => {
-    console.error(
-      "impact state",
-      await page
-        .locator("section")
-        .filter({ hasText: "한국어 문체 설정" })
-        .last()
-        .innerText({ timeout: 1500 })
-        .catch(() => "detached"),
-    );
-    throw e;
-  });
+  const impact = page
+    .locator("[data-nk-impact]")
+    .filter({ hasText: "변경되는 범위" });
+  await impact.waitFor();
   await page
     .getByText(/global · 기본 · 지침 변경/)
     .first()
     .waitFor();
-  await impact.click();
+
   console.log("활성 지침 변경 표시 확인");
   await page
-    .locator("summary")
-    .filter({ hasText: "프로젝트·세션·프로필 편집" })
-    .click();
+    .getByRole("heading", { name: "프로젝트·세션·프로필 편집", exact: true })
+    .waitFor();
   await box("편집 범위").selectOption("defaults");
   await page.getByRole("button", { name: "지침 추가", exact: true }).click();
   await page.getByLabel("지침 이름", { exact: true }).fill("personal");
@@ -778,7 +789,7 @@ try {
   await page.getByLabel("새 프로젝트 절대경로").fill("/sample");
   await page.getByRole("button", { name: "추가", exact: true }).click();
   const scopedOptions = page.getByText("이 범위의 선택 지침", { exact: true });
-  await scopedOptions.click();
+  await scopedOptions.waitFor();
   const localOrder = box("범위 비교 순서 유지");
   const localDraft = () => editor.inputValue().then(JSON.parse);
   const initialDraft = await localDraft();
@@ -796,14 +807,11 @@ try {
   assert.deepEqual(modified.instructions, initialDraft.instructions);
   await localOrder.selectOption("");
   assert.deepEqual(await localDraft(), initialDraft);
-  await scopedOptions.click();
+  await scopedOptions.waitFor();
   await page
     .getByRole("combobox", { name: "범위 말투", exact: true })
     .selectOption("casual");
-  await page
-    .locator("summary")
-    .filter({ hasText: /^용어집$/ })
-    .click();
+  await page.getByRole("heading", { name: "용어집", exact: true }).waitFor();
   await page.getByRole("button", { name: "용어 추가", exact: true }).click();
   await page.getByLabel("원어", { exact: true }).fill("Repository");
   await box("표기 방식").selectOption("translate");
@@ -824,13 +832,12 @@ try {
   await page.getByLabel("새 이름").fill("review");
   await page.getByRole("button", { name: "추가", exact: true }).click();
   await box("범위 문서 유형").selectOption("review");
-  await page.locator("summary").filter({ hasText: "작업 프리셋 연결" }).click();
+  await page.getByRole("heading", { name: "작업 프리셋 연결" }).waitFor();
   await page.getByLabel("작업 이름").fill("reviewer");
   await box("연결할 프로필").selectOption("review");
   await page
-    .locator("summary")
-    .filter({ hasText: "적용 결과 미리보기" })
-    .click();
+    .getByRole("heading", { name: "적용 결과 미리보기", exact: true })
+    .waitFor();
   await page
     .getByRole("combobox", { name: "확인할 프로젝트" })
     .selectOption("/sample");
@@ -840,6 +847,8 @@ try {
     .filter({ hasText: "반말로" })
     .filter({ hasText: "코드 리뷰" })
     .waitFor();
+  await page.getByText(/경로, 세션 ID, 개인 지침/).waitFor();
+  await page.getByLabel("용어집 포함", { exact: true }).waitFor();
   await page.locator("summary").filter({ hasText: "공유용 프로필" }).click();
   const shared = JSON.parse(
     await page.locator("fieldset textarea[readonly]").inputValue(),
@@ -872,9 +881,8 @@ try {
   await box("하위 에이전트").selectOption("light");
   console.log("용어집 비용과 선택 공유, 부모 미리보기 확인");
   await page
-    .locator("summary")
-    .filter({ hasText: "프로젝트·세션·프로필 편집" })
-    .click();
+    .getByRole("heading", { name: "프로젝트·세션·프로필 편집", exact: true })
+    .waitFor();
 
   await preset.selectOption("developer");
   await preset.selectOption("friendly");

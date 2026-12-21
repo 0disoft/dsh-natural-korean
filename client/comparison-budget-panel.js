@@ -7,34 +7,29 @@ const h = React.createElement;
 
 export function ComparisonBudgetPanel({ checked, list, change }) {
   const t = useText();
-  const [open, setOpen] = React.useState(false);
   const rows = React.useMemo(
-    () => (open && checked?.valid ? comparisonBudgets(checked) : []),
-    [open, checked],
+    () => (checked?.valid ? comparisonBudgets(checked) : []),
+    [checked],
   );
   return h(
-    "details",
-    {
-      style: { marginBlock: 8 },
-      onToggle: (e) => setOpen(e.currentTarget.open),
-    },
-    h("summary", { style: { cursor: "pointer" } }, t("comparisonPreview")),
-    open &&
-      (rows.length
-        ? h(BudgetTable, { rows, list, change })
-        : h(
-            "p",
-            { role: "status" },
-            t(
-              !checked
-                ? "calculating"
-                : !checked.valid
-                  ? "invalid"
-                  : checked.valid.reset
-                    ? "resetHelp"
-                    : "disabled",
-            ),
-          )),
+    "section",
+    null,
+    h("h5", null, t("comparisonPreview")),
+    rows.length
+      ? h(BudgetTable, { rows, list, change })
+      : h(
+          "p",
+          { role: "status" },
+          t(
+            !checked
+              ? "calculating"
+              : !checked.valid
+                ? "invalid"
+                : checked.valid.reset
+                  ? "resetHelp"
+                  : "disabled",
+          ),
+        ),
   );
 }
 
@@ -42,9 +37,9 @@ function SubjectExample() {
   const t = useText();
   const [reverse, setReverse] = React.useState(false);
   return h(
-    "details",
+    "section",
     { style: { marginBlock: 8 } },
-    h("summary", { style: { cursor: "pointer" } }, t("comparisonAttribution")),
+    h("h5", null, t("comparisonAttribution")),
     h("small", null, t("sample")),
     h(
       "p",
@@ -72,7 +67,6 @@ function BudgetTable({ rows, list, change }) {
     padding: "6px 8px",
     textAlign: "start",
     verticalAlign: "top",
-    borderBottom: "1px solid #8885",
   };
   const headers = [
     "precisionVersion",
@@ -99,7 +93,7 @@ function BudgetTable({ rows, list, change }) {
       "tr",
       {
         key: row.version ?? "off",
-        style: row.current ? { background: "#7181f51a" } : undefined,
+        "aria-current": row.current ? "true" : undefined,
       },
       h(
         "th",
@@ -109,18 +103,9 @@ function BudgetTable({ rows, list, change }) {
         action,
         row.version &&
           h(
-            "details",
-            { style: { fontWeight: "normal" } },
-            h(
-              "summary",
-              { style: { cursor: "pointer" } },
-              t("precisionExample"),
-            ),
-            h(
-              "small",
-              { lang: "ko" },
-              precisionCatalog.order.templates[row.version].example,
-            ),
+            "small",
+            { className: "nk-row-example", lang: "ko" },
+            precisionCatalog.order.templates[row.version].example,
           ),
       ),
       h(
@@ -153,30 +138,6 @@ function BudgetTable({ rows, list, change }) {
     React.Fragment,
     null,
     h("small", null, t("comparisonHint")),
-    h(SubjectExample),
-    h(
-      "details",
-      { style: { marginBlock: 8 } },
-      h("summary", { style: { cursor: "pointer" } }, t("comparisonPositions")),
-      h("small", null, t("sample")),
-      h(
-        "p",
-        { lang: "ko" },
-        "가반은 나반보다 교실이 많고 학생은 적으며 교사 수는 같아요. 필수 표현은 ‘교실, 교사, 학생’입니다.",
-      ),
-      h("strong", null, t("comparisonByCondition")),
-      h(
-        "p",
-        { lang: "ko" },
-        "“같은 항목부터, 그다음은 더 적은 항목을 써 줘.” → 가반은 나반과 교사 수가 같고, 학생은 더 적으며, 교실은 더 많습니다.",
-      ),
-      h("strong", null, t("comparisonByList")),
-      h(
-        "p",
-        { lang: "ko" },
-        "“필수 표현의 목록 순서대로 써 줘.” → 가반은 나반보다 교실이 더 많고, 교사 수는 같으며, 학생은 더 적습니다.",
-      ),
-    ),
     h(
       "div",
       { style: { overflowX: "auto" } },
@@ -202,6 +163,30 @@ function BudgetTable({ rows, list, change }) {
           ),
         ),
         h("tbody", null, ...body),
+      ),
+    ),
+    h(SubjectExample),
+    h(
+      "section",
+      { style: { marginBlock: 8 } },
+      h("h5", null, t("comparisonPositions")),
+      h("small", null, t("sample")),
+      h(
+        "p",
+        { lang: "ko" },
+        "가반은 나반보다 교실이 많고 학생은 적으며 교사 수는 같아요. 필수 표현은 ‘교실, 교사, 학생’입니다.",
+      ),
+      h("strong", null, t("comparisonByCondition")),
+      h(
+        "p",
+        { lang: "ko" },
+        "“같은 항목부터, 그다음은 더 적은 항목을 써 줘.” → 가반은 나반과 교사 수가 같고, 학생은 더 적으며, 교실은 더 많습니다.",
+      ),
+      h("strong", null, t("comparisonByList")),
+      h(
+        "p",
+        { lang: "ko" },
+        "“필수 표현의 목록 순서대로 써 줘.” → 가반은 나반보다 교실이 더 많고, 교사 수는 같으며, 학생은 더 적습니다.",
       ),
     ),
   );

@@ -23,7 +23,7 @@ import {
 import { Review } from "./review.js";
 import { ImportSettings } from "./import.js";
 import { diagnosticsOf } from "../dist/v1/diagnostics.js";
-import { describe } from "./diagnostics.js";
+import { describe, ruleName } from "./diagnostics.js";
 import { schedule } from "./analysis.js";
 import { Scopes } from "./scopes.js";
 import React from "react";
@@ -42,10 +42,10 @@ const titlesFor = (t) => ({
 });
 const field = {
   color: "inherit",
-  background: "transparent",
+  background: "var(--nk-fill)",
   padding: "7px 10px",
-  border: "1px solid #8887",
-  borderRadius: 6,
+  border: 0,
+  borderRadius: 4,
 };
 const choicesFor = (t) =>
   Object.fromEntries(
@@ -117,7 +117,7 @@ function StyleSample({ scene, current, select }) {
     scene === "outage" &&
       h(
         "fieldset",
-        { style: { border: "1px solid #8886", borderRadius: 6, margin: 0 } },
+        null,
         h("legend", null, t("noticeFacts")),
         ...Object.keys(noticeFacts).map((id) =>
           h(
@@ -159,7 +159,7 @@ function QuickStyle({ doc, settings, change, select }) {
   return h(
     React.Fragment,
     null,
-    doc.reset && h("p", { role: "status" }, t("resetHelp")),
+
     select(
       t("preset"),
       current,
@@ -177,15 +177,7 @@ function QuickStyle({ doc, settings, change, select }) {
     current &&
       h(
         "div",
-        {
-          style: {
-            padding: "10px 12px",
-            borderLeft: "3px solid #7585e5",
-            background: "#7585e510",
-            borderRadius: 5,
-            marginBlock: 12,
-          },
-        },
+        { className: "nk-sample" },
         h("small", null, t("sample")),
         select(
           t("sampleScene"),
@@ -268,6 +260,7 @@ function Editor({ face, state }) {
       "label",
       {
         key: title,
+        className: "nk-choice",
         style: {
           display: "flex",
           justifyContent: "space-between",
@@ -331,10 +324,33 @@ function Editor({ face, state }) {
       busy(false);
     }
   }
+  const skipped = plan?.decisions.filter((d) => d.reason === "budget") ?? [];
+  const jump = (key, label) =>
+    h(
+      "button",
+      {
+        type: "button",
+        onClick: (e) => {
+          const target = e.currentTarget
+            .closest("[data-nk-panel]")
+            .querySelector("[data-nk-target=" + key + "]");
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ block: "start" });
+        },
+      },
+      t(label),
+    );
   return h(
     "section",
-    { style: { maxWidth: 660, margin: "12px auto", lineHeight: 1.5 } },
-    h("h4", null, t("stepBasic")),
+    { className: "nk-editor" },
+    doc?.schemaVersion === 1 &&
+      h(
+        "nav",
+        { className: "nk-jump", "aria-label": t("heading") },
+        jump("precisionTitle", "jumpPrecision"),
+        jump("stepScope", "jumpScope"),
+        jump("stepReview", "jumpReview"),
+      ),
     h(
       "fieldset",
       {
@@ -345,6 +361,7 @@ function Editor({ face, state }) {
         h(
           React.Fragment,
           null,
+          h("h4", { className: "nk-start" }, t("stepBasic")),
           h(
             "label",
             null,
@@ -355,6 +372,7 @@ function Editor({ face, state }) {
             }),
             t("enable"),
           ),
+          doc.reset && h("p", { role: "status" }, t("resetHelp")),
           h(QuickStyle, { doc, settings, change, select }),
           h(PrecisionPanel, {
             doc,
@@ -363,11 +381,15 @@ function Editor({ face, state }) {
             checked: pending ? null : checked,
           }),
           h(
-            "details",
-            { style: { marginBlock: 12 } },
-            h("summary", null, t("advanced")),
-            h("h4", null, t("stepScope")),
+            "section",
+            null,
+            h(
+              "h4",
+              { "data-nk-target": "stepScope", tabIndex: -1 },
+              t("stepScope"),
+            ),
             h("p", null, t("scopeGuide")),
+            h("h5", null, t("advanced")),
             ...["style", "format", "emoji", "mode"].map((k) =>
               select(titles[k], settings[k], optionLabels(t, labels[k]), (v) =>
                 change({ defaults: { ...doc.defaults, [k]: v } }),
@@ -395,9 +417,9 @@ function Editor({ face, state }) {
               (v) => change({ children: v }),
             ),
             h(
-              "details",
+              "section",
               null,
-              h("summary", null, t("priority")),
+              h("h5", null, t("priority")),
               ...optional.map((k) =>
                 select(
                   localized(t, meta[k].label),
@@ -420,10 +442,26 @@ function Editor({ face, state }) {
               select,
               titles,
             }),
-            h(CostSettings, { doc, change, select, budget, field, plan }),
           ),
         ),
-      draft && valid && h(Review, { before: original, after: valid }),
+      h(
+        "h4",
+        { "data-nk-target": "stepReview", tabIndex: -1 },
+        t("stepReview"),
+      ),
+      doc?.schemaVersion === 1 &&
+        h(CostSettings, { doc, change, select, budget, field, plan }),
+      skipped.length > 0 &&
+        h(
+          "p",
+          { role: "status" },
+          t("budget") +
+            " · " +
+            skipped.map((d) => ruleName(t, d.id)).join(", "),
+        ),
+      draft &&
+        valid &&
+        h(Review, { before: original, after: valid, showTitle: false }),
       original &&
         h(ImportSettings, {
           original,
@@ -456,45 +494,62 @@ function Editor({ face, state }) {
       h(
         "div",
         { className: "nk-actions" },
+        plan &&
+          h(
+            "div",
+            { className: "nk-usage", role: "status" },
+            h(
+              "strong",
+              null,
+              plan.enabled
+                ? t("globalPlan") + plan.used + " / " + plan.budget
+                : t("disabled"),
+            ),
+            skipped.length > 0 && jump("stepReview", "budget"),
+          ),
         h(
-          "button",
-          {
-            type: "button",
-            style: {
-              ...field,
-              background: "#4052bd",
-              borderColor: "transparent",
-              color: "#fff",
-              opacity: pending || !valid || !draft ? 0.5 : 1,
+          "div",
+          { className: "nk-buttons" },
+          h(
+            "button",
+            {
+              type: "button",
+              style: {
+                ...field,
+                background: "var(--nk-text)",
+                borderColor: "transparent",
+                color: "var(--nk-base)",
+                opacity: pending || !valid || !draft ? 0.5 : 1,
+              },
+              disabled: pending || !valid || !draft,
+              onClick: save,
             },
-            disabled: pending || !valid || !draft,
-            onClick: save,
-          },
-          t("apply"),
-        ),
-        h(
-          "button",
-          {
-            type: "button",
-            style: field,
-            onClick: () => {
-              setDraft(null);
-              setNotice("");
-            },
-          },
-          t("reload"),
-        ),
-        state.value?.previousDocument &&
+            t("apply"),
+          ),
           h(
             "button",
             {
               type: "button",
               style: field,
-              onClick: restore,
+              onClick: () => {
+                setDraft(null);
+                setNotice("");
+              },
             },
-            t("restore"),
+            t("reload"),
           ),
-        h("span", { role: "status" }, notice && t(notice)),
+          state.value?.previousDocument &&
+            h(
+              "button",
+              {
+                type: "button",
+                style: field,
+                onClick: restore,
+              },
+              t("restore"),
+            ),
+          notice && h("span", { role: "status" }, t(notice)),
+        ),
       ),
     ),
   );

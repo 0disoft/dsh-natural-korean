@@ -26,7 +26,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 Si tu gestor de paquetes aún no refleja la versión más reciente, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) e instálalo desde el directorio de descarga:
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.65.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.66.0.tgz
 ```
 
 ## Inicio rápido
@@ -71,9 +71,9 @@ En **Opciones de precisión**, los tres grupos opcionales empiezan desactivados:
 - **Respetar el orden de comparación solicitado**: Conserva el sentido de comparación y los términos pedidos. En **Versión de la instrucción** puedes elegir otras plantillas como **Expresiones obligatorias**, **Sujeto de comparación** y **Ambas**. **Sujeto de comparación** cambia el punto de vista sin garantizar el orden de salida; indica explícitamente el orden en el prompt cuando sea necesario.
 - **Usar oraciones completas cuando se soliciten**: Exige predicados en notas o medidas cuando se pidan oraciones (hay redacciones alternativas en **Versión de la instrucción**).
 
-Abre **Comparar presupuestos de instrucciones** para ver si cabe cada plantilla, qué reglas se perderían respecto al borrador, cuántos términos se omitirían y el presupuesto necesario para incluirlo todo. Si subes el límite con el botón de presupuesto, ese valor se conserva aunque luego desactives las opciones.
+Consulta **Comparar presupuestos de instrucciones** para ver si cabe cada plantilla, qué reglas se perderían respecto al borrador, cuántos términos se omitirían y el presupuesto necesario para incluirlo todo. Si subes el límite con el botón de presupuesto, ese valor se conserva aunque luego desactives las opciones.
 
-En el editor de proyectos y sesiones, abre **Instrucciones opcionales de este ámbito** para sobrescribir elementos concretos o selecciona **Heredar** para volver al valor superior.
+En el editor de proyectos y sesiones, usa **Instrucciones opcionales de este ámbito** para sobrescribir elementos concretos o selecciona **Heredar** para volver al valor superior.
 
 ### Ejemplos locales
 

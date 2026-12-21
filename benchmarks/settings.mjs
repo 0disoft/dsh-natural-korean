@@ -24,7 +24,7 @@ export async function measureSettings(editor, samples = 30) {
           new Promise((resolve, reject) => {
             const root = el.closest("section");
             const summary = () =>
-              [...root.querySelectorAll("summary")].find((s) =>
+              [...root.querySelectorAll("[data-nk-impact]")].find((s) =>
                 s.textContent.includes("변경되는 범위"),
               );
             const prior = summary();
@@ -35,7 +35,7 @@ export async function measureSettings(editor, samples = 30) {
               const elapsed = performance.now() - start;
               available ??= elapsed;
               const box = node.parentElement;
-              if (!box.open) node.click();
+
               if (
                 box.querySelectorAll(":scope > details").length ===
                 Math.min(n + 1, 50)

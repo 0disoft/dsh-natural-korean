@@ -7,7 +7,7 @@ export function CostSettings({ doc, change, select, budget, field, plan }) {
   return h(
     React.Fragment,
     null,
-    h("h4", null, t("cost")),
+
     h("p", null, t("budgetGuide")),
     plan &&
       h(

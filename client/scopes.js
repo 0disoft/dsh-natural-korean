@@ -27,19 +27,8 @@ const btn = (text, onClick, disabled = false) =>
     { type: "button", onClick, disabled, style: { margin: 4, padding: 5 } },
     text,
   );
-function Collapsible({ title, children }) {
-  const [open, setOpen] = React.useState(false);
-  return h(
-    "details",
-    {
-      style: { marginBlock: 10 },
-      onToggle: (e) => setOpen(e.currentTarget.open),
-    },
-    h("summary", null, title),
-    open && children,
-  );
-}
-const section = (title, ...children) => h(Collapsible, { title }, ...children);
+const section = (title, ...children) =>
+  h("section", null, h("h5", null, title), ...children);
 
 function BudgetNotice({ result, original, header, parent }) {
   const { profile, plan } = result;
@@ -321,43 +310,6 @@ function ScopePreview({ valid, original, select }) {
         tasks: Object.keys(valid.tasks ?? {}),
       }),
     notice && h("p", { role: "status" }, describe(t, notice)),
-    shared &&
-      section(
-        t("shared"),
-        (shared.excluded.glossary > 0 || include) &&
-          h(
-            "label",
-            null,
-            h("input", {
-              type: "checkbox",
-              checked: include,
-              onChange: (e) =>
-                share(e.target.checked ? { doc: valid, scope } : null),
-            }),
-            t("include"),
-          ),
-        h(
-          "p",
-          null,
-          t("shareSummary")
-            .replace("{count}", shared.excluded.instructions)
-            .replace(
-              "{terms}",
-              include
-                ? t("included")
-                : t("excludedCount").replace(
-                    "{count}",
-                    shared.excluded.glossary,
-                  ),
-            ),
-        ),
-        h("textarea", {
-          readOnly: true,
-          rows: 8,
-          style: { width: "100%" },
-          value: JSON.stringify(shared.profile, null, 2),
-        }),
-      ),
     preview &&
       h(
         React.Fragment,
@@ -400,6 +352,50 @@ function ScopePreview({ valid, original, select }) {
               " · " +
               d.cost,
           ),
+        ),
+      ),
+    shared &&
+      h(
+        "section",
+        null,
+        h("h5", null, t("shared")),
+        (shared.excluded.glossary > 0 || include) &&
+          h(
+            "label",
+            null,
+            h("input", {
+              type: "checkbox",
+              checked: include,
+              onChange: (e) =>
+                share(e.target.checked ? { doc: valid, scope } : null),
+            }),
+            t("include"),
+          ),
+        h(
+          "p",
+          null,
+          t("shareSummary")
+            .replace("{count}", shared.excluded.instructions)
+            .replace(
+              "{terms}",
+              include
+                ? t("included")
+                : t("excludedCount").replace(
+                    "{count}",
+                    shared.excluded.glossary,
+                  ),
+            ),
+        ),
+        h(
+          "details",
+          null,
+          h("summary", null, t("shared") + " (JSON)"),
+          h("textarea", {
+            readOnly: true,
+            rows: 8,
+            style: { width: "100%" },
+            value: JSON.stringify(shared.profile, null, 2),
+          }),
         ),
       ),
   );

@@ -1,5 +1,5 @@
 import { ComparisonBudgetPanel } from "./comparison-budget-panel.js";
-import { ruleName } from "./diagnostics.js";
+
 import React from "react";
 import { useText } from "./language.js";
 import { precisionCatalog, versionName, precisionOption } from "./precision.js";
@@ -9,7 +9,7 @@ import { budgetRange } from "../dist/v1/budget.js";
 const h = React.createElement;
 export function PrecisionPanel({ doc, change, budget, checked }) {
   const t = useText();
-  const [expanded, setExpanded] = React.useState(false);
+
   const list = Array.isArray(doc.instructions) ? doc.instructions : [];
   const options = Object.keys(precisionCatalog).map((key) => ({
     key,
@@ -19,24 +19,15 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
   const active = options.some((o) => o.selected);
   const full =
     plan?.enabled && active ? budgetPreview(profile, plan).fullBudget : 0;
-  const skipped = full
-    ? plan.decisions
-        .filter((d) => d.reason === "budget")
-        .map((d) => {
-          const option = options.find(
-            (o) => d.id === "instruction:" + o.id && o.selected,
-          );
-          return option ? t("precision_" + option.key) : ruleName(t, d.id);
-        })
-    : [];
   return h(
-    "details",
-    {
-      style: { marginBlock: 12 },
-      onToggle: (e) => setExpanded(e.currentTarget.open),
-    },
-    h("summary", null, t("precisionTitle")),
-    h("p", null, t("precisionHelp")),
+    "section",
+    { className: "nk-precision" },
+    h(
+      "h4",
+      { "data-nk-target": "precisionTitle", tabIndex: -1 },
+      t("precisionTitle"),
+    ),
+    h("p", { style: { whiteSpace: "pre-line" } }, t("precisionHelp")),
     ...options.map(
       ({
         key,
@@ -123,10 +114,6 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
             { style: { display: "block", marginInlineStart: 22 }, lang: "ko" },
             text,
           ),
-          key === "order" &&
-            expanded &&
-            !blocked &&
-            h(ComparisonBudgetPanel, { checked, list, change }),
           (blocked || (version && !canSwitch)) &&
             h("small", null, t("precisionBlocked")),
           selected &&
@@ -139,14 +126,18 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
         );
       },
     ),
-    skipped.length > 0 &&
-      h("p", { role: "status" }, t("budget") + " · " + skipped.join(", ")),
     full > plan?.budget &&
       full <= budgetRange.max &&
       h(
         "button",
-        { type: "button", onClick: () => change(budget.patch(full)) },
+        {
+          type: "button",
+          className: "nk-fit",
+          onClick: () => change(budget.patch(full)),
+        },
         t("precisionFit").replace("{count}", full),
       ),
+    !options.find((o) => o.key === "order").blocked &&
+      h(ComparisonBudgetPanel, { checked, list, change }),
   );
 }
