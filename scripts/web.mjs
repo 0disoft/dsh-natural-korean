@@ -75,6 +75,103 @@ try {
   await page.keyboard.press("Escape");
   await start.waitFor({ state: "hidden" });
 
+  const openSettings = async () => {
+    await page
+      .getByRole("button", { name: "Account menu", exact: true })
+      .click();
+    await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Natural Korean", exact: true })
+      .click();
+    await page
+      .locator('[role="dialog"] [data-nk-panel] select[data-nk-language]')
+      .waitFor();
+  };
+  const closeSettings = async () => {
+    await page.keyboard.press("Escape");
+    await page
+      .locator('[role="dialog"] [data-nk-panel]')
+      .waitFor({ state: "hidden" });
+  };
+  await openSettings();
+  const panel = page.locator('[role="dialog"] [data-nk-panel]');
+  await panel.locator("select[data-nk-language]").selectOption("ko");
+  await panel.getByRole("heading", { name: "한국어 문체 설정" }).waitFor();
+  await panel.getByRole("combobox", { name: "말투", exact: true }).waitFor();
+  const originalTheme = await page.evaluate(() =>
+    document.body.getAttribute("data-ds-dark-theme"),
+  );
+  for (const dark of [false, true]) {
+    await page.evaluate(
+      (value) => document.body.toggleAttribute("data-ds-dark-theme", value),
+      dark,
+    );
+    const controls = await panel
+      .locator("select, option")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const { color, backgroundColor, colorScheme } =
+            getComputedStyle(node);
+          return {
+            color,
+            backgroundColor,
+            colorScheme,
+            disabled: node.matches(":disabled"),
+          };
+        }),
+      );
+    assert.ok(controls.length > 10);
+    for (const { color, backgroundColor, colorScheme, disabled } of controls) {
+      assert.equal(colorScheme, dark ? "dark" : "light");
+      assert.notEqual(color, backgroundColor);
+      assert.notEqual(backgroundColor, "rgba(0, 0, 0, 0)");
+      if (!disabled) {
+        const luminance = (rgb) =>
+          rgb
+            .match(/\d+/g)
+            .slice(0, 3)
+            .map((n) => Number(n) / 255)
+            .map((v) =>
+              v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+            )
+            .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const fg = luminance(color),
+          bg = luminance(backgroundColor);
+        assert.ok((Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05) >= 4.5);
+        assert.equal(fg > bg, dark);
+      }
+    }
+  }
+  if (process.env.NK_SETTINGS_CAPTURE) {
+    for (const code of ["en", "es", "fr", "zh", "hi", "ko"]) {
+      await panel.locator("select[data-nk-language]").selectOption(code);
+      const { ui } = JSON.parse(
+        readFileSync("locale/" + code + ".json", "utf8"),
+      );
+      await panel
+        .getByRole("heading", { name: ui.heading, exact: true })
+        .waitFor();
+      await panel.evaluate((element) => {
+        element.parentElement.scrollTop = 0;
+      });
+      await page
+        .locator('[role="dialog"]:has([data-nk-panel])')
+        .screenshot({
+          path: join(
+            process.env.NK_SETTINGS_CAPTURE,
+            "settings-" + code + ".png",
+          ),
+        });
+    }
+  }
+  await page.evaluate((previous) => {
+    if (previous === null) document.body.removeAttribute("data-ds-dark-theme");
+    else document.body.setAttribute("data-ds-dark-theme", previous);
+  }, originalTheme);
+  await closeSettings();
+  console.log(
+    "Verified Settings navigation and dropdown colors in both themes",
+  );
   await page.getByText("Plugins", { exact: true }).first().click();
   const icon = readFileSync("icon.svg", "base64");
   const image = page
@@ -157,7 +254,7 @@ try {
     .waitFor();
   if (process.env.NK_CAPTURE)
     await language
-      .locator("xpath=../..")
+      .locator("xpath=../../..")
       .screenshot({ path: process.env.NK_CAPTURE });
   console.log("Verified draft preservation across six interface languages");
   const precisionPanel = page.locator("details").filter({
@@ -798,7 +895,7 @@ try {
   for (let i = 0; i < 150 && !saved(); i++) await sleep(100);
   if (!saved()) throw Error("말투 변경이 프로필에 저장되지 않았습니다.");
   await page.getByRole("button", { name: "Back to plugins" }).click();
-  await page.getByRole("button", { name: "View Natural Korean" }).click();
+  await openSettings();
   await tone.waitFor();
   for (let i = 0; i < 100 && (await tone.inputValue()) !== "polite"; i++)
     await sleep(100);
@@ -829,7 +926,7 @@ try {
       ?.querySelector("textarea");
     return box && JSON.parse(box.value).revision === revision + 1;
   }, persisted.revision);
-  await page.getByRole("button", { name: "Back to plugins" }).click();
+  await closeSettings();
   await page.getByRole("button", { name: "View Natural Korean" }).click();
   await tone.waitFor();
   const restored = JSON.parse(await editor.inputValue());

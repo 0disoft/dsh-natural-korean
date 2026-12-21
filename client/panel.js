@@ -271,6 +271,7 @@ function Editor({ face, state }) {
         style: {
           display: "flex",
           justifyContent: "space-between",
+          alignItems: "center",
           flexWrap: "wrap",
           gap: 6,
           marginBlock: 7,
@@ -280,7 +281,7 @@ function Editor({ face, state }) {
       h(
         "select",
         {
-          style: { ...field, minWidth: 148, maxWidth: "100%" },
+          style: { minWidth: 148 },
           value,
           onChange: (e) => set(e.target.value),
         },
@@ -333,11 +334,13 @@ function Editor({ face, state }) {
   return h(
     "section",
     { style: { maxWidth: 660, margin: "12px auto", lineHeight: 1.5 } },
-    h("h3", null, t("heading")),
     h("h4", null, t("stepBasic")),
     h(
       "fieldset",
-      { style: { border: 0, padding: 0 }, disabled: saving || !state.writable },
+      {
+        style: { border: 0, padding: 0, minWidth: 0, margin: 0 },
+        disabled: saving || !state.writable,
+      },
       doc?.schemaVersion === 1 &&
         h(
           React.Fragment,
@@ -451,46 +454,48 @@ function Editor({ face, state }) {
               t("invalid") + " " + describe(t, issue),
             ),
       h(
-        "button",
-        {
-          type: "button",
-          style: {
-            ...field,
-            marginTop: 16,
-            marginRight: 8,
-            background: "#4052bd",
-            borderColor: "transparent",
-            color: "#fff",
-            opacity: pending || !valid || !draft ? 0.5 : 1,
-          },
-          disabled: pending || !valid || !draft,
-          onClick: save,
-        },
-        t("apply"),
-      ),
-      h(
-        "button",
-        {
-          type: "button",
-          style: field,
-          onClick: () => {
-            setDraft(null);
-            setNotice("");
-          },
-        },
-        t("reload"),
-      ),
-      state.value?.previousDocument &&
+        "div",
+        { className: "nk-actions" },
         h(
           "button",
           {
             type: "button",
-            style: { ...field, marginLeft: 8 },
-            onClick: restore,
+            style: {
+              ...field,
+              background: "#4052bd",
+              borderColor: "transparent",
+              color: "#fff",
+              opacity: pending || !valid || !draft ? 0.5 : 1,
+            },
+            disabled: pending || !valid || !draft,
+            onClick: save,
           },
-          t("restore"),
+          t("apply"),
         ),
-      h("p", { role: "status" }, notice && t(notice)),
+        h(
+          "button",
+          {
+            type: "button",
+            style: field,
+            onClick: () => {
+              setDraft(null);
+              setNotice("");
+            },
+          },
+          t("reload"),
+        ),
+        state.value?.previousDocument &&
+          h(
+            "button",
+            {
+              type: "button",
+              style: field,
+              onClick: restore,
+            },
+            t("restore"),
+          ),
+        h("span", { role: "status" }, notice && t(notice)),
+      ),
     ),
   );
 }
@@ -508,6 +513,17 @@ export function apply(ctx) {
   function Panel() {
     return h(LanguagePicker, null, h(Content));
   }
+  ctx.slots.inject("settings.section", () =>
+    ctx.slots.register(
+      {
+        name: "settings.section",
+        id: "dsh-natural-korean",
+        order: 90,
+        label: () => "Natural Korean",
+      },
+      Panel,
+    ),
+  );
   ctx.slots.inject("plugins.bundle.config", () =>
     ctx.slots.register(
       { name: "plugins.bundle.config", key: "dsh-natural-korean" },

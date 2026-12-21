@@ -53,7 +53,7 @@ jobs:
       - run: npm pack --ignore-scripts
       - shell: bash
         run: node scripts/smoke.mjs .local/host/node_modules/@deepseek-ai/dsh/lib/bin.js dsh-natural-korean-*.tgz
-      - if: runner.os == 'Linux'
+      - if: runner.os == 'Linux' || runner.os == 'Windows'
         shell: bash
         run: node scripts/web.mjs .local/host/node_modules/@deepseek-ai/dsh/lib/bin.js dsh-natural-korean-*.tgz
   upstream:

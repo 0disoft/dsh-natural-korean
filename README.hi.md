@@ -26,12 +26,12 @@ dsh plugin --profile web add dsh-natural-korean@latest
 यदि पैकेज मैनेजर में नया रिलीज़ अभी उपलब्ध नहीं है, तो [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) से आर्काइव डाउनलोड करें और डाउनलोड निर्देशिका से यह कमांड चलाएँ:
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.64.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.65.0.tgz
 ```
 
 ## त्वरित शुरुआत
 
-1. DeepSeek Harness पुनः आरंभ करें और **Plugins → Natural Korean** खोलें।
+1. DeepSeek Harness पुनः आरंभ करें और **Settings → Natural Korean** खोलें।
 2. एक **शैली प्रीसेट** चुनें और अंतर्निर्मित कोरियाई उदाहरणों की तुलना करें। इंटरफ़ेस भाषा बदलने पर कोरियाई निर्देश और उदाहरण नहीं बदलते।
 3. **सेटिंग्स लागू करें** चुनें और नई चैट में `/natural-korean` चलाकर उस सत्र के लिए तैयार निर्देश देखें।
 

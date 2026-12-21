@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.65.0
+
+- Open Natural Korean from the main Settings menu. The plugin detail page still opens the same editor and uses the same saved configuration.
+- Match native dropdown text and backgrounds to the Harness theme, including the options shown in desktop menus.
+- Keep the action buttons within reach while scrolling through long settings on larger screens.
+
 ## v1.64.0
 
 - Prepare and check the six wording studies from versions 1.58 through 1.63 together. The offline suite reports the remaining call budget across ten trials.

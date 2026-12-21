@@ -26,12 +26,12 @@ dsh plugin --profile web add dsh-natural-korean@latest
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and install it from the download directory:
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.64.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.65.0.tgz
 ```
 
 ## Quick start
 
-1. Restart DeepSeek Harness and open **Plugins → Natural Korean**.
+1. Restart DeepSeek Harness and open **Settings → Natural Korean**.
 2. Pick a **Style preset** and compare the built-in Korean examples. Changing the interface language leaves the Korean instructions and examples intact.
 3. Select **Apply settings**, then run `/natural-korean` in a new chat to inspect the instructions assembled for that session.
 
