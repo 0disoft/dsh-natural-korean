@@ -2,89 +2,101 @@
 
 [English](README.md) · [한국어](README.ko.md) · [简体中文](README.zh-Hans.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md)
 
-Définissez le style d'écriture de DeepSeek Harness en coréen. Utilisez un ton conversationnel pour le chat, une formulation concise pour les revues de code et un langage formel pour les communications clients. Enregistrez ces choix par projet ou par session.
+Plugin DeepSeek Harness permettant de configurer le style rédactionnel, le ton et la terminologie en coréen par projet ou par session.
 
-Natural Korean ajoute des instructions au prompt système avant que le modèle ne réponde. Il demande au modèle de préserver le code, les commandes, les citations, les nombres et les termes techniques. Le plugin n'effectue aucun appel supplémentaire au modèle et laisse la réponse générée intacte.
+Natural Korean ajoute des instructions au prompt système avant que le modèle ne réponde et lui demande de préserver le code, les commandes, les citations, les nombres et les termes techniques. Il n’effectue aucun appel supplémentaire au modèle et ne modifie pas la réponse générée.
+
+## Fonctionnalités
+
+- **Préréglages de style** : modifiez le ton, la longueur de réponse et le type de document par défaut sans écraser les instructions personnelles, le glossaire ni les réglages par projet.
+- **Configuration par portée** : superposez les valeurs globales, profils réutilisables, projets (par chemin absolu), préréglages de tâches et sessions avec héritage et délégation aux sous-agents.
+- **Glossaires et budgets** : conservez des termes d’origine ou indiquez une formulation coréenne préférée, avec les modes d’allocation `all`, `styleFirst` et `priority`.
+- **Options de précision** : activez de manière facultative les consignes sur les rôles, l’ordre et le sujet de comparaison ainsi que les phrases complètes, globalement ou par portée, avec aperçu du budget.
+- **Exemples locaux** : comparez les styles et scénarios à l’aide d’exemples coréens rédigés à l’avance qui n’appellent pas le modèle et ne modifient pas le brouillon.
+- **Diagnostic, CLI et API** : inspectez les règles actives, les coûts et l’origine des paramètres dans le chat, ou validez, prévisualisez, comparez, archivez et migrez vos configurations hors ligne via la CLI `natural-korean` et l’API JavaScript.
 
 ## Installation
 
-Vous avez besoin de Node.js 22.18 ou ultérieur, de pnpm dans votre PATH et de DeepSeek Harness 0.2.2-rc.5 ou ultérieur. Le plugin ne fixe aucune limite de version supérieure. Avant de mettre à niveau, conservez une copie de votre package précédent et du fichier `cordis.patch.yml` du profil.
+Prérequis : Node.js 22.18 ou ultérieur, `pnpm` dans votre `PATH` et DeepSeek Harness `0.2.2-rc.5` ou ultérieur (aucune limite supérieure). Avant toute mise à niveau, sauvegardez le package précédent et le fichier `cordis.patch.yml` du profil.
 
 ```sh
 dsh plugin --profile web add dsh-natural-korean@latest
 ```
 
-Si votre gestionnaire de packages retarde les nouvelles versions, téléchargez l'archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et exécutez la commande suivante depuis le répertoire de téléchargement.
+Si votre gestionnaire de packages n’a pas encore indexé la dernière version, téléchargez l’archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et lancez la commande depuis le dossier de téléchargement :
 
 ```sh
 dsh plugin --profile web add ./dsh-natural-korean-1.64.0.tgz
 ```
 
-## Choisir un style
+## Démarrage rapide
 
 1. Redémarrez DeepSeek Harness et ouvrez **Plugins → Natural Korean**.
-2. Choisissez un **Préréglage de style** et comparez les exemples intégrés. Changer la langue de l'interface laisse intactes les instructions et les exemples en coréen.
-3. Sélectionnez **Appliquer les paramètres**. Dans un nouveau chat, exécutez `/natural-korean` pour inspecter les instructions de cette session.
-
-Dans **Situation illustrée**, comparez cinq styles pour annoncer une maintenance, faire vérifier un devis, signaler une panne aux clients ou rendre compte d’une vérification. Les exemples sont rédigés à l’avance. Changer de situation préserve le brouillon sans appeler le modèle.
-
-Dans **Demander la vérification d’un devis**, changez séparément le destinataire et le canal. Comparez le message et l’e-mail pour un collègue ou un partenaire commercial. Le délai de vérification des quantités et des prix unitaires reste le même.
-
-Dans l’exemple de panne, indiquez si la cause est en cours de recherche ou si un nouvel avis est prévu après le rétablissement. Chaque fait sélectionné apparaît dans la demande et dans l’avis. Les réglages restent inchangés.
-
-Dans **Exemple de rapport**, comparez les deux étapes de validation. À 7 h, le premier exemple signale que la validation est en attente. Dans le second, l’équipe a validé les fichiers à 7 h.
-
-Dans **Alléger les formulations**, changez l’**État de l’action**. Comparez le renvoi effectué et le renvoi prévu. Les exemples évitent les répétitions tout en précisant qui renvoie les avis et à quelle heure.
-
-Dans **Options de précision**, activez séparément le rôle des personnes, l’ordre de comparaison et les phrases complètes. Ces trois options sont désactivées par défaut. Vérifiez les omissions dans l’aperçu global. Le bouton de budget augmente la limite pour inclure toutes les consignes globales. Désélectionner les options conserve cette limite.
-
-Dans **Version de la consigne**, choisissez selon votre objectif. Chaque libellé indique la version d’origine. Les options d’ordre de comparaison et de phrases complètes utilisent v1.49 à l’activation. Vous pouvez revenir à v1.48. Vos choix enregistrés sont conservés.
-
-Dans l’éditeur de projets et de sessions, ouvrez **Consignes facultatives pour cette portée**. Sélectionnez **Hériter** pour rétablir la valeur héritée de cette seule consigne. Vérifiez dans l’aperçu quelles consignes tiennent dans le budget du projet et de la session réunis.
-
-Pour les comparaisons, v1.50 propose les termes imposés, le sujet de la comparaison ou les deux. Dépliez un exemple en coréen dans le tableau des budgets avant de choisir. Les exemples restent sur votre appareil et ne sont pas envoyés au modèle.
-
-Choisissez le sujet de la comparaison pour changer de point de vue. L’ordre de sortie reste incertain. Précisez quel attribut vient en premier et si l’ordre de la liste est obligatoire.
-
-Ouvrez **Comparer les budgets des consignes** pour vérifier si chaque option tient dans le budget, les règles perdues par rapport au brouillon, le nombre de termes omis et le budget requis pour tout inclure. Choisir une ligne change uniquement la consigne du brouillon.
-
-Dans l’aperçu du budget, ouvrez **Ordre de trois éléments**. Comparez le résultat obtenu en fixant les deux premières positions avec celui qui suit l’ordre explicite de la liste.
-
-Ouvrez **Chiffres et sujet de la comparaison** puis choisissez **Changer de sujet**. Le sens de la comparaison change. Le nombre de candidats de chaque classe reste le même et les capacités restent égales. Cet exemple ne modifie pas vos réglages.
+2. Choisissez un **Préréglage de style** et comparez les exemples intégrés en coréen. Changer la langue de l’interface laisse les instructions et exemples en coréen inchangés.
+3. Sélectionnez **Appliquer les paramètres**, puis exécutez `/natural-korean` dans un nouveau chat pour inspecter les instructions assemblées pour cette session.
 
 ![Paramètres de Natural Korean dans DeepSeek Harness](docs/images/settings-fr.png)
 
-| Préréglage | Ton | Longueur de réponse | Type de document |
+| Préréglage | Ton | Longueur de la réponse | Type de document |
 | --- | --- | --- | --- |
 | Naturel | Automatique | Automatique | Général |
 | Conversation amicale | Conversationnel poli | Automatique | Général |
 | Développement concis | Automatique | Concis | Développement |
-| Correspondance professionnelle | Formel poli | Automatique | Entreprise |
+| Correspondance professionnelle | Poli formel | Automatique | Professionnel |
 | Rédaction naturelle | Automatique | Détaillé | Rédaction |
 
-Un préréglage ne modifie que ces trois valeurs par défaut. Vos instructions personnelles, votre glossaire et vos remplacements par projet restent en place. Choisissez **Recharger** pour abandonner un brouillon non enregistré. **Charger les paramètres précédents** ouvre la dernière sauvegarde enregistrée pour examen. Appliquez-la pour créer une nouvelle révision.
+Les préréglages ne modifient que le ton, la longueur de réponse et le type de document. Vos instructions personnelles, votre glossaire et vos réglages par projet sont conservés.
 
-Après une mise à jour, ouvrez **Importer des réglages** pour vérifier une ancienne sauvegarde JSON avec les règles actuelles. Vérifiez les exclusions et les portées concernées. **Remplacer le brouillon** ne modifie que l’éditeur. Appliquez les réglages pour les enregistrer.
+Utilisez **Recharger** pour abandonner un brouillon non enregistré, **Charger les paramètres précédents** pour examiner la dernière sauvegarde avant de créer une nouvelle révision, et **Importer des réglages** pour vérifier une ancienne archive JSON avec les règles actuelles (**Remplacer le brouillon** la charge dans l’éditeur, puis **Appliquer les paramètres** enregistre).
 
-## Personnaliser un projet
+## Configuration
 
-Sous **Paramètres avancés**, ouvrez **Projets, sessions et profils**. Ajoutez le chemin absolu d'un projet et choisissez un profil ou définissez des règles individuelles. Par exemple, conservez `Codex` non traduit et utilisez un terme coréen préféré pour `Repository`. Par défaut, le glossaire est inclus en entier s’il tient dans le budget. Choisissez **Règles de style en premier** pour préserver le style ou **Termes importants en premier** pour inclure les entrées qui tiennent par ordre de priorité. Vérifiez les omissions et le budget supplémentaire avant d’enregistrer.
+### Projets, sessions et glossaires
 
-Avant d’enregistrer, développez un périmètre concerné pour comparer les règles enregistrées et proposées. Sélectionnez le sous-agent et renseignez la session parente de premier niveau pour vérifier la délégation. Le budget supplémentaire estimé couvre toutes les consignes applicables.
+Ouvrez **Paramètres avancés → Projets, sessions et profils** pour ajouter des chemins absolus de projet, associer des profils réutilisables, lier des préréglages de tâches ou remplacer des règles par portée.
 
-Pour voir quels paramètres ont pris effet, exécutez ces commandes dans le chat.
+Dans un glossaire, laissez la traduction vide pour conserver le terme original (par exemple `Codex`) ou indiquez la formulation coréenne souhaitée (par exemple `Repository`). Trois modes d’allocation du budget sont disponibles :
 
-| Commande | Ce qu'elle affiche |
+- **Glossaire complet en premier (par défaut)** : inclut tout le glossaire avant les règles de style facultatives s’il tient dans le budget.
+- **Règles de style en premier** : alloue d’abord les règles de style facultatives, puis inclut tout le glossaire si l’espace restant suffit.
+- **Termes importants en premier** : retient dans l’ordre de la liste les entrées marquées comme importantes qui tiennent, puis les autres entrées qui tiennent.
+
+Avant d’enregistrer, dépliez les portées concernées pour comparer les règles enregistrées et proposées, ou passez l’aperçu en sous-agent avec un parent racine pour vérifier la délégation. Le budget supplémentaire estimé couvre toutes les consignes applicables.
+
+### Options de précision
+
+Dans **Options de précision**, les trois groupes facultatifs sont désactivés par défaut :
+
+- **Préserver le rôle de chaque personne** : conserve propriétaires, dépositaires, expéditeurs et destinataires sans les inverser.
+- **Respecter l’ordre de comparaison demandé** : préserve le sens de la comparaison et les termes demandés. **Version de la consigne** permet de choisir d’autres modèles tels que **Termes imposés**, **Sujet de la comparaison** et **Les deux**. **Sujet de la comparaison** change de point de vue sans garantir l’ordre de sortie ; précisez l’ordre dans le prompt si nécessaire.
+- **Rédiger des phrases complètes sur demande** : impose un prédicat pour les notes ou mesures lorsqu’une phrase complète est demandée (d’autres formulations sont disponibles sous **Version de la consigne**).
+
+Ouvrez **Comparer les budgets des consignes** pour voir si chaque modèle tient dans le budget, quelles règles seraient perdues par rapport au brouillon, combien de termes seraient omis et le budget requis pour tout inclure. Relever la limite avec le bouton de budget conserve cette valeur même si vous désactivez ensuite les options.
+
+Dans l’éditeur de projet ou de session, ouvrez **Consignes facultatives pour cette portée** pour remplacer un élément précis ou sélectionnez **Hériter** afin de rétablir la valeur parente.
+
+### Exemples locaux
+
+Le sélecteur **Situation illustrée** (maintenance du serveur, vérification d’un devis, panne client, suivi de vérification, allègement des formulations) et ses contrôles de destinataire, canal, faits, état d’approbation, état de l’action, ordre de trois éléments et changement de sujet affichent uniquement du texte coréen préécrit en local. Ils ne modifient jamais le brouillon, n’appellent pas le modèle et n’entrent pas dans les prompts.
+
+## Diagnostic
+
+Exécutez ces commandes dans le chat pour examiner les instructions assemblées pour la session en cours :
+
+| Commande | Ce qu’elle affiche |
 | --- | --- |
-| `/natural-korean detail` | Instructions sélectionnées et omises |
-| `/natural-korean cost` | Coût estimé du prompt par règle |
-| `/natural-korean sources` | Origine des paramètres actifs |
+| `/natural-korean` | Résumé du plan actif, utilisation du budget et état d’assemblage |
+| `/natural-korean detail` | Consignes sélectionnées et omises avec origines et coûts |
+| `/natural-korean cost` | Décision par règle et coût estimé du prompt |
+| `/natural-korean sources` | Chaîne d’héritage et origine de chaque paramètre actif |
 
-Ces commandes reconstruisent le prompt actuel. Elles ne peuvent pas confirmer si le modèle l'a suivi.
+Ces commandes reconstruisent le prompt localement et ne permettent pas de confirmer si le modèle l’a suivi.
+
+Pour valider, prévisualiser, comparer, analyser l’impact, migrer, archiver, restaurer ou importer des sauvegardes entre ensembles de règles hors ligne, utilisez la CLI `natural-korean` (`validate`, `preview`, `diff`, `impact`, `migrate`, `archive`, `restore`, `import-preview`, `import-settings`, etc.) ou l’API JavaScript exportée par `dsh-natural-korean`. Consultez [Configuration et migration](docs/migration.md) pour les détails et exemples.
 
 ## Confidentialité et coût
 
-Le plugin ne collecte pas les transcriptions de chat. Les instructions sélectionnées et les termes du glossaire peuvent parvenir à votre fournisseur de modèle via le prompt de l'hôte. N'incluez pas de secrets dans les paramètres ni dans les sauvegardes. Les instructions comptent dans l'utilisation en entrée.
+Le plugin ne collecte pas les transcriptions de chat. Les instructions sélectionnées et les entrées du glossaire peuvent parvenir à votre fournisseur de modèle via le prompt système de l’hôte et comptent dans la consommation en entrée. Ne placez aucun secret dans les paramètres ni dans les sauvegardes.
 
 ## Supprimer
 
@@ -93,5 +105,7 @@ dsh plugin --profile web remove dsh-natural-korean
 ```
 
 ## Documentation
+
+Consultez le [guide de contribution](https://github.com/0disoft/dsh-natural-korean/blob/main/CONTRIBUTING.md) pour les règles de rédaction en anglais et le processus de publication.
 
 [Premiers pas et dépannage](docs/getting-started.md) · [Configuration et migration](docs/migration.md) · [Architecture](docs/architecture.md) · [Vérification](docs/verification.md) · [Projets en amont](docs/upstream.md) · [Journal des modifications](CHANGELOG.md) · [Licence MIT](LICENSE)

@@ -2,89 +2,101 @@
 
 [English](README.md) · [한국어](README.ko.md) · [简体中文](README.zh-Hans.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md)
 
-Configura cómo escribe DeepSeek Harness en coreano. Usa un tono conversacional en el chat, una redacción concisa en las revisiones de código y un lenguaje formal en los avisos a clientes. Guarda esas preferencias por proyecto o por sesión.
+Plugin de DeepSeek Harness para configurar el estilo de escritura, el tono y la terminología en coreano por proyecto o por sesión.
 
-Natural Korean añade instrucciones al prompt del sistema antes de que responda el modelo. Le pide que conserve el código, los comandos, el texto citado, los números y los términos técnicos. El plugin no realiza llamadas adicionales al modelo y deja intacta la respuesta generada.
+Natural Korean añade instrucciones al prompt del sistema antes de que responda el modelo y le pide conservar el código, los comandos, el texto citado, los números y los términos técnicos. No realiza llamadas adicionales al modelo ni modifica las respuestas generadas.
+
+## Funciones
+
+- **Preajustes de estilo**: Ajusta el tono, la extensión y el tipo de documento predeterminados sin sobrescribir instrucciones personales, glosarios ni excepciones por proyecto.
+- **Configuración por ámbito**: Combina valores globales, perfiles reutilizables, proyectos (por ruta absoluta), preajustes de tareas y sesiones con herencia y delegación a subagentes.
+- **Glosarios y presupuestos**: Conserva términos originales o define traducciones coreanas preferidas con los modos de asignación `all`, `styleFirst` y `priority`.
+- **Opciones de precisión**: Activa instrucciones opcionales sobre roles, orden y sujeto de comparación, y oraciones completas a nivel global o por ámbito, con vista previa del presupuesto.
+- **Ejemplos locales**: Compara estilos y escenarios con textos en coreano escritos de antemano que no llaman al modelo ni modifican el borrador.
+- **Diagnóstico, CLI y API**: Consulta las reglas activas, el coste y el origen de los ajustes en el chat, o valida, previsualiza, compara, archiva y migra configuraciones sin conexión con la CLI `natural-korean` y la API de JavaScript.
 
 ## Instalación
 
-Necesitas Node.js 22.18 o posterior, pnpm en el PATH y DeepSeek Harness 0.2.2-rc.5 o posterior. El plugin no establece un límite superior de versión. Antes de actualizar, guarda una copia de tu paquete anterior y del `cordis.patch.yml` del perfil.
+Requisitos: Node.js 22.18 o posterior, `pnpm` en el `PATH` y DeepSeek Harness `0.2.2-rc.5` o posterior (sin límite superior de versión). Haz una copia de seguridad del paquete anterior y del `cordis.patch.yml` del perfil antes de actualizar.
 
 ```sh
 dsh plugin --profile web add dsh-natural-korean@latest
 ```
 
-Si tu gestor de paquetes retrasa las versiones nuevas, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) y ejecuta el siguiente comando desde el directorio de descarga.
+Si tu gestor de paquetes aún no refleja la versión más reciente, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) e instálalo desde el directorio de descarga:
 
 ```sh
 dsh plugin --profile web add ./dsh-natural-korean-1.64.0.tgz
 ```
 
-## Elige un estilo
+## Inicio rápido
 
 1. Reinicia DeepSeek Harness y abre **Plugins → Natural Korean**.
-2. Elige un **Preajuste de estilo** y compara los ejemplos integrados. Cambiar el idioma de la interfaz deja intactas las instrucciones y los ejemplos en coreano.
-3. Selecciona **Aplicar ajustes**. En un chat nuevo, ejecuta `/natural-korean` para revisar las instrucciones de esa sesión.
+2. Elige un **Preajuste de estilo** y compara los ejemplos integrados en coreano. Cambiar el idioma de la interfaz no afecta las instrucciones ni los ejemplos en coreano.
+3. Selecciona **Aplicar ajustes** y ejecuta `/natural-korean` en un chat nuevo para inspeccionar las instrucciones ensambladas para esa sesión.
 
-En **Situación del ejemplo**, compara cinco estilos para un aviso de mantenimiento, la revisión de un presupuesto, un aviso de incidencia o un informe de revisión. Los textos están escritos de antemano. Cambiar de situación conserva el borrador y no consulta al modelo.
+![Ajustes de Natural Korean en DeepSeek Harness](docs/images/settings-es.png)
 
-En **Pedir que revisen un presupuesto**, cambia el destinatario y el canal por separado. Compara el chat y el correo para un colega o un contacto comercial. La solicitud de revisar las cantidades y los precios unitarios mantiene el mismo plazo.
-
-En el ejemplo de incidencia, selecciona si se está investigando la causa o si se avisará al restablecer el servicio. Cada dato se añade a la solicitud y al aviso de ejemplo. Las casillas no cambian los ajustes.
-
-En **Ejemplo de informe**, compara los dos estados de aprobación. En el primero, a las 7 de la mañana la aprobación seguía pendiente. En el segundo, el equipo aprobó los archivos a esa hora.
-
-En **Eliminar redundancias**, cambia el **Estado de la acción**. Compara un reenvío completado con otro previsto. Los ejemplos conservan el equipo responsable y la hora sin repetir la misma idea.
-
-En **Opciones de precisión**, puedes activar por separado los roles de las personas, el orden de comparación y las oraciones completas. Las tres opciones están desactivadas inicialmente. Consulta la vista previa global para ver las omisiones. El botón de presupuesto aumenta el límite para incluir todas las instrucciones globales. Desmarcar las opciones conserva ese límite.
-
-En **Versión de la instrucción**, elige según tu objetivo. Cada opción indica la versión en la que apareció. Al activar el orden de comparación o las oraciones completas se usa v1.49. Puedes volver a v1.48. Se conservan los ajustes guardados.
-
-En el editor de proyectos y sesiones, abre **Instrucciones opcionales de este ámbito**. Elige **Heredar** para recuperar el valor anterior de una sola instrucción. Comprueba en la vista previa qué instrucciones caben al combinar proyecto y sesión.
-
-Para las comparaciones, v1.50 permite elegir expresiones obligatorias, sujeto de comparación o ambas opciones. Despliega un ejemplo en coreano en la tabla de presupuestos antes de elegir. Los ejemplos se muestran localmente y no se envían al modelo.
-
-Usa el sujeto de comparación cuando cambies de perspectiva. El orden de salida no está garantizado. Indica qué atributo va primero y si debe respetarse el orden de la lista.
-
-Abre **Comparar presupuestos de instrucciones** para ver si cabe cada opción, qué reglas se perderían respecto al borrador, cuántos términos se omitirían y el presupuesto necesario para incluir todo. Elegir una fila solo cambia la instrucción del borrador.
-
-Abre **Orden de tres elementos** en la vista previa del presupuesto para comparar dos formas de ordenar los mismos términos según las condiciones de las dos primeras posiciones o el orden explícito de la lista.
-
-Abre **Cifras y sujeto de la comparación** y pulsa **Cambiar el sujeto**. La dirección de la comparación cambia, pero cada clase conserva su número de solicitantes y ambas tienen las mismas plazas. El ejemplo no modifica los ajustes.
-
-![Natural Korean settings in DeepSeek Harness](docs/images/settings-es.png)
-
-| Ajuste predefinido | Tono | Longitud de la respuesta | Tipo de documento |
+| Ajuste predefinido | Tono | Extensión de la respuesta | Tipo de documento |
 | --- | --- | --- | --- |
 | Natural | Automático | Automático | General |
 | Conversación amistosa | Conversacional cortés | Automático | General |
 | Desarrollo conciso | Automático | Conciso | Desarrollo |
-| Comunicación profesional | Formal cortés | Automático | Empresarial |
+| Comunicación profesional | Cortés formal | Automático | Empresarial |
 | Redacción natural | Automático | Detallado | Redacción |
 
-Un ajuste predefinido solo cambia estos tres valores predeterminados. Tus instrucciones personales, tu glosario y las excepciones por proyecto se mantienen. Elige **Recargar** para descartar un borrador sin guardar. **Cargar ajustes anteriores** abre la última copia de seguridad guardada para revisarla. Aplícala para crear una nueva revisión.
+Los preajustes solo modifican el tono, la extensión de la respuesta y el tipo de documento. Las instrucciones personales, los glosarios y las excepciones por proyecto se mantienen intactos.
 
-Tras actualizar, abre **Importar ajustes** para revisar una copia JSON con las reglas actuales. Comprueba las exclusiones y los ámbitos afectados. **Reemplazar borrador** solo modifica el editor. Aplica los ajustes para guardarlos.
+Usa **Recargar** para descartar un borrador sin guardar, **Cargar ajustes anteriores** para revisar la última copia guardada antes de aplicar una nueva revisión e **Importar ajustes** para comprobar una copia JSON antigua con las reglas actuales (pulsa **Reemplazar borrador** para cargarla en el editor y luego **Aplicar ajustes** para guardarla).
 
-## Personaliza un proyecto
+## Configuración
 
-En **Ajustes avanzados**, abre **Proyectos, sesiones y perfiles**. Añade la ruta absoluta de un proyecto y elige un perfil o establece reglas individuales. Por ejemplo, deja `Codex` sin traducir y usa el término coreano que prefieras para `Repository`. Por defecto, el glosario solo se incluye si cabe completo. Elige **Reglas de estilo primero** para conservar el estilo o **Términos importantes primero** para incluir las entradas que quepan por prioridad. Revisa las omisiones y el presupuesto adicional antes de guardar.
+### Proyectos, sesiones y glosarios
 
-Antes de guardar, despliega un ámbito afectado para comparar las reglas guardadas con las propuestas. Selecciona el subagente e introduce los datos de la sesión principal para comprobar la delegación. El presupuesto adicional estimado cubre todas las instrucciones aplicables.
+En **Ajustes avanzados → Proyectos, sesiones y perfiles**, añade rutas absolutas de proyecto, vincula perfiles reutilizables, asigna preajustes de tareas o define reglas por ámbito.
 
-Para ver qué ajustes se aplicaron, ejecuta estos comandos en el chat.
+En el glosario, deja vacía la traducción para conservar el término original (por ejemplo, `Codex`) o indica la redacción coreana preferida (por ejemplo, `Repository`). Hay tres modos de asignación del presupuesto:
+
+- **Glosario completo primero (predeterminado)**: Incluye todo el glosario antes de las reglas de estilo opcionales cuando cabe en el presupuesto.
+- **Reglas de estilo primero**: Asigna primero las reglas de estilo opcionales y luego incluye todo el glosario si hay espacio.
+- **Términos importantes primero**: Incluye por orden de lista las entradas marcadas como importantes que quepan y, después, el resto que quepa.
+
+Antes de guardar, despliega los ámbitos afectados para comparar las reglas guardadas y propuestas, o cambia la vista previa a subagente con un padre de nivel superior para revisar la delegación. El presupuesto adicional estimado cubre todas las instrucciones aplicables.
+
+### Opciones de precisión
+
+En **Opciones de precisión**, los tres grupos opcionales empiezan desactivados:
+
+- **Conservar los roles de cada persona**: Mantiene propietarios, encargados, remitentes y destinatarios sin intercambiarlos.
+- **Respetar el orden de comparación solicitado**: Conserva el sentido de comparación y los términos pedidos. En **Versión de la instrucción** puedes elegir otras plantillas como **Expresiones obligatorias**, **Sujeto de comparación** y **Ambas**. **Sujeto de comparación** cambia el punto de vista sin garantizar el orden de salida; indica explícitamente el orden en el prompt cuando sea necesario.
+- **Usar oraciones completas cuando se soliciten**: Exige predicados en notas o medidas cuando se pidan oraciones (hay redacciones alternativas en **Versión de la instrucción**).
+
+Abre **Comparar presupuestos de instrucciones** para ver si cabe cada plantilla, qué reglas se perderían respecto al borrador, cuántos términos se omitirían y el presupuesto necesario para incluirlo todo. Si subes el límite con el botón de presupuesto, ese valor se conserva aunque luego desactives las opciones.
+
+En el editor de proyectos y sesiones, abre **Instrucciones opcionales de este ámbito** para sobrescribir elementos concretos o selecciona **Heredar** para volver al valor superior.
+
+### Ejemplos locales
+
+El selector **Situación del ejemplo** (mantenimiento del servidor, revisión de un presupuesto, aviso de incidencia, informe de revisión y eliminación de redundancias) y sus controles de destinatario, canal, datos, estado de aprobación, estado de la acción, orden de tres elementos y cambio de sujeto solo muestran texto en coreano redactado de antemano. Nunca modifican el borrador, no llaman al modelo ni se añaden a los prompts.
+
+## Diagnóstico
+
+Ejecuta estos comandos en el chat para revisar las instrucciones ensambladas en la sesión actual:
 
 | Comando | Qué muestra |
 | --- | --- |
-| `/natural-korean detail` | Instrucciones seleccionadas y omitidas |
-| `/natural-korean cost` | Coste estimado del prompt por regla |
-| `/natural-korean sources` | Origen de los ajustes activos |
+| `/natural-korean` | Resumen del plan activo, uso del presupuesto y estado del ensamblaje |
+| `/natural-korean detail` | Instrucciones seleccionadas y omitidas con orígenes y costes |
+| `/natural-korean cost` | Decisión por regla y coste estimado del prompt |
+| `/natural-korean sources` | Ruta de herencia y origen de cada ajuste activo |
 
-Estos comandos reconstruyen el prompt actual. No pueden confirmar si el modelo lo siguió.
+Estos comandos reconstruyen el prompt localmente y no pueden confirmar si el modelo siguió las instrucciones.
+
+Para validar, previsualizar, comparar, analizar impacto, migrar, archivar, restaurar o importar copias de otro paquete de reglas sin conexión, utiliza la CLI `natural-korean` (`validate`, `preview`, `diff`, `impact`, `migrate`, `archive`, `restore`, `import-preview`, `import-settings`, etc.) o la API de JavaScript exportada por `dsh-natural-korean`. Consulta [Configuración y migración](docs/migration.md) para ver ejemplos de uso.
 
 ## Privacidad y coste
 
-El plugin no recopila las transcripciones de los chats. Las instrucciones seleccionadas y los términos del glosario pueden llegar a tu proveedor del modelo a través del prompt del host. Mantén los secretos fuera de los ajustes y las copias de seguridad. Las instrucciones cuentan para el uso de entrada.
+El plugin no recopila transcripciones de chat. Las instrucciones seleccionadas y las entradas del glosario pueden enviarse al proveedor del modelo dentro del prompt del sistema del host y cuentan para el uso de entrada. No guardes secretos en los ajustes ni en las copias de seguridad.
 
 ## Eliminar
 
@@ -93,5 +105,7 @@ dsh plugin --profile web remove dsh-natural-korean
 ```
 
 ## Documentación
+
+Consulta la [guía de contribución](https://github.com/0disoft/dsh-natural-korean/blob/main/CONTRIBUTING.md) para las normas de redacción en inglés y el proceso de publicación.
 
 [Primeros pasos y solución de problemas](docs/getting-started.md) · [Configuración y migración](docs/migration.md) · [Arquitectura](docs/architecture.md) · [Verificación](docs/verification.md) · [Proyectos upstream](docs/upstream.md) · [Registro de cambios](CHANGELOG.md) · [Licencia MIT](LICENSE)
