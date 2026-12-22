@@ -563,10 +563,4 @@ export function apply(ctx) {
       Panel,
     ),
   );
-  ctx.slots.inject("plugins.bundle.config", () =>
-    ctx.slots.register(
-      { name: "plugins.bundle.config", key: "dsh-natural-korean" },
-      Panel,
-    ),
-  );
 }

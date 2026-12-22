@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.66.1
+
+- Keep the editor in Settings → Natural Korean and remove the duplicate form from the plugin detail page. Existing settings are unchanged.
+
 ## v1.66.0
 
 - Jump from the style controls to wording and budget, scope settings, or change review. Compare templates, examples and budget effects directly on the page.

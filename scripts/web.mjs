@@ -180,7 +180,17 @@ try {
   console.log("목록 아이콘 표시 확인");
   await page.getByRole("button", { name: "View Natural Korean" }).click();
   await page.getByText("Natural Korean", { exact: true }).first().waitFor();
-  console.log("Natural Korean 목록 및 상세 제목 확인");
+  const back = page.getByRole("button", { name: "Back to plugins" });
+  await back.waitFor();
+  assert.equal(await page.locator("[data-nk-panel]").count(), 0);
+  await openSettings();
+  assert.equal(await page.locator("[data-nk-panel]").count(), 1);
+  assert.equal(await panel.count(), 1);
+  await closeSettings();
+  assert.equal(await page.locator("[data-nk-panel]").count(), 0);
+  await back.click();
+  console.log("Verified the editor appears only in Settings");
+  await openSettings();
   const language = page.locator("select[data-nk-language]");
   await language.selectOption("en");
   await page.getByRole("heading", { name: "Korean writing style" }).waitFor();
@@ -902,7 +912,7 @@ try {
     ).includes("polite");
   for (let i = 0; i < 150 && !saved(); i++) await sleep(100);
   if (!saved()) throw Error("말투 변경이 프로필에 저장되지 않았습니다.");
-  await page.getByRole("button", { name: "Back to plugins" }).click();
+  await closeSettings();
   await openSettings();
   await tone.waitFor();
   for (let i = 0; i < 100 && (await tone.inputValue()) !== "polite"; i++)
@@ -923,7 +933,7 @@ try {
   if ((await tone.inputValue()) !== "auto") throw Error("복귀 미리보기 실패");
   await page.getByRole("button", { name: "설정 적용", exact: true }).click();
   // The host can remount the editor on save. Check the committed revision
-  // and reopen the plugin instead of relying on a transient status message.
+  // and reopen Settings instead of relying on a transient status message.
   await page.waitForFunction((revision) => {
     const box = [...document.querySelectorAll("details")]
       .find(
@@ -935,7 +945,7 @@ try {
     return box && JSON.parse(box.value).revision === revision + 1;
   }, persisted.revision);
   await closeSettings();
-  await page.getByRole("button", { name: "View Natural Korean" }).click();
+  await openSettings();
   await tone.waitFor();
   const restored = JSON.parse(await editor.inputValue());
   assert.equal(restored.revision, persisted.revision + 1);

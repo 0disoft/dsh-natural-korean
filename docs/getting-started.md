@@ -6,7 +6,7 @@ Install Node.js 22.18 or later, pnpm and DeepSeek Harness 0.2.2-rc.5 or later. M
 
 ## Try a preset
 
-1. Restart DeepSeek Harness. Open the account menu and select **Settings → Natural Korean**. Choose your interface language. The browser remembers this preference. **Plugins → Natural Korean** opens the same editor. Apply changes before switching views.
+1. Restart DeepSeek Harness. Open the account menu and select **Settings → Natural Korean**. Choose your interface language. The browser remembers this preference. Apply changes before closing Settings.
 2. Leave **Enable Korean instructions** checked. Compare **Friendly conversation** with **Professional business**. The examples are prewritten, so switching presets costs no model tokens.
 3. Select **Apply settings**. Run `/natural-korean` in a new chat to inspect the assembled instructions.
 4. To try a live response, ask the model to announce ten minutes of downtime starting at 10 a.m. tomorrow. The normal model usage charges apply.

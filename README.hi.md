@@ -26,7 +26,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 यदि पैकेज मैनेजर में नया रिलीज़ अभी उपलब्ध नहीं है, तो [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) से आर्काइव डाउनलोड करें और डाउनलोड निर्देशिका से यह कमांड चलाएँ:
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.66.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.66.1.tgz
 ```
 
 ## त्वरित शुरुआत
