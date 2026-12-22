@@ -34,11 +34,11 @@ export function Glossary({
       },
       (value) => setPolicy(value || undefined),
     ),
-    h("p", null, t("priorityHint")),
+    h("small", { style: { display: "block", marginBottom: 10 } }, t("priorityHint")),
     ...rows.map((row, i) =>
       h(
         "fieldset",
-        { key: i },
+        { key: i, className: "nk-entry" },
         h("legend", null, t("term") + (i + 1)),
         textField(t("source"), row?.term ?? "", (term) =>
           replace(i, { ...row, term }),
@@ -58,21 +58,29 @@ export function Glossary({
             replace(i, { ...row, translation }),
           ),
         h(
-          "label",
-          null,
-          h("input", {
-            type: "checkbox",
-            checked: row?.important === true,
-            onChange: (e) =>
-              replace(i, { ...row, important: e.target.checked || undefined }),
-          }),
-          t("importantTerm"),
+          "div",
+          { className: "nk-entry-footer" },
+          h(
+            "label",
+            { className: "nk-check" },
+            h("input", {
+              type: "checkbox",
+              checked: row?.important === true,
+              onChange: (e) =>
+                replace(i, { ...row, important: e.target.checked || undefined }),
+            }),
+            t("importantTerm"),
+          ),
+          btn(t("deleteTerm"), () => write(rows.filter((_, j) => j !== i))),
         ),
-        btn(t("deleteTerm"), () => write(rows.filter((_, j) => j !== i))),
       ),
     ),
-    btn(t("addTerm"), () => write([...rows, { term: "" }]), rows.length >= 64),
-    btn(t("inheritTerms"), () => write(undefined), items === undefined),
-    btn(t("clearTerms"), () => write([]), items?.length === 0),
+    h(
+      "div",
+      { className: "nk-btn-row" },
+      btn(t("addTerm"), () => write([...rows, { term: "" }]), rows.length >= 64),
+      btn(t("inheritTerms"), () => write(undefined), items === undefined),
+      btn(t("clearTerms"), () => write([]), items?.length === 0),
+    ),
   );
 }

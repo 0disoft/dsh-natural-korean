@@ -122,7 +122,7 @@ function StyleSample({ scene, current, select }) {
         ...Object.keys(noticeFacts).map((id) =>
           h(
             "label",
-            { key: id, style: { display: "block" } },
+            { key: id, className: "nk-check", style: { marginBlock: 6 } },
             h("input", {
               type: "checkbox",
               checked: !!selected[id],
@@ -135,7 +135,7 @@ function StyleSample({ scene, current, select }) {
       ),
     h(
       "p",
-      { lang: "ko", style: { marginBlock: 8, opacity: 0.78 } },
+      { lang: "ko", className: "nk-sample-q" },
       "“" + question + "”",
     ),
     h(
@@ -143,7 +143,8 @@ function StyleSample({ scene, current, select }) {
       {
         lang: "ko",
         "aria-live": "polite",
-        style: { margin: 0, whiteSpace: "pre-wrap" },
+        className: "nk-sample-a",
+        style: { whiteSpace: "pre-wrap" },
       },
       answer,
     ),
@@ -261,20 +262,11 @@ function Editor({ face, state }) {
       {
         key: title,
         className: "nk-choice",
-        style: {
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 6,
-          marginBlock: 7,
-        },
       },
       title,
       h(
         "select",
         {
-          style: { minWidth: 148 },
           value,
           onChange: (e) => set(e.target.value),
         },
@@ -364,7 +356,7 @@ function Editor({ face, state }) {
           h("h4", { className: "nk-start" }, t("stepBasic")),
           h(
             "label",
-            null,
+            { className: "nk-check" },
             h("input", {
               type: "checkbox",
               checked: doc.enabled !== false,
@@ -397,7 +389,7 @@ function Editor({ face, state }) {
             ),
             h(
               "label",
-              { style: { display: "block" } },
+              { className: "nk-check" },
               h("input", {
                 type: "checkbox",
                 checked: !!doc.reset,
@@ -484,12 +476,12 @@ function Editor({ face, state }) {
         }),
       ),
       pending
-        ? t("checking")
+        ? h("p", { role: "status" }, t("checking"))
         : issue &&
             h(
               "pre",
-              { style: { whiteSpace: "pre-wrap" } },
-              t("invalid") + " " + describe(t, issue),
+              { role: "alert", className: "nk-alert" },
+              t("invalid") + "\n" + describe(t, issue),
             ),
       h(
         "div",
@@ -514,13 +506,7 @@ function Editor({ face, state }) {
             "button",
             {
               type: "button",
-              style: {
-                ...field,
-                background: "var(--nk-text)",
-                borderColor: "transparent",
-                color: "var(--nk-base)",
-                opacity: pending || !valid || !draft ? 0.5 : 1,
-              },
+              className: "nk-btn-primary",
               disabled: pending || !valid || !draft,
               onClick: save,
             },
@@ -530,7 +516,6 @@ function Editor({ face, state }) {
             "button",
             {
               type: "button",
-              style: field,
               onClick: () => {
                 setDraft(null);
                 setNotice("");
@@ -543,7 +528,6 @@ function Editor({ face, state }) {
               "button",
               {
                 type: "button",
-                style: field,
                 onClick: restore,
               },
               t("restore"),

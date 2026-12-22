@@ -47,14 +47,18 @@ function RuleChange({ change: { id, from, to, reason } }) {
   );
 }
 
-function PlanSummary({ title, summary, rows }) {
+function PlanSummary({ title, summary, rows, after = false }) {
   const t = useText();
   return h(
     "div",
-    { style: { flex: "1 1 180px" } },
+    { className: "nk-snapshot" + (after ? " nk-snapshot-after" : "") },
     h("strong", null, title),
     " · ",
-    summary.enabled ? summary.used + " / " + summary.budget : t("disabled"),
+    h(
+      "span",
+      { style: { fontVariantNumeric: "tabular-nums" } },
+      summary.enabled ? summary.used + " / " + summary.budget : t("disabled"),
+    ),
     summary.enabled &&
       h(
         "small",
@@ -94,7 +98,7 @@ function Comparison({ before, after, header, parent }) {
     null,
     h(
       "div",
-      { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBlock: 10 } },
+      { className: "nk-snapshots" },
       h(PlanSummary, {
         title: t("beforeSave"),
         summary: result.before,
@@ -104,12 +108,13 @@ function Comparison({ before, after, header, parent }) {
         title: t("afterSave"),
         summary: result.after,
         rows: right,
+        after: true,
       }),
     ),
     result.changes.length
       ? h(
           "ul",
-          { style: { paddingInlineStart: 20 } },
+          { className: "nk-list" },
           ...result.changes.map((change) =>
             h(RuleChange, { key: change.id, change }),
           ),
@@ -137,9 +142,8 @@ export function ScopeComparison({ before, after, header, origins }) {
     origins.length > 1 &&
       h(
         "label",
-        null,
+        { className: "nk-choice" },
         t("agent"),
-        " ",
         h(
           "select",
           { value: origin, onChange: (e) => setOrigin(e.target.value) },

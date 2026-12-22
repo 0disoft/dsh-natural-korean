@@ -27,7 +27,7 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
       { "data-nk-target": "precisionTitle", tabIndex: -1 },
       t("precisionTitle"),
     ),
-    h("p", { style: { whiteSpace: "pre-line" } }, t("precisionHelp")),
+    h("p", { className: "nk-precision-lead", style: { whiteSpace: "pre-line" } }, t("precisionHelp")),
     ...options.map(
       ({
         key,
@@ -49,80 +49,76 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
           plan.decisions.some(
             (d) => d.id === "instruction:" + id && d.reason === "selected",
           );
+        const inputId = "nk-precision-" + key;
         return h(
           "div",
-          { key, style: { marginBlock: 10 } },
+          { key, className: "nk-precision-item" },
+          h("input", {
+            id: inputId,
+            type: "checkbox",
+            checked: selected,
+            disabled:
+              blocked ||
+              (doc.instructions !== undefined &&
+                !Array.isArray(doc.instructions)),
+            onChange: () => change({ instructions: toggle() }),
+          }),
           h(
-            "label",
-            null,
-            h("input", {
-              type: "checkbox",
-              checked: selected,
-              disabled:
-                blocked ||
-                (doc.instructions !== undefined &&
-                  !Array.isArray(doc.instructions)),
-              onChange: () => change({ instructions: toggle() }),
-            }),
-            t("precision_" + key),
-          ),
-          version &&
+            "div",
+            { className: "nk-precision-body" },
             h(
               "label",
-              { style: { display: "block", marginInlineStart: 22 } },
-              t("precisionVersion") + " ",
+              { htmlFor: inputId, className: "nk-precision-title" },
+              t("precision_" + key),
+            ),
+            version &&
               h(
-                "select",
-                {
-                  "aria-label":
-                    t("precision_" + key) + " · " + t("precisionVersion"),
-                  value: version,
-                  disabled: !canSwitch,
-                  onChange: (e) =>
-                    change({ instructions: switchVersion(e.target.value) }),
-                },
-                ...versions.map((v) =>
-                  h(
-                    "option",
-                    { key: v, value: v, disabled: conflicts.includes(v) },
-                    versionName(t, key, v),
+                "label",
+                { className: "nk-choice" },
+                t("precisionVersion"),
+                h(
+                  "select",
+                  {
+                    "aria-label":
+                      t("precision_" + key) + " · " + t("precisionVersion"),
+                    value: version,
+                    disabled: !canSwitch,
+                    onChange: (e) =>
+                      change({ instructions: switchVersion(e.target.value) }),
+                  },
+                  ...versions.map((v) =>
+                    h(
+                      "option",
+                      { key: v, value: v, disabled: conflicts.includes(v) },
+                      versionName(t, key, v),
+                    ),
                   ),
                 ),
               ),
-            ),
-          selected &&
-            h(
-              "small",
-              {
-                style: {
-                  display: "block",
-                  marginInlineStart: 22,
-                  marginBlock: 4,
-                },
-              },
-              t("precisionExample") + " · ",
+            selected &&
               h(
-                "span",
-                { lang: "ko" },
-                precisionCatalog[key].templates[
-                  version ?? precisionCatalog[key].initial
-                ].example,
+                "small",
+                null,
+                t("precisionExample") + " · ",
+                h(
+                  "span",
+                  { lang: "ko" },
+                  precisionCatalog[key].templates[
+                    version ?? precisionCatalog[key].initial
+                  ].example,
+                ),
               ),
-            ),
-          h(
-            "small",
-            { style: { display: "block", marginInlineStart: 22 }, lang: "ko" },
-            text,
+            h("small", { lang: "ko" }, text),
+            (blocked || (version && !canSwitch)) &&
+              h("small", null, t("precisionBlocked")),
+            selected &&
+              plan &&
+              h(
+                "small",
+                { role: "status" },
+                t(included ? "precisionIncluded" : "precisionOmitted"),
+              ),
           ),
-          (blocked || (version && !canSwitch)) &&
-            h("small", null, t("precisionBlocked")),
-          selected &&
-            plan &&
-            h(
-              "small",
-              { role: "status" },
-              t(included ? "precisionIncluded" : "precisionOmitted"),
-            ),
         );
       },
     ),

@@ -64,7 +64,7 @@ export function Instructions({
     ...list.map((row, i) =>
       h(
         "fieldset",
-        { key: i },
+        { key: i, className: "nk-entry" },
         textField(t("instructionName"), row?.id ?? "", (id) =>
           replace(i, { id }),
         ),
@@ -80,22 +80,30 @@ export function Instructions({
           (priority) => replace(i, { priority }),
         ),
         h(
-          "label",
-          null,
-          h("input", {
-            type: "checkbox",
-            checked: !!row?.delegate,
-            onChange: (e) => replace(i, { delegate: e.target.checked }),
-          }),
-          t("allowChild"),
-        ),
-        btn(t("deleteInstruction"), () =>
-          write(list.filter((_, j) => i !== j)),
+          "div",
+          { className: "nk-entry-footer" },
+          h(
+            "label",
+            { className: "nk-check" },
+            h("input", {
+              type: "checkbox",
+              checked: !!row?.delegate,
+              onChange: (e) => replace(i, { delegate: e.target.checked }),
+            }),
+            t("allowChild"),
+          ),
+          btn(t("deleteInstruction"), () =>
+            write(list.filter((_, j) => i !== j)),
+          ),
         ),
       ),
     ),
-    btn(t("addInstruction"), () =>
-      write([...list, { id: "", text: "", priority: "preferred" }]),
+    h(
+      "div",
+      { className: "nk-btn-row" },
+      btn(t("addInstruction"), () =>
+        write([...list, { id: "", text: "", priority: "preferred" }]),
+      ),
     ),
   );
 }

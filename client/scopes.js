@@ -24,7 +24,7 @@ const choices = (obj) =>
 const btn = (text, onClick, disabled = false) =>
   h(
     "button",
-    { type: "button", onClick, disabled, style: { margin: 4, padding: 5 } },
+    { type: "button", onClick, disabled },
     text,
   );
 const section = (title, ...children) =>
@@ -99,13 +99,17 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
           name,
           rename,
         ),
-        btn(t("add"), () => create(), !name),
-        layer && btn(t("clone"), () => create(layer), !name),
-        layer &&
-          btn(t("deleteDraft"), () => {
-            change({ [group]: { ...table, [id]: undefined } });
-            pick("");
-          }),
+        h(
+          "div",
+          { className: "nk-btn-row" },
+          btn(t("add"), () => create(), !name),
+          layer && btn(t("clone"), () => create(layer), !name),
+          layer &&
+            btn(t("deleteDraft"), () => {
+              change({ [group]: { ...table, [id]: undefined } });
+              pick("");
+            }),
+        ),
         error && h("p", { role: "alert" }, describe(t, error)),
       ),
     layer &&
@@ -127,12 +131,12 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
             (v) => update({ [key]: v || undefined }),
           ),
         ),
-        h("p", null, t("order")),
+        h("p", { style: { marginTop: 14 } }, t("order")),
         ...uses.map((item, i) =>
           h(
             "div",
-            { key: i },
-            String(item),
+            { key: i, className: "nk-inline-row" },
+            h("span", null, String(item)),
             btn(t("disconnect"), () =>
               update({ use: uses.filter((_, j) => i !== j) }),
             ),
@@ -179,7 +183,7 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
         ),
         h(
           "p",
-          null,
+          { style: { marginTop: 18 } },
           defaults ? t("globalInstructions") : t("scopeInstructions"),
         ),
         ["projects", "sessions"].includes(group) &&
@@ -194,8 +198,13 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
           btn,
           textField,
         }),
-        !defaults && btn(t("inheritInstructions"), () => write(undefined)),
-        !defaults && btn(t("clearInstructions"), () => write([])),
+        !defaults &&
+          h(
+            "div",
+            { className: "nk-btn-row" },
+            btn(t("inheritInstructions"), () => write(undefined)),
+            btn(t("clearInstructions"), () => write([])),
+          ),
       ),
   );
 }
@@ -220,8 +229,8 @@ function TaskBindings({ doc, change, select }) {
     ...Object.entries(doc.tasks ?? {}).map(([name, value]) =>
       h(
         "div",
-        { key: name },
-        name + " → " + String(value),
+        { key: name, className: "nk-inline-row" },
+        h("span", null, name + " → " + String(value)),
         btn(t("unlinkTask"), () =>
           change({ tasks: { ...doc.tasks, [name]: undefined } }),
         ),
@@ -229,11 +238,12 @@ function TaskBindings({ doc, change, select }) {
     ),
     h(
       "label",
-      null,
+      { className: "nk-choice" },
       t("childBudget"),
       h("input", {
         type: "number",
         ...budgetRange,
+        placeholder: t("modeDefault"),
         value: doc.childBudget ?? "",
         onChange: (e) =>
           change({
@@ -316,41 +326,52 @@ function ScopePreview({ valid, original, select }) {
         null,
         h(
           "p",
-          null,
-          preview.used +
-            " / " +
-            preview.budget +
-            " · " +
-            preview.chain.join(" → "),
+          { className: "nk-preview-head" },
+          h("strong", null, preview.used + " / " + preview.budget),
+          h("span", null, preview.chain.join(" → ")),
         ),
         comparison,
         h(PrecisionSummary, { rows: precision }),
         h(
           "pre",
-          { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } },
+          { className: "nk-code-preview" },
           preview.text || t("disabled"),
         ),
-        ...preview.decisions.map((d, i) =>
+        h(
+          "table",
+          { className: "nk-decisions" },
           h(
-            "div",
-            { key: i },
-            (d.id === "glossary"
-              ? t("glossary")
-              : meta[d.id]?.label
-                ? localized(t, meta[d.id].label)
-                : d.id) +
-              " · " +
-              ({
-                selected: t("selected"),
-                off: t("skipped"),
-                budget: t("budget"),
-                style: t("style"),
-                mode: t("size"),
-                dependency: t("dependency"),
-                conflict: t("conflict"),
-              }[d.reason] ?? d.reason) +
-              " · " +
-              d.cost,
+            "tbody",
+            null,
+            ...preview.decisions.map((d, i) =>
+              h(
+                "tr",
+                { key: i, "data-nk-state": d.reason },
+                h(
+                  "td",
+                  null,
+                  d.id === "glossary"
+                    ? t("glossary")
+                    : meta[d.id]?.label
+                      ? localized(t, meta[d.id].label)
+                      : d.id,
+                ),
+                h(
+                  "td",
+                  null,
+                  {
+                    selected: t("selected"),
+                    off: t("skipped"),
+                    budget: t("budget"),
+                    style: t("style"),
+                    mode: t("size"),
+                    dependency: t("dependency"),
+                    conflict: t("conflict"),
+                  }[d.reason] ?? d.reason,
+                ),
+                h("td", null, d.cost),
+              ),
+            ),
           ),
         ),
       ),
@@ -362,7 +383,7 @@ function ScopePreview({ valid, original, select }) {
         (shared.excluded.glossary > 0 || include) &&
           h(
             "label",
-            null,
+            { className: "nk-check" },
             h("input", {
               type: "checkbox",
               checked: include,

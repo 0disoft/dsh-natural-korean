@@ -6,10 +6,9 @@ const h = React.createElement;
 export const textField = (name, value, set) =>
   h(
     "label",
-    { style: { display: "block", marginBlock: 6 } },
+    { className: "nk-choice" },
     name,
-    " ",
-    h("input", { value, onChange: (e) => set(e.target.value) }),
+    h("input", { type: "text", value, onChange: (e) => set(e.target.value) }),
   );
 
 export function ParentFields({ parent, setParent, tasks }) {
@@ -26,9 +25,8 @@ export function ParentFields({ parent, setParent, tasks }) {
     ),
     h(
       "label",
-      null,
+      { className: "nk-choice" },
       t("parentTask"),
-      " ",
       h(
         "select",
         {

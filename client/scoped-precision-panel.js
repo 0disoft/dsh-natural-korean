@@ -17,7 +17,7 @@ export function PrecisionSummary({ rows }) {
   if (!rows.length) return null;
   return h(
     "ul",
-    { style: { paddingInlineStart: 20 } },
+    { className: "nk-list" },
     ...rows.map(({ key, source, version, status }) =>
       h(
         "li",
@@ -44,7 +44,7 @@ export function ScopedPrecision({ items, write }) {
   return h(
     React.Fragment,
     null,
-    h("p", null, t("precisionScopeHelp")),
+    h("p", { style: { marginBottom: 10 } }, t("precisionScopeHelp")),
     ...Object.keys(precisionCatalog).map((key) => {
       const { value, blocked, choose, versions, conflicts } = scopedOption(
         key,
@@ -52,17 +52,16 @@ export function ScopedPrecision({ items, write }) {
       );
       return h(
         "div",
-        { key, style: { marginBlock: 10 } },
+        { key, style: { marginBlock: 6 } },
         h(
           "label",
-          null,
-          t("scopePrefix") + t("precision_" + key) + " ",
+          { className: "nk-choice" },
+          t("scopePrefix") + t("precision_" + key),
           h(
             "select",
             {
               value,
               disabled: blocked,
-              style: { maxWidth: "100%" },
               onChange: (e) => write(choose(e.target.value)),
             },
             h(

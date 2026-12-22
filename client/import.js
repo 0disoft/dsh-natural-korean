@@ -66,22 +66,26 @@ export function ImportSettings({ original, previous, bundleFor, load }) {
       },
     }),
     h(
-      "button",
-      {
-        type: "button",
-        disabled: busy || !text.trim(),
-        onClick: () => review(false),
-      },
-      t("previewImport"),
-    ),
-    previous &&
+      "div",
+      { className: "nk-btn-row" },
       h(
         "button",
-        { type: "button", disabled: busy, onClick: () => review(true) },
-        t("importPrevious"),
+        {
+          type: "button",
+          disabled: busy || !text.trim(),
+          onClick: () => review(false),
+        },
+        t("previewImport"),
       ),
-    busy && t("checking"),
-    preview?.errors && h("p", { role: "alert" }, describe(t, preview.errors)),
+      previous &&
+        h(
+          "button",
+          { type: "button", disabled: busy, onClick: () => review(true) },
+          t("importPrevious"),
+        ),
+      busy && h("span", { role: "status" }, t("checking")),
+    ),
+    preview?.errors && h("p", { role: "alert", className: "nk-alert" }, describe(t, preview.errors)),
     report &&
       h(
         React.Fragment,
@@ -101,16 +105,20 @@ export function ImportSettings({ original, previous, bundleFor, load }) {
         ),
         h(Review, { before: original, after: preview.document }),
         h(
-          "button",
-          {
-            type: "button",
-            onClick: () => {
-              load(preview.draft);
-              show(null);
-              setText("");
+          "div",
+          { className: "nk-btn-row" },
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: () => {
+                load(preview.draft);
+                show(null);
+                setText("");
+              },
             },
-          },
-          t("importDraft"),
+            t("importDraft"),
+          ),
         ),
       ),
   );

@@ -5,7 +5,7 @@ import { labels } from "../dist/v1/schema.js";
 import { previewContext } from "../dist/v1/execution.js";
 import { ImpactList } from "./impact.js";
 const h = React.createElement;
-function Snapshot({ title, doc }) {
+function Snapshot({ title, doc, after = false }) {
   const t = useText();
   let result;
   try {
@@ -19,12 +19,12 @@ function Snapshot({ title, doc }) {
   );
   return h(
     "div",
-    { style: { flex: "1 1 220px", minWidth: 0, overflowWrap: "anywhere" } },
+    { className: "nk-snapshot" + (after ? " nk-snapshot-after" : "") },
     h("strong", null, title),
     h("p", null, plan.enabled ? fields.join(" · ") : t("disabled")),
     h(
       "p",
-      null,
+      { style: { fontVariantNumeric: "tabular-nums" } },
       t("globalPlan") +
         plan.used +
         " / " +
@@ -49,9 +49,9 @@ export function Review({ before, after, showTitle = true }) {
     showTitle && h("h4", null, t("stepReview")),
     h(
       "div",
-      { style: { display: "flex", flexWrap: "wrap", gap: 12 } },
+      { className: "nk-snapshots" },
       before && h(Snapshot, { title: t("beforeSave"), doc: before }),
-      h(Snapshot, { title: t("afterSave"), doc: after }),
+      h(Snapshot, { title: t("afterSave"), doc: after, after: true }),
     ),
     before && h(ImpactList, { before, after }),
   );

@@ -47,21 +47,23 @@ export function ImpactList({ before, after }) {
     count > size &&
       h(
         "nav",
-        { "aria-label": t("pages") },
+        { "aria-label": t("pages"), className: "nk-pager" },
         h(
           "button",
           {
             type: "button",
+            className: "nk-btn-compact",
             disabled: page === 0,
             onClick: () => setPage(page - 1),
           },
           t("prev"),
         ),
-        " " + (start + 1) + "–" + (start + rows.length) + " / " + count + " ",
+        h("span", null, (start + 1) + "–" + (start + rows.length) + " / " + count),
         h(
           "button",
           {
             type: "button",
+            className: "nk-btn-compact",
             disabled: start + size >= count,
             onClick: () => setPage(page + 1),
           },
@@ -107,10 +109,10 @@ function ScopeRow({ before, after, header, origins, children }) {
   return h(
     "details",
     {
-      style: { marginBlock: 8, overflowWrap: "anywhere" },
+      className: "nk-scope-row",
       onToggle: (e) => setOpen(e.currentTarget.open),
     },
-    h("summary", { style: { cursor: "pointer" } }, children),
+    h("summary", null, children),
     open && h(ScopeComparison, { before, after, header, origins }),
   );
 }

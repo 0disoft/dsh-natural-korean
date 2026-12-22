@@ -12,31 +12,25 @@ export function CostSettings({ doc, change, select, budget, field, plan }) {
     plan &&
       h(
         "p",
-        null,
-        t("globalPlan") +
-          plan.used +
-          " / " +
-          plan.budget +
-          " · " +
-          plan.active.length +
-          t("rulesCount"),
+        { className: "nk-preview-head" },
+        h("strong", null, t("globalPlan") + plan.used + " / " + plan.budget),
+        h("span", null, plan.active.length + t("rulesCount")),
       ),
     h(
       "label",
-      { style: { display: "block", marginBottom: 10 } },
+      { className: "nk-choice" },
       t("total"),
       h("input", {
         type: "number",
         ...budgetRange,
         placeholder: budget.placeholder ?? t("modeDefault"),
-        style: field,
         value: budget.value,
         onChange: (e) => change(budget.patch(e.target.value)),
       }),
     ),
     h(
       "label",
-      { style: { display: "block" } },
+      { className: "nk-check" },
       h("input", {
         type: "checkbox",
         checked: !!doc.adaptive,
