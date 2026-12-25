@@ -8,7 +8,12 @@ import { join, resolve } from "node:path";
 import assert from "node:assert/strict";
 const cwd = mkdtempSync(join(tmpdir(), "nk-"));
 const cli = resolve(process.argv[2]);
-const archive = resolve(process.argv[3]);
+const registry = process.argv[3] === "--registry";
+const store = registry ? ["--store-dir=" + join(cwd, "store")] : [];
+const archive = registry ? undefined : resolve(process.argv[3]);
+const pkg = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+);
 const run = (...args) =>
   execFileSync(process.execPath, [cli, ...args], {
     cwd,
@@ -17,6 +22,12 @@ const run = (...args) =>
       HOME: cwd,
       USERPROFILE: cwd,
       DSH_HOME: join(cwd, "dsh"),
+      ...(registry && {
+        XDG_CACHE_HOME: join(cwd, "cache"),
+        XDG_DATA_HOME: join(cwd, "data"),
+        XDG_CONFIG_HOME: join(cwd, "config"),
+        PNPM_HOME: join(cwd, "pnpm"),
+      }),
     },
     timeout: 120000,
     encoding: "utf8",
@@ -24,7 +35,20 @@ const run = (...args) =>
   });
 try {
   console.log(run("--version"));
-  run("plugin", "--profile", "probe", "add", archive);
+  if (registry) {
+    run(
+      "plugin",
+      "--profile",
+      "probe",
+      "add",
+      pkg.name + "@" + pkg.version,
+      "--save-exact",
+      "--registry=https://registry.npmjs.org/",
+      ...store,
+    );
+  } else {
+    run("plugin", "--profile", "probe", "add", archive);
+  }
   assert.match(
     run("--profile", "probe", "--dump-config"),
     /dsh-natural-korean/,
@@ -51,6 +75,11 @@ try {
       "utf8",
     ),
   );
+  if (registry) {
+    assert.equal(manifest.name, pkg.name);
+    assert.equal(manifest.version, pkg.version);
+    console.log("Installed " + manifest.name + "@" + manifest.version);
+  }
   assert.ok(evaluatePluginCompatibility(manifest, {}, "0.2.2-rc.4"));
   for (const version of [
     "0.2.2-rc.5",
@@ -180,7 +209,7 @@ try {
   await delegated.dispose();
   console.log("다단계 위임 조립 및 경로 격리 확인");
   await host.dispose();
-  run("plugin", "--profile", "probe", "remove", "dsh-natural-korean");
+  run("plugin", "--profile", "probe", "remove", "dsh-natural-korean", ...store);
   assert.doesNotMatch(
     run("--profile", "probe", "--dump-config"),
     /dsh-natural-korean/,

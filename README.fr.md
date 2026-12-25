@@ -23,10 +23,12 @@ Prérequis : Node.js 22.18 ou ultérieur, `pnpm` dans votre `PATH` et DeepSeek H
 dsh plugin --profile web add dsh-natural-korean@latest
 ```
 
+La vérification de l’installation depuis npm est indépendante de la mise à jour du catalogue. Si le catalogue tarde à se mettre à jour, utilisez la commande ci-dessus après validation de l’installation.
+
 Si votre gestionnaire de packages n’a pas encore indexé la dernière version, téléchargez l’archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et lancez la commande depuis le dossier de téléchargement :
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.67.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.68.0.tgz
 ```
 
 ## Démarrage rapide

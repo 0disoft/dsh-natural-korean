@@ -23,10 +23,12 @@ Node.js 22.18 이상, `PATH`에 등록된 `pnpm`, DeepSeek Harness `0.2.2-rc.5` 
 dsh plugin --profile web add dsh-natural-korean@latest
 ```
 
+배포 시 npm 설치와 플러그인 마켓 반영을 따로 확인합니다. 마켓이 늦게 갱신되면 설치 검증이 끝난 뒤 위 npm 명령을 사용하세요.
+
 패키지 관리자에 새 릴리스가 늦게 반영되면 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases)에서 아카이브를 받아 다운로드 디렉터리에서 실행하세요.
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.67.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.68.0.tgz
 ```
 
 ## 빠른 시작

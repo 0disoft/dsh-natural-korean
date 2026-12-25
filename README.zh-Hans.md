@@ -23,10 +23,12 @@ Natural Korean 在模型回复前向系统提示词添加指令，要求模型�
 dsh plugin --profile web add dsh-natural-korean@latest
 ```
 
+安装验证与插件市场的更新分开进行。若市场更新滞后，请在安装验证通过后使用上面的 npm 命令。
+
 如果包管理器尚未同步新版本，请从 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) 下载压缩包，并在下载目录中运行：
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.67.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.68.0.tgz
 ```
 
 ## 快速开始

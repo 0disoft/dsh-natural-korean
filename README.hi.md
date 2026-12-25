@@ -23,10 +23,12 @@ Natural Korean मॉडल के उत्तर देने से पहल
 dsh plugin --profile web add dsh-natural-korean@latest
 ```
 
+npm से इंस्टॉलेशन और प्लगइन मार्केट की सूची की जाँच अलग-अलग होती है। अगर सूची पुरानी है, तो इंस्टॉलेशन की पुष्टि के बाद ऊपर दिया गया npm कमांड चलाएँ।
+
 यदि पैकेज मैनेजर में नया रिलीज़ अभी उपलब्ध नहीं है, तो [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) से आर्काइव डाउनलोड करें और डाउनलोड निर्देशिका से यह कमांड चलाएँ:
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.67.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.68.0.tgz
 ```
 
 ## त्वरित शुरुआत

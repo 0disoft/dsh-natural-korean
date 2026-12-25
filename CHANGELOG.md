@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.68.0
+
+- Check the npm latest tag, registry integrity and original download URL against the tested archive. Allow up to ten minutes for delayed metadata or a cached 404.
+- Install the exact release in a clean Harness profile and report market visibility separately. Rechecking a release does not publish it again.
+- Korean instructions, saved settings and default budgets are unchanged.
+
 ## v1.67.0
 
 - See when default Korean instructions are enabled and when a draft is waiting to be saved. The global budget shows estimated tokens or UTF-8 bytes.
