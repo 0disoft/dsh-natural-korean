@@ -102,7 +102,13 @@ export function apply(ctx: Context, config: Input = {}) {
               const report = inspect(plan, assembly);
               return {
                 kind: "success",
-                text: formatDiagnostic(mode, plan, report.status, error),
+                text: formatDiagnostic(
+                  mode,
+                  plan,
+                  report.status,
+                  error,
+                  report.mismatchReason,
+                ),
               };
             } catch (error) {
               return {

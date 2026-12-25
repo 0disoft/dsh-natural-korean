@@ -92,6 +92,7 @@ const panelStyles = `
   [data-nk-panel] .nk-fit { margin-top: 12px; }
   [data-nk-panel] .nk-heading, [data-nk-panel] .nk-actions, [data-nk-panel] .nk-buttons, [data-nk-panel] .nk-jump { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   [data-nk-panel] .nk-heading { justify-content: space-between; margin: 12px 0 8px; }
+  [data-nk-panel] .nk-session { display: block; margin-bottom: 10px; }
   [data-nk-panel] .nk-jump { column-gap: 20px; margin-bottom: 6px; }
   [data-nk-panel] .nk-jump button { padding: 2px 0; background: transparent; color: var(--nk-muted); font-size: 0.92em; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--nk-text) 28%, transparent); text-underline-offset: 4px; }
   [data-nk-panel] .nk-jump button:hover { background: transparent; color: var(--nk-text); text-decoration-color: currentColor; }

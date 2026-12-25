@@ -310,7 +310,17 @@ export function inspect(
         : own.length === 1 && own[0].text === plan.text
           ? "assembled"
           : "mismatch";
-  return { ...plan, status, delivery: "unknown" as const };
+  let mismatchReason: "missing" | "duplicate" | "changed" | undefined;
+  if (status === "mismatch" && own) {
+    mismatchReason =
+      own.length === 0 ? "missing" : own.length > 1 ? "duplicate" : "changed";
+  }
+  return {
+    ...plan,
+    status,
+    ...(mismatchReason && { mismatchReason }),
+    delivery: "unknown" as const,
+  };
 }
 
 // Replan without a cap so adaptive variants and dependencies are priced

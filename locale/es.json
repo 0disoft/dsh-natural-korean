@@ -4,6 +4,17 @@
     "description": "Redacta respuestas naturales en coreano con el tono y el estilo propios de cada proyecto, conservando el código, los comandos y los términos técnicos."
   },
   "ui": {
+    "automaticDefaults": "Las instrucciones de coreano predeterminadas están activas. Guarda solo si haces cambios.",
+    "savedOn": "Las instrucciones de coreano guardadas están activas.",
+    "savedOff": "Las instrucciones de coreano están desactivadas en los ajustes guardados.",
+    "temporaryDefaults": "Se usan las instrucciones predeterminadas mientras los ajustes personales están en pausa.",
+    "draftOn": "Borrador sin guardar · Instrucciones activadas",
+    "draftOff": "Borrador sin guardar · Instrucciones desactivadas",
+    "invalidSaved": "No se pueden validar los ajustes guardados. Revisa la configuración.",
+    "invalidDraft": "Corrige los errores del borrador antes de guardar.",
+    "sessionCheck": "Usa /natural-korean en el chat actual para comprobar el ensamblaje de las instrucciones.",
+    "tokenUsage": "Presupuesto global (tokens estimados)",
+    "byteUsage": "Presupuesto global (bytes)",
     "language": "Idioma de la interfaz",
     "heading": "Estilo de escritura en coreano",
     "tone": "Tono",

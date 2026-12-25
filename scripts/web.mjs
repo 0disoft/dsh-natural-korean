@@ -81,6 +81,7 @@ try {
       .click();
     await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
     await page
+      .getByRole("dialog")
       .getByRole("button", { name: "Natural Korean", exact: true })
       .click();
     await page
@@ -98,28 +99,31 @@ try {
   await panel.locator("select[data-nk-language]").selectOption("ko");
   await panel.getByRole("heading", { name: "한국어 문체 설정" }).waitFor();
   await panel.getByRole("combobox", { name: "말투", exact: true }).waitFor();
+  const stateLine = panel.locator(".nk-state");
+  const ko = JSON.parse(readFileSync("locale/ko.json", "utf8")).ui;
+  await stateLine.filter({ hasText: ko.automaticDefaults }).waitFor();
+  await panel
+    .locator(".nk-session")
+    .filter({ hasText: "/natural-korean" })
+    .waitFor();
+  await panel.locator(".nk-usage").filter({ hasText: ko.tokenUsage }).waitFor();
   const originalTheme = await page.evaluate(() =>
     document.body.getAttribute("data-ds-dark-theme"),
   );
   for (const dark of [false, true]) {
-    await page.evaluate(
-      (value) => document.body.toggleAttribute("data-ds-dark-theme", value),
-      dark,
-    );
-    const controls = await panel
-      .locator("select, option")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => {
-          const { color, backgroundColor, colorScheme } =
-            getComputedStyle(node);
-          return {
-            color,
-            backgroundColor,
-            colorScheme,
-            disabled: node.matches(":disabled"),
-          };
-        }),
-      );
+    // Read a single live DOM snapshot even when the host remounts on theme changes.
+    const controls = await panel.evaluate((root, value) => {
+      document.body.toggleAttribute("data-ds-dark-theme", value);
+      return Array.from(root.querySelectorAll("select, option"), (node) => {
+        const { color, backgroundColor, colorScheme } = getComputedStyle(node);
+        return {
+          color,
+          backgroundColor,
+          colorScheme,
+          disabled: node.matches(":disabled"),
+        };
+      });
+    }, dark);
     assert.ok(controls.length > 10);
     for (const { color, backgroundColor, colorScheme, disabled } of controls) {
       assert.equal(colorScheme, dark ? "dark" : "light");
@@ -166,6 +170,12 @@ try {
     if (previous === null) document.body.removeAttribute("data-ds-dark-theme");
     else document.body.setAttribute("data-ds-dark-theme", previous);
   }, originalTheme);
+  const enabled = panel.getByRole("checkbox", { name: ko.enable, exact: true });
+  await enabled.uncheck();
+  await stateLine.filter({ hasText: ko.draftOff }).waitFor();
+  await panel.getByRole("button", { name: ko.reload, exact: true }).click();
+  await stateLine.filter({ hasText: ko.automaticDefaults }).waitFor();
+  assert.equal(await enabled.isChecked(), true);
   await closeSettings();
   console.log(
     "Verified Settings navigation and dropdown colors in both themes",
@@ -178,17 +188,31 @@ try {
   await image.waitFor({ state: "visible" });
   await image.evaluate((element) => element.decode());
   console.log("목록 아이콘 표시 확인");
-  await page.getByRole("button", { name: "View Natural Korean" }).click();
-  await page.getByText("Natural Korean", { exact: true }).first().waitFor();
+  const navigation = page.getByRole("navigation", {
+    name: "Plugin navigation",
+  });
+  const splitView = await navigation.isVisible();
   const back = page.getByRole("button", { name: "Back to plugins" });
-  await back.waitFor();
+  if (splitView) {
+    await navigation
+      .getByRole("button", { name: "Natural Korean", exact: true })
+      .click();
+    await page
+      .locator('[data-plugin-detail="dsh-natural-korean"]')
+      .getByRole("heading", { name: "Natural Korean", exact: true })
+      .waitFor();
+  } else {
+    await page.getByRole("button", { name: "View Natural Korean" }).click();
+    await page.getByText("Natural Korean", { exact: true }).first().waitFor();
+    await back.waitFor();
+  }
   assert.equal(await page.locator("[data-nk-panel]").count(), 0);
   await openSettings();
   assert.equal(await page.locator("[data-nk-panel]").count(), 1);
   assert.equal(await panel.count(), 1);
   await closeSettings();
   assert.equal(await page.locator("[data-nk-panel]").count(), 0);
-  await back.click();
+  if (!splitView) await back.click();
   console.log("Verified the editor appears only in Settings");
   await openSettings();
   const language = page.locator("select[data-nk-language]");
@@ -212,6 +236,7 @@ try {
     await page
       .getByRole("heading", { name: ui.heading, exact: true })
       .waitFor();
+    await stateLine.filter({ hasText: ui.draftOn }).waitFor();
     assert.equal(await draftText(), snapshot);
     assert.equal(
       await page
@@ -564,6 +589,7 @@ try {
   for (const code of ["en", "fr", "zh", "es", "hi", "ko"]) {
     await language.selectOption(code);
     const { ui } = JSON.parse(readFileSync("locale/" + code + ".json", "utf8"));
+    await stateLine.filter({ hasText: ui.invalidDraft }).waitFor();
     await page.locator("pre").filter({ hasText: ui.invalidField }).waitFor();
     assert.equal(await draftText(), invalidDraft);
   }
@@ -926,6 +952,7 @@ try {
     throw Error("개인 지침 저장 실패");
   assert.equal(await preset.inputValue(), "friendly");
   await page.getByText(/선호 지침으로 저장합니다/).waitFor();
+  await stateLine.filter({ hasText: ko.savedOn }).waitFor();
   const persisted = JSON.parse(await editor.inputValue());
   assert.deepEqual(persisted.projects["/sample"].glossary, included.glossary);
   console.log("문체 변경 확인");

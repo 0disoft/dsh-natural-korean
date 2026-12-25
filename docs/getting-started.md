@@ -4,6 +4,12 @@
 
 Install Node.js 22.18 or later, pnpm and DeepSeek Harness 0.2.2-rc.5 or later. Make sure the host can find Node.js and pnpm on its PATH. Follow the [installation instructions](../README.md#install) for the web profile.
 
+## Check the defaults
+
+Default Korean instructions are on after installation. You only need to save changes. Settings shows the global document or your unsaved draft. The budget covers plugin instructions, not the entire conversation.
+
+Run `/natural-korean` in the relevant chat. A missing section can indicate a full prompt replacement. Check for duplicate registrations if the section appears more than once, or review prompt edits if the text differs. Local assembly cannot prove delivery or model compliance.
+
 ## Try a preset
 
 1. Restart DeepSeek Harness. Open the account menu and select **Settings → Natural Korean**. Choose your interface language. The browser remembers this preference. Apply changes before closing Settings.

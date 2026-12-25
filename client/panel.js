@@ -20,6 +20,7 @@ import {
   applyRecommendation,
   budgetField,
 } from "./preferences.js";
+import { settingsStatus } from "./settings-status.js";
 import { Review } from "./review.js";
 import { ImportSettings } from "./import.js";
 import { diagnosticsOf } from "../dist/v1/diagnostics.js";
@@ -335,6 +336,13 @@ function Editor({ face, state }) {
   return h(
     "section",
     { className: "nk-editor" },
+    h(
+      "p",
+      { className: "nk-state", role: "status" },
+      t(settingsStatus({ pending, issue, draft, valid })),
+    ),
+    h("small", { className: "nk-session" }, t("sessionCheck")),
+
     doc?.schemaVersion === 1 &&
       h(
         "nav",
@@ -494,7 +502,11 @@ function Editor({ face, state }) {
               "strong",
               null,
               plan.enabled
-                ? t("globalPlan") + plan.used + " / " + plan.budget
+                ? t(plan.costModel === "utf8" ? "byteUsage" : "tokenUsage") +
+                    " · " +
+                    plan.used +
+                    " / " +
+                    plan.budget
                 : t("disabled"),
             ),
             skipped.length > 0 && jump("stepReview", "budget"),

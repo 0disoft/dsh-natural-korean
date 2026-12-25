@@ -37,6 +37,7 @@ export function formatDiagnostic(
   plan: Plan,
   status: ReturnType<typeof inspect>["status"],
   error: string,
+  mismatchReason?: ReturnType<typeof inspect>["mismatchReason"],
 ) {
   const lines = [
     error,
@@ -47,8 +48,18 @@ export function formatDiagnostic(
       mismatch: "누락 또는 변경",
       preview: "미리보기",
     }[status],
+    status === "mismatch" &&
+      mismatchReason &&
+      {
+        missing:
+          "한국어 지침이 없습니다. 현재 프리셋에서 전체 시스템 프롬프트를 교체하는지 확인하세요.",
+        duplicate:
+          "한국어 지침이 여러 번 들어갔습니다. 플러그인 중복 등록을 확인하세요.",
+        changed:
+          "한국어 지침 내용이 달라졌습니다. 시스템 지침을 편집하는 설정을 확인하세요.",
+      }[mismatchReason],
     "실제 전달 확인 불가",
-    "계획 " + receipt(plan).planId.slice(0, 16),
+    !plan.errors.length && "계획 " + receipt(plan).planId.slice(0, 16),
     "rev " + plan.revision + " · " + plan.used + "/" + plan.budget,
     plan.costBasis,
     "활성 규칙 " + plan.active.length + "개",

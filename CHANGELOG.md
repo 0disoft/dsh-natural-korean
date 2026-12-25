@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.67.0
+
+- See when default Korean instructions are enabled and when a draft is waiting to be saved. The global budget shows estimated tokens or UTF-8 bytes.
+- Use `/natural-korean` to distinguish missing, repeated and modified prompt sections. The check covers local assembly only. It does not verify delivery to the provider.
+- Keep default prompts, budgets, stored settings and diagnostic command modes unchanged.
+
 ## v1.66.1
 
 - Keep the editor in Settings → Natural Korean and remove the duplicate form from the plugin detail page. Existing settings are unchanged.

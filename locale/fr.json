@@ -4,6 +4,17 @@
     "description": "Rédigez des réponses naturelles en coréen avec un ton et un style propres à chaque projet, tout en préservant le code, les commandes et les termes techniques."
   },
   "ui": {
+    "automaticDefaults": "Les consignes coréennes par défaut sont actives. Enregistrez uniquement les modifications.",
+    "savedOn": "Les consignes coréennes enregistrées sont actives.",
+    "savedOff": "Les consignes coréennes sont désactivées dans les paramètres enregistrés.",
+    "temporaryDefaults": "Les réglages personnalisés sont suspendus. Les consignes par défaut sont actives.",
+    "draftOn": "Brouillon non enregistré · Consignes activées",
+    "draftOff": "Brouillon non enregistré · Consignes désactivées",
+    "invalidSaved": "Vérifiez le document de configuration. Les paramètres enregistrés sont invalides.",
+    "invalidDraft": "Corrigez le brouillon avant de l’enregistrer.",
+    "sessionCheck": "Utilisez /natural-korean dans la conversation pour vérifier l’assemblage des consignes.",
+    "tokenUsage": "Budget global (jetons estimés)",
+    "byteUsage": "Budget global (octets)",
     "language": "Langue de l'interface",
     "heading": "Style rédactionnel en coréen",
     "tone": "Ton",

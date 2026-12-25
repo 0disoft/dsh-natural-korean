@@ -4,6 +4,17 @@
     "description": "按项目设置韩语回复的语气和风格，保留代码、命令和技术术语，让表达更自然。"
   },
   "ui": {
+    "automaticDefaults": "默认韩语指令已启用。仅在修改设置后才需要保存。",
+    "savedOn": "已保存的韩语指令已启用。",
+    "savedOff": "已保存的设置中韩语指令已关闭。",
+    "temporaryDefaults": "自定义设置已暂停，正在使用默认指令。",
+    "draftOn": "草稿未保存 · 韩语指令已开启",
+    "draftOff": "草稿未保存 · 韩语指令已关闭",
+    "invalidSaved": "无法验证已保存的设置，请检查配置文档。",
+    "invalidDraft": "请先修正草稿中的错误再保存。",
+    "sessionCheck": "在当前会话中输入 /natural-korean 检查指令是否已组装。",
+    "tokenUsage": "全局预算（估算词元）",
+    "byteUsage": "全局预算（字节）",
     "language": "界面语言",
     "heading": "韩语写作风格",
     "tone": "语气",

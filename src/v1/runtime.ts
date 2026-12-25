@@ -16,7 +16,8 @@ export function runtime(config: Input) {
     return (
       "설정 거부: " +
       (accepted ? "이전 설정 유지 · " : "지침 중지 · ") +
-      (e instanceof Error ? e.message : "invalid")
+      (e instanceof Error ? e.message : "invalid") +
+      " · 설정 문서를 수정한 뒤 다시 적용하세요."
     );
   }
   return (h: Header = {}, remember = true) => {

@@ -4,6 +4,17 @@
     "description": "Write natural Korean responses with project-specific tone and style while preserving code, commands, and technical terms."
   },
   "ui": {
+    "automaticDefaults": "Default Korean instructions are on. Save only if you make changes.",
+    "savedOn": "Saved Korean instructions are on.",
+    "savedOff": "Korean instructions are off in the saved settings.",
+    "temporaryDefaults": "Custom settings are paused. Default instructions are in use.",
+    "draftOn": "Unsaved draft · Korean instructions on",
+    "draftOff": "Unsaved draft · Korean instructions off",
+    "invalidSaved": "Cannot validate saved settings. Check the configuration document.",
+    "invalidDraft": "Fix the draft errors before saving.",
+    "sessionCheck": "Run /natural-korean in the current chat to check prompt assembly.",
+    "tokenUsage": "Global budget (est. tokens)",
+    "byteUsage": "Global budget (bytes)",
     "language": "Interface language",
     "heading": "Korean writing style",
     "tone": "Tone",
