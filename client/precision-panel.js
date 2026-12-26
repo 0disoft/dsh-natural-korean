@@ -1,3 +1,4 @@
+import { globalInstructionStatus } from "./comparison-budget.js";
 import { ComparisonBudgetPanel } from "./comparison-budget-panel.js";
 
 import React from "react";
@@ -41,13 +42,6 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
         conflicts,
         switchVersion,
       }) => {
-        const included =
-          selected &&
-          plan?.enabled &&
-          profile.instructions.some((x) => x.id === id && x.text === text) &&
-          plan.decisions.some(
-            (d) => d.id === "instruction:" + id && d.reason === "selected",
-          );
         const inputId = "nk-precision-" + key;
         return h(
           "div",
@@ -115,7 +109,7 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
               h(
                 "small",
                 { role: "status" },
-                t(included ? "precisionIncluded" : "precisionOmitted"),
+                t(globalInstructionStatus(profile, plan, id, selected)),
               ),
           ),
         );

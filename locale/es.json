@@ -12,7 +12,7 @@
     "draftOff": "Borrador sin guardar · Instrucciones desactivadas",
     "invalidSaved": "No se pueden validar los ajustes guardados. Revisa la configuración.",
     "invalidDraft": "Corrige los errores del borrador antes de guardar.",
-    "sessionCheck": "Usa /natural-korean en el chat actual para comprobar el ensamblaje de las instrucciones.",
+    "sessionCheck": "Ejecuta /natural-korean en este chat para comprobar cómo se ensamblan las instrucciones. No confirma que el modelo las haya recibido.",
     "tokenUsage": "Presupuesto global (tokens estimados)",
     "byteUsage": "Presupuesto global (bytes)",
     "language": "Idioma de la interfaz",
@@ -340,7 +340,7 @@
     "precision_sentence": "Usar oraciones completas cuando se soliciten",
     "precisionIncluded": "Incluida en la vista previa global",
     "precisionOmitted": "Excluida de la vista previa global",
-    "precisionBlocked": "Revisa los nombres de las instrucciones, los textos duplicados o el límite de elementos en los ajustes avanzados.",
+    "precisionBlocked": "Revisa el identificador, los textos duplicados y el límite de 64 elementos en el editor de instrucciones.",
     "precisionFit": "Fijar el presupuesto en {count} para incluir todas las instrucciones globales"
   }
 }

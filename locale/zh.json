@@ -12,7 +12,7 @@
     "draftOff": "草稿未保存 · 韩语指令已关闭",
     "invalidSaved": "无法验证已保存的设置，请检查配置文档。",
     "invalidDraft": "请先修正草稿中的错误再保存。",
-    "sessionCheck": "在当前会话中输入 /natural-korean 检查指令是否已组装。",
+    "sessionCheck": "在当前对话中运行 /natural-korean 可检查指令组装情况，但无法确认模型是否收到。",
     "tokenUsage": "全局预算（估算词元）",
     "byteUsage": "全局预算（字节）",
     "language": "界面语言",
@@ -340,7 +340,7 @@
     "precision_sentence": "按要求写完整句子",
     "precisionIncluded": "已包含在全局预览中",
     "precisionOmitted": "未包含在全局预览中",
-    "precisionBlocked": "请在高级设置中检查指令名称、重复文本或数量限制。",
+    "precisionBlocked": "请在指令编辑器中检查指令名称、重复内容及 64 条上限。",
     "precisionFit": "将预算设为 {count} 以容纳所有全局指令"
   }
 }

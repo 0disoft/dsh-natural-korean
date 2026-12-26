@@ -12,7 +12,7 @@
     "draftOff": "Brouillon non enregistré · Consignes désactivées",
     "invalidSaved": "Vérifiez le document de configuration. Les paramètres enregistrés sont invalides.",
     "invalidDraft": "Corrigez le brouillon avant de l’enregistrer.",
-    "sessionCheck": "Utilisez /natural-korean dans la conversation pour vérifier l’assemblage des consignes.",
+    "sessionCheck": "Utilisez /natural-korean dans cette conversation pour vérifier l’assemblage des consignes. La réception par le modèle reste inconnue.",
     "tokenUsage": "Budget global (jetons estimés)",
     "byteUsage": "Budget global (octets)",
     "language": "Langue de l'interface",
@@ -340,7 +340,7 @@
     "precision_sentence": "Rédiger des phrases complètes sur demande",
     "precisionIncluded": "Incluse dans l’aperçu global",
     "precisionOmitted": "Absente de l’aperçu global",
-    "precisionBlocked": "Vérifiez les noms des consignes, les doublons ou la limite du nombre de consignes dans les paramètres avancés.",
+    "precisionBlocked": "Vérifiez les identifiants, les doublons et la limite de 64 entrées dans l’éditeur de consignes.",
     "precisionFit": "Fixer le budget à {count} pour inclure toutes les consignes globales"
   }
 }

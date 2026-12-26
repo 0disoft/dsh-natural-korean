@@ -55,9 +55,11 @@ Utilisez **Recharger** pour abandonner un brouillon non enregistré, **Charger l
 
 ### Projets, sessions et glossaires
 
-Ouvrez **Paramètres avancés → Projets, sessions et profils** pour ajouter des chemins absolus de projet, associer des profils réutilisables, lier des préréglages de tâches ou remplacer des règles par portée.
+Ouvrez **2. Définir la portée → Projets, sessions et profils** pour ajouter des chemins absolus de projet, associer des profils réutilisables, lier des préréglages de tâches ou remplacer des règles par portée.
 
-Dans un glossaire, laissez la traduction vide pour conserver le terme original (par exemple `Codex`) ou indiquez la formulation coréenne souhaitée (par exemple `Repository`). Trois modes d’allocation du budget sont disponibles :
+Dans **Aperçu des instructions**, choisissez un projet ou une session puis la cible sous **Comparer les consignes par contexte**. Vérifiez la source effective et les termes omis avant de modifier le brouillon. Enregistrez ensuite les réglages.
+
+Choisissez **Conserver l'original** pour des termes comme `Codex`. **Traduction préférée** exige une traduction, par exemple `저장소` pour `Repository`. Trois modes de répartition du budget sont disponibles.
 
 - **Glossaire complet en premier (par défaut)** : inclut tout le glossaire avant les règles de style facultatives s’il tient dans le budget.
 - **Règles de style en premier** : alloue d’abord les règles de style facultatives, puis inclut tout le glossaire si l’espace restant suffit.

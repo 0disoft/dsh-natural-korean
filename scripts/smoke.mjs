@@ -75,11 +75,9 @@ try {
       "utf8",
     ),
   );
-  if (registry) {
-    assert.equal(manifest.name, pkg.name);
-    assert.equal(manifest.version, pkg.version);
-    console.log("Installed " + manifest.name + "@" + manifest.version);
-  }
+  assert.equal(manifest.name, pkg.name);
+  assert.equal(manifest.version, pkg.version);
+  console.log("Installed " + manifest.name + "@" + manifest.version);
   assert.ok(evaluatePluginCompatibility(manifest, {}, "0.2.2-rc.4"));
   for (const version of [
     "0.2.2-rc.5",

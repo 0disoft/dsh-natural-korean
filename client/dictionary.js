@@ -33,3 +33,17 @@ export const optionLabels = (t, options) =>
   Object.fromEntries(
     Object.entries(options).map(([key, value]) => [key, localized(t, value)]),
   );
+
+const sourceKeys = {
+  global: "precisionGlobal",
+  defaults: "basic",
+  project: "projects",
+  session: "sessions",
+  profile: "profiles",
+  parent: "precisionParent",
+};
+export function sourceLabel(t, source) {
+  const [kind, ...rest] = source.split(":");
+  const name = Object.hasOwn(sourceKeys, kind) ? t(sourceKeys[kind]) : kind;
+  return rest.length ? name + " · " + rest.join(":") : name;
+}

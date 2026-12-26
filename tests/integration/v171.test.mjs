@@ -1,3 +1,5 @@
+import { comparisonBudgets } from "../../client/comparison-budget.js";
+import { dictionaries, sourceLabel } from "../../client/dictionary.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validateConfig, previewContext } from "../../dist/index.js";
@@ -135,4 +137,55 @@ test("Session previews use actual parent delegation and report local fallback", 
   }
   for (const row of scopedCandidates(setup(raw, header), target))
     assert.equal(row.result.diagnostics[0].code, "unavailable");
+});
+
+test("An identical defaults instruction overrides the global slot even when switched off", () => {
+  const ctx = setup(
+    {
+      schemaVersion: 1,
+      instructions: [item("list")],
+      defaults: { instructions: [item("list")] },
+    },
+    {},
+  );
+  const rows = comparisonBudgets({ valid: ctx.valid, ...ctx.base });
+  assert.equal(rows.length, 6);
+  assert.ok(rows.every((row) => row.status === "comparisonOverride"));
+  assert.equal(
+    ctx.base.profile.sources["instruction:nk-precision-order"],
+    "defaults",
+  );
+  for (const ui of Object.values(dictionaries)) {
+    assert.equal(
+      sourceLabel((k) => ui[k], "defaults"),
+      ui.basic,
+    );
+    assert.equal(
+      sourceLabel((k) => ui[k], "project:C:/work"),
+      ui.projects + " · C:/work",
+    );
+  }
+});
+
+test("A replacing session cannot offer edits to an excluded project", () => {
+  const raw = { ...doc, sessions: { review: { inheritance: "replace" } } };
+  const ctx = setup(raw, { cwd: "/work/sub", id: "review" });
+  const [session] = candidateTargets(ctx.valid, ctx.header);
+  assert.deepEqual(candidateTargets(ctx.valid, ctx.header), [
+    { group: "sessions", id: "review" },
+  ]);
+  assert.deepEqual(
+    scopedCandidates(ctx, { group: "projects", id: "/work" }),
+    [],
+  );
+  const inherited = scopedCandidates(ctx, session)[0];
+  assert.equal(inherited.effective, "list");
+  assert.equal(inherited.source, "global");
+  const merged = setup(doc, ctx.header);
+  const shadowed = scopedCandidates(merged, {
+    group: "projects",
+    id: "/work",
+  }).find((r) => r.version === "combined");
+  assert.equal(shadowed.effective, "subject");
+  assert.equal(shadowed.overridden, true);
 });

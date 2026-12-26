@@ -55,9 +55,11 @@ Use **Reload** to discard an unsaved draft, **Load previous settings** to review
 
 ### Projects, sessions, and glossaries
 
-Under **Advanced settings → Projects, sessions and profiles**, add absolute project paths, link reusable profiles, bind task presets, or override rules per scope.
+Under **2. Choose where it applies → Projects, sessions and profiles**, add absolute project paths, link reusable profiles, bind task presets, or override rules per scope.
 
-In a glossary, omit the translation to keep a term untranslated (for example, `Codex`) or set a preferred Korean equivalent (for example, `Repository`). Choose how glossaries compete for budget:
+In **Preview instructions**, select a project or session, then choose **Compare instructions by scope**. Review the effective source and omitted terms before applying a candidate to the draft. Save separately.
+
+Choose **Keep original** for terms such as `Codex`. With **Preferred translation**, enter a nonempty translation such as `저장소` for `Repository`. Choose one of three budget policies.
 
 - **Full glossary first (default)**: Include the entire glossary before optional style rules if it fits.
 - **Style rules first**: Allocate optional style rules first, then include the full glossary if it fits.

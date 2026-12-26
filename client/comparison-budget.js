@@ -35,25 +35,12 @@ export function comparisonBudgets(checked, evaluate = previewContext) {
         current && checked.budget
           ? checked.budget
           : budgetPreview(profile, plan, previous);
-      const candidate = instructions.find((i) => i.id === option.id);
-      const effective =
-        candidate &&
-        profile.instructions.some(
-          (i) =>
-            i.id === candidate.id &&
-            i.text === candidate.text &&
-            i.priority === candidate.priority,
-        );
-      const decision = plan.decisions.find(
-        (d) => d.id === "instruction:" + option.id,
+      const status = globalInstructionStatus(
+        profile,
+        plan,
+        option.id,
+        version !== null,
       );
-      const status = !candidate
-        ? "disabled"
-        : !effective
-          ? "comparisonOverride"
-          : decision?.reason === "selected"
-            ? "precisionIncluded"
-            : "precisionOmitted";
       return {
         version,
         status,
@@ -67,4 +54,16 @@ export function comparisonBudgets(checked, evaluate = previewContext) {
         additional,
       };
     });
+}
+
+// Identical text can come from a more specific layer. Only provenance
+// tells us whether editing this global slot will affect the prompt.
+export function globalInstructionStatus(profile, plan, id, selected) {
+  const key = "instruction:" + id;
+  const source = profile.sources[key];
+  if (!selected && !source) return "disabled";
+  if (source !== "global") return "comparisonOverride";
+  return plan.decisions.some((d) => d.id === key && d.reason === "selected")
+    ? "precisionIncluded"
+    : "precisionOmitted";
 }

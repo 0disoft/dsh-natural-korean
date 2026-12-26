@@ -1,3 +1,4 @@
+import { sourceLabel } from "./dictionary.js";
 import { useText } from "./language.js";
 import React from "react";
 const h = React.createElement;
@@ -27,7 +28,13 @@ export function TermPreview({ result }) {
   return h(
     React.Fragment,
     null,
-    h("p", null, t("glossarySource"), " ", profile.sources.glossary),
+    h(
+      "p",
+      null,
+      t("glossarySource"),
+      " ",
+      sourceLabel(t, profile.sources.glossary),
+    ),
     filter && h(Filter, { active: only, toggle }),
     h(
       "ol",
@@ -72,11 +79,9 @@ export function Glossary({
   return h(
     React.Fragment,
     null,
-    h(
-      "p",
-      null,
-      items === undefined ? t("glossaryInherited") : t("glossaryLocal"),
-    ),
+    items === undefined
+      ? result?.terms && h("p", null, t("glossaryInherited"))
+      : h("p", null, t("glossaryLocal")),
     h("p", null, t("glossaryHint")),
     select(
       t("glossaryPolicy"),

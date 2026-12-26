@@ -621,6 +621,38 @@ try {
   await omittedOnly.uncheck();
   assert.equal(await visibleTerms.count(), 50);
   console.log("Verified glossary filtering and original edit indices");
+  const override = precisionInstruction("order", "list");
+  await editor.fill(
+    JSON.stringify({
+      schemaVersion: 1,
+      defaults: { instructions: [override], glossary: [{ term: "Codex" }] },
+      projects: { "/isolated": {} },
+      sessions: { isolated: { inheritance: "replace" } },
+    }),
+  );
+  const overridden = precisionPanel.getByText("다른 설정이 우선함", {
+    exact: true,
+  });
+  await overridden.first().waitFor();
+  assert.equal(await overridden.count(), 6);
+  await box("확인할 프로젝트").selectOption("/isolated");
+  const excludedProject = page.getByRole("button", {
+    name: "프로젝트 · /isolated",
+    exact: true,
+  });
+  await excludedProject.waitFor();
+  await box("확인할 세션").selectOption("isolated");
+  await excludedProject.waitFor({ state: "detached" });
+  await page
+    .getByRole("button", { name: "세션 · isolated", exact: true })
+    .click();
+  await page
+    .getByRole("table", { name: "범위별 비교 지침 검토" })
+    .getByText(/기본 설정 · 필수 표현과 순서 구분/)
+    .waitFor();
+  await box("확인할 세션").selectOption("");
+  await box("확인할 프로젝트").selectOption("");
+  console.log("Verified effective sources and replacement session isolation");
   const invalidDraft = JSON.stringify({ schemaVersion: 1, profiles: null });
   await editor.fill(invalidDraft);
   await page.locator("pre").filter({ hasText: "설정을 확인하세요." }).waitFor();

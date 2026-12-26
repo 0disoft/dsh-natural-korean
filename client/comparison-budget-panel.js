@@ -1,3 +1,4 @@
+import { sourceLabel } from "./dictionary.js";
 import { versionName, precisionCatalog } from "./precision.js";
 import React from "react";
 import { useText } from "./language.js";
@@ -140,9 +141,14 @@ export function BudgetTable({ rows, list, change, inspect }) {
               "nk-row-status" +
               (row.status === "precisionIncluded" ? " nk-row-status-on" : ""),
           },
+          row.overridden && t("comparisonOverride") + " · ",
+          row.source && sourceLabel(t, row.source) + " · ",
+          row.source &&
+            (row.overridden || !row.version) &&
+            (row.effective
+              ? versionName(t, "order", row.effective)
+              : t("custom")) + " · ",
           t(row.status),
-          row.source && " · " + row.source,
-          row.overridden && " · " + t("comparisonOverride"),
         ),
       ),
       h("td", null, row.lost.map((id) => ruleName(t, id)).join(", ") || "—"),

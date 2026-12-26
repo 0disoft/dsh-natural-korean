@@ -24,7 +24,7 @@ The web editor groups equivalent contexts and processes validation and impact an
 
 ## Preview lifetime
 
-After validation, `client/editor-preview.js` prepares one global result for the current document and, when editing, one for the saved document. The editor shares them through React context only while that validation is current. Other documents, nonempty scope inputs and explicit parent previews still go through `previewContext`. These views do not share a runtime cache or parent history.
+After validation, `client/editor-preview.js` prepares one global result for the current document and, when editing, one for the saved document. The editor shares them through React context only while that validation is current. For each distinct scope or explicit parent, `editorContext` follows the same resolution path as `previewContext`. It captures glossary indices from the final allocation only for the editor. A scoped comparison reuses its current row and evaluates alternatives on demand. Only the selected layer is patched in the original draft. These views do not share a runtime cache or parent history.
 
 The review compares the draft to the saved document. The comparison table compares each option to the current draft. Its selected row can reuse the draft cost and omissions, but always loses zero rules relative to itself.
 

@@ -55,9 +55,11 @@ Usa **Recargar** para descartar un borrador sin guardar, **Cargar ajustes anteri
 
 ### Proyectos, sesiones y glosarios
 
-En **Ajustes avanzados → Proyectos, sesiones y perfiles**, añade rutas absolutas de proyecto, vincula perfiles reutilizables, asigna preajustes de tareas o define reglas por ámbito.
+En **2. Define el ámbito → Proyectos, sesiones y perfiles**, añade rutas absolutas de proyecto, vincula perfiles reutilizables, asigna preajustes de tareas o define reglas por ámbito.
 
-En el glosario, deja vacía la traducción para conservar el término original (por ejemplo, `Codex`) o indica la redacción coreana preferida (por ejemplo, `Repository`). Hay tres modos de asignación del presupuesto:
+En **Vista previa de las instrucciones**, elige un proyecto o sesión y selecciona el destino en **Comparar instrucciones por ámbito**. Revisa el origen efectivo y los términos omitidos antes de aplicar la opción al borrador. Guarda los ajustes por separado.
+
+Elige **Conservar el original** para términos como `Codex`. **Traducción preferida** requiere una traducción, por ejemplo `저장소` para `Repository`. Hay tres políticas de presupuesto.
 
 - **Glosario completo primero (predeterminado)**: Incluye todo el glosario antes de las reglas de estilo opcionales cuando cabe en el presupuesto.
 - **Reglas de estilo primero**: Asigna primero las reglas de estilo opcionales y luego incluye todo el glosario si hay espacio.

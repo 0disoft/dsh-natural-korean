@@ -128,6 +128,11 @@ test("Market status matches the package and npm version independently of install
     ],
     [() => index(listed(version, name, "github")), /Pending/],
     [() => index(), /Pending/],
+    [() => index({ name, versions: [{ version }] }), /Lookup failed/],
+    [
+      () => index({ name, versions: [{ source: { type: "npm" } }] }),
+      /Lookup failed/,
+    ],
     [() => new Response("failed", { status: 503 }), /Lookup failed/],
     [() => Response.json({}), /Lookup failed/],
     [

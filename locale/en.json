@@ -12,7 +12,7 @@
     "draftOff": "Unsaved draft · Korean instructions off",
     "invalidSaved": "Cannot validate saved settings. Check the configuration document.",
     "invalidDraft": "Fix the draft errors before saving.",
-    "sessionCheck": "Run /natural-korean in the current chat to check prompt assembly.",
+    "sessionCheck": "Run /natural-korean in this chat to check prompt assembly. It cannot confirm delivery to the model.",
     "tokenUsage": "Global budget (est. tokens)",
     "byteUsage": "Global budget (bytes)",
     "language": "Interface language",
@@ -340,7 +340,7 @@
     "precision_sentence": "Use complete sentences when requested",
     "precisionIncluded": "Included in the global preview",
     "precisionOmitted": "Omitted from the global preview",
-    "precisionBlocked": "Check instruction names, duplicate text or the item limit in advanced settings.",
+    "precisionBlocked": "Check the instruction ID, duplicate wording and the 64-item limit in the instruction editor.",
     "precisionFit": "Set budget to {count} to fit all global instructions"
   }
 }

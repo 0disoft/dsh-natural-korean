@@ -1,17 +1,10 @@
+import { sourceLabel } from "./dictionary.js";
 import React from "react";
 import { useText } from "./language.js";
 import { precisionCatalog, versionName } from "./precision.js";
 import { scopedOption } from "./scoped-precision.js";
 
 const h = React.createElement;
-const sources = {
-  global: "precisionGlobal",
-  project: "projects",
-  session: "sessions",
-  profile: "profiles",
-  parent: "precisionParent",
-};
-
 export function PrecisionSummary({ rows }) {
   const t = useText();
   if (!rows.length) return null;
@@ -27,7 +20,7 @@ export function PrecisionSummary({ rows }) {
           version === null
             ? t("custom")
             : version && key !== "roles" && versionName(t, key, version),
-          t(sources[source]),
+          sourceLabel(t, source),
           t(status),
         ]
           .filter(Boolean)

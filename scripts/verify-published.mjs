@@ -82,9 +82,13 @@ export async function marketStatus(request = fetch) {
     const entry = index.plugins.find((p) => p.name === pkg.name);
     if (!entry) return "Pending (entry not listed)";
     assert.ok(Array.isArray(entry.versions));
-    const versions = entry.versions
-      .filter((v) => v.source?.type === "npm")
-      .map((v) => v.version);
+    const versions = [];
+    for (const item of entry.versions) {
+      assert.ok(typeof item.source?.type === "string" && item.source.type);
+      if (item.source.type !== "npm") continue;
+      assert.ok(typeof item.version === "string" && item.version.trim());
+      versions.push(item.version);
+    }
     if (versions.includes(version))
       return "Listed on npm source (" + version + ")";
     const previous = versions.find(

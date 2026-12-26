@@ -23,7 +23,15 @@ Run `/natural-korean` in the relevant chat. A missing section can indicate a ful
 | Concise development | 내일 10:00~10:10 서버 점검으로 접속 불가 |
 | Professional business | 내일 오전 10시부터 10분간 서버 점검으로 접속이 중단됩니다. |
 
-The personal instructions field edits only the global item with ID `personal`. Clearing it leaves other items intact. Use the shortcuts at the top to compare wording and budgets, select a scope or review changes. To set priorities and delegation, go to **Advanced settings → Projects, sessions and profiles** and select the default scope.
+The personal instructions field edits only the global item with ID `personal`. Clearing it leaves other items intact. Use the shortcuts at the top to compare wording and budgets, select a scope or review changes. To set priorities and delegation, go to **2. Choose where it applies → Projects, sessions and profiles** and select the default scope.
+
+## Compare a project or session
+
+In **Preview instructions**, choose a project or session and select its name under **Compare instructions by scope**. Review a candidate to see rule and glossary changes. **Close comparison** discards the preview. **Apply to draft** changes only the named scope. Review affected contexts and save as usual. A session can override a project, and a missing parent falls back to local settings.
+
+In the glossary editor, select **Show omitted terms only** to find terms that exceed the budget. Choose the priority policy to keep important entries first. Scope previews show the source of inherited terms.
+
+If a session replaces its parent scope, only the session is available for comparison. Inheriting one option removes just its override. Clearing inherited instructions blocks the entire list.
 
 ## Troubleshooting
 
@@ -37,10 +45,6 @@ The personal instructions field edits only the global item with ID `personal`. C
 | A saved change needs to be undone | Load the previous settings and apply them. For a different package version, see [migration](migration.md). |
 
 ## Privacy
-
-In the effective settings preview, choose a project or session and select its name under **Compare instructions by scope**. Review a candidate to see rule and glossary changes. **Close comparison** discards the preview. **Apply to draft** changes only the named scope. Review affected contexts and save as usual. A session can override a project, and a missing parent falls back to local settings.
-
-In the glossary editor, select **Show omitted terms only** to find terms that exceed the budget. Choose the priority policy to keep important entries first. Scope previews show the source of inherited terms.
 
 Selected instructions and glossary entries become part of the prompt sent to the model provider. Keep credentials out of configuration files and protect both the current and previous documents. Review the sharing preview before exporting a profile.
 

@@ -9,7 +9,11 @@ import { scopedOption } from "./scoped-precision.js";
 export function candidateTargets(valid, header) {
   const project = nearestProject(valid, header.cwd);
   const targets = [];
-  if (project) targets.push({ group: "projects", id: project });
+  if (
+    project &&
+    (!header.id || valid.sessions[header.id]?.inheritance !== "replace")
+  )
+    targets.push({ group: "projects", id: project });
   if (header.id && Object.hasOwn(valid.sessions, header.id))
     targets.push({ group: "sessions", id: header.id });
   return targets;
@@ -37,6 +41,12 @@ export function scopedCandidates(
 ) {
   if (!base.plan.enabled || valid.reset) return [];
   const { group, id } = target;
+  if (
+    !candidateTargets(valid, header).some(
+      (t) => t.group === group && t.id === id,
+    )
+  )
+    return [];
   const option = scopedOption("order", valid[group][id].instructions);
   if (option.blocked) return [];
   const local = (group === "projects" ? "project:" : "session:") + id;
@@ -65,6 +75,9 @@ export function scopedCandidates(
         after,
         result,
         source,
+        effective: source
+          ? scopedOption("order", profile.instructions).value
+          : undefined,
         status,
         overridden: !!version && source !== local,
         used: plan.used,

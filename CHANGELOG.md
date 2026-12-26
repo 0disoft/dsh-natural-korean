@@ -2,6 +2,9 @@
 
 ## v1.71.0
 
+- Identify the effective instruction source even when two layers use identical text. A session that replaces its parent scope no longer offers edits to the excluded project.
+- Check the installed package version for local archives as well as registry installs. Report malformed market version records as lookup failures.
+
 - Compare order instructions for one project or session under the current preview conditions. Inspect rule changes, source overrides, delegation and glossary omissions before editing.
 - Apply a candidate only to the selected draft scope. Returning to inheritance removes the local override and preserves other instructions. Saving still uses the standard review flow.
 
