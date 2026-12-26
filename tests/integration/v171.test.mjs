@@ -3,6 +3,7 @@ import { dictionaries, sourceLabel } from "../../client/dictionary.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validateConfig, previewContext } from "../../dist/index.js";
+import { runtime } from "../../dist/v1/runtime.js";
 import { editorContext } from "../../dist/v1/execution.js";
 import {
   candidateTargets,
@@ -188,4 +189,39 @@ test("A replacing session cannot offer edits to an excluded project", () => {
   }).find((r) => r.version === "combined");
   assert.equal(shadowed.effective, "subject");
   assert.equal(shadowed.overridden, true);
+});
+
+test("A project edit survives reload and removal restores global order without a session override", () => {
+  const header = { cwd: "/work/sub" };
+  const path = "/work/./";
+  const layer = { budget: { maxTokens: 2000 }, tone: "casual" };
+  const original = { ...doc, projects: { ...doc.projects, [path]: layer } };
+  let draft = original;
+  const input = { document: JSON.stringify(original) };
+  const run = runtime(input);
+  const initial = run(header);
+  assert.ok(initial.plan.text.includes(item("list").text));
+  for (const version of ["subject", "combined", ""]) {
+    const ctx = setup(draft, header);
+    const [target] = candidateTargets(ctx.valid, header);
+    assert.deepEqual(target, { group: "projects", id: "/work" });
+    const row = scopedCandidates(ctx, target).find((r) => r.version === version);
+    assert.equal(row.status, "selected");
+    const source = version ? "project:/work" : "global";
+    assert.equal(row.source, source);
+    draft = { ...draft, ...candidatePatch(draft, target, version) };
+    assert.deepEqual(draft.projects, {
+      ...original.projects,
+      [path]: version ? { ...layer, instructions: [item(version)] } : layer,
+    });
+    input.document = JSON.stringify(draft);
+    const applied = run(header);
+    assert.equal(applied.error, "");
+    assert.equal(applied.plan.sources["instruction:nk-precision-order"], source);
+    assert.ok(applied.plan.text.includes(item(version || "list").text));
+    assert.deepEqual(applied.plan, row.result.plan);
+    draft = JSON.parse(input.document);
+  }
+  assert.deepEqual(draft, original);
+  assert.deepEqual(run(header), initial);
 });
