@@ -7,14 +7,8 @@ export function chooseComparison(list, version) {
 }
 
 function selectVersion(list, version, option) {
-  if (option.blocked || option.version === version) return list;
-  if (version === null) return option.toggle();
-  if (!option.versions.includes(version) || option.conflicts.includes(version))
-    return list;
-  const selected = option.selected
-    ? option
-    : precisionOption("order", option.toggle());
-  return selected.switchVersion(version);
+  if (version === null) return option.selected ? option.toggle() : list;
+  return option.selectVersion(version);
 }
 
 export function comparisonBudgets(checked, evaluate = previewContext) {

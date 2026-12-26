@@ -132,8 +132,16 @@ export function precisionOption(key, list) {
   );
   const blocked =
     !selected && (!!current || list.length >= 64 || conflicts.length > 0);
-  const available = (v) =>
-    version && versions.includes(v) && v !== version && !conflicts.includes(v);
+  const allowed = (v) => versions.includes(v) && !conflicts.includes(v);
+  const available = (v) => version && v !== version && allowed(v);
+  function selectVersion(target) {
+    if (blocked || !allowed(target) || (selected && target === matched))
+      return list;
+    if (!selected) return [...list, precisionInstruction(key, target)];
+    return list.map((row) =>
+      row === current ? { ...row, text: templates[target].text } : row,
+    );
+  }
   return {
     id,
     text,
@@ -143,15 +151,13 @@ export function precisionOption(key, list) {
     versions,
     conflicts,
     canSwitch: versions.some(available),
+    selectVersion,
     switchVersion(
       target = version === initial
         ? versions.find((v) => v !== initial)
         : initial,
     ) {
-      if (!available(target)) return list;
-      return list.map((row) =>
-        row === current ? { ...row, text: templates[target].text } : row,
-      );
+      return version ? selectVersion(target) : list;
     },
     toggle() {
       if (blocked) return list;

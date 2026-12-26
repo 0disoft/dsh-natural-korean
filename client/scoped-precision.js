@@ -1,6 +1,5 @@
 import {
   precisionCatalog,
-  precisionInstruction,
   precisionOption,
 } from "./precision.js";
 import { resolveProfile } from "../dist/v1/profile.js";
@@ -23,14 +22,8 @@ export function scopedOption(key, items) {
         // An empty list would clear all inherited instructions.
         return rest.length ? rest : undefined;
       }
-      if (
-        !option.versions.includes(target) ||
-        option.conflicts.includes(target)
-      )
-        return items;
-      return option.selected
-        ? option.switchVersion(target)
-        : [...list, precisionInstruction(key, target)];
+      const next = option.selectVersion(target);
+      return next === list ? items : next;
     },
   };
 }
