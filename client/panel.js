@@ -330,7 +330,7 @@ function Editor({ face, state }) {
     h(
       "p",
       { className: "nk-state", role: "status" },
-      t(settingsStatus({ pending, issue, draft, valid })),
+      t(settingsStatus({ pending, issue, draft, valid, plan })),
     ),
     h("small", { className: "nk-session" }, t("sessionCheck")),
 

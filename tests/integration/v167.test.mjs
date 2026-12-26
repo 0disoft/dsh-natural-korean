@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import {
   apply,
   migrateConfig,
+  previewContext,
   inspect,
   validateConfig,
 } from "../../dist/index.js";
+import { optional } from "../../dist/rules/registry.js";
 import { runtime } from "../../dist/v1/runtime.js";
 import { settingsStatus } from "../../client/settings-status.js";
 import { dictionaries } from "../../client/dictionary.js";
@@ -126,4 +128,22 @@ test("Session diagnostics distinguish missing, duplicate and changed sections wi
   assert.equal(section.text({ agent }), original);
   config.document = JSON.stringify({ schemaVersion: 1, enabled: false });
   assert.equal(section.text({ agent }), "");
+});
+
+test("The default notice follows effective rule order even at the same cost", () => {
+  const baseline = previewContext(migrateConfig({})).plan;
+  const all = Object.fromEntries(optional.map((id) => [id, "prefer"]));
+  for (const [rules, expected] of [
+    [all, "automaticDefaults"],
+    [{ grammar: "prefer" }, "automaticDefaults"],
+    [{ translationese: "prefer" }, "savedOn"],
+    [{ formatting: "prefer" }, "savedOn"],
+  ]) {
+    const valid = validateConfig({ schemaVersion: 1, rules });
+    const { plan } = previewContext(valid);
+    assert.equal(plan.used, baseline.used);
+    assert.equal(plan.text === baseline.text, expected === "automaticDefaults");
+    assert.equal(settingsStatus({ valid, plan }), expected);
+    assert.equal(settingsStatus({ valid }), expected);
+  }
 });
