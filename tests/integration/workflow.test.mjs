@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -332,7 +333,8 @@ test("Web verification keeps the login token out of failed navigation and page l
     `,
     );
     assert.throws(
-      () => run("--import", setup, "scripts/web.mjs", cli, path("fixture.tgz")),
+      () =>
+        run("--import", pathToFileURL(setup).href, "scripts/web.mjs", cli, path("fixture.tgz")),
       (error) => {
         assert.equal(error.status, 1);
         assert.match(error.stderr, /web error page .*token=\[redacted\]/);
@@ -372,7 +374,8 @@ test("A failed browser close still stops a stalled host and removes its profile"
     `,
     );
     assert.throws(
-      () => run("--import", setup, "scripts/web.mjs", cli, path("fixture.tgz")),
+      () =>
+        run("--import", pathToFileURL(setup).href, "scripts/web.mjs", cli, path("fixture.tgz")),
       (error) => {
         assert.equal(error.status, 1);
         assert.match(error.stderr, /page creation failed/);
