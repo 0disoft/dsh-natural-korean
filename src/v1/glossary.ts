@@ -20,6 +20,20 @@ export function glossaryText(rows: Rows) {
   return render(rows.map(encode));
 }
 
+// Share only immutable input costs. Selection depends on the remaining budget.
+const encoded = new WeakMap<Rows, { parts: string[]; sizes: number[]; listCost: number }>();
+function measure(rows: Rows) {
+  const cached = encoded.get(rows);
+  if (cached) return cached;
+  const parts = rows.map(encode);
+  const sizes = parts.map(bytes);
+  const listCost = sizes.reduce((a, b) => a + b, 0) + parts.length - 1;
+  const result = { parts, sizes, listCost };
+  if (Object.isFrozen(rows) && rows.every(Object.isFrozen))
+    encoded.set(rows, result);
+  return result;
+}
+
 // Both cost models charge the serialized list by byte. Only the fixed
 // preamble and separator allowance differ. Never split a JSON entry.
 export function fitGlossary(
@@ -29,11 +43,10 @@ export function fitGlossary(
   partial: boolean,
   capture?: (indices: ReadonlySet<number>) => void,
 ) {
-  const parts = rows.map(encode);
+  const { parts, sizes, listCost } = measure(rows);
   const fixed =
     (model === "utf8" ? bytes(glossaryPrefix) + 1 : prefixTokens + 2) + 2;
-  const sizes = parts.map(bytes);
-  const fullCost = fixed + sizes.reduce((a, b) => a + b, 0) + parts.length - 1;
+  const fullCost = fixed + listCost;
   if (!partial || fullCost <= available)
     return {
       text: render(parts),

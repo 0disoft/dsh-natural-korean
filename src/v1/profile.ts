@@ -171,7 +171,11 @@ export function resolveScope(
       record("glossaryPolicy", source);
     }
     if (layer.glossary) {
-      glossary = layer.glossary.map((row) => ({ ...row }));
+      const rows = layer.glossary;
+      glossary =
+        Object.isFrozen(rows) && rows.every(Object.isFrozen)
+          ? rows
+          : rows.map((row) => ({ ...row }));
       record("glossary", source, glossary.length ? "set" : "clear");
     }
     if (layer.instructions) {
