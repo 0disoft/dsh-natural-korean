@@ -660,6 +660,39 @@ try {
   await omittedOnly.uncheck();
   assert.equal(await visibleTerms.count(), 50);
   console.log("Verified glossary filtering and original edit indices");
+  for (const [rawPath, alias, action] of [
+    ["/work/./", "/work", "추가"],
+    ["c:\\dev", "C:/dev", "복제"],
+  ]) {
+    const layer = { tone: "casual" };
+    const raw = JSON.stringify({
+      schemaVersion: 1,
+      projects: { [rawPath]: layer },
+    });
+    await editor.fill(raw);
+    await box("편집 범위").selectOption("projects");
+    await box("편집 대상").selectOption(rawPath);
+    const path = page.getByLabel("새 프로젝트 절대경로", { exact: true });
+    await path.fill(alias);
+    const submit = page.getByRole("button", { name: action, exact: true });
+    await submit.click();
+    await page
+      .getByRole("alert")
+      .filter({ hasText: ko.different })
+      .waitFor({ timeout: 5000 });
+    assert.equal(await editor.inputValue(), raw);
+    assert.equal(await box("편집 대상").inputValue(), rawPath);
+    await path.fill(alias + "/sub");
+    await submit.click();
+    assert.deepEqual(JSON.parse(await editor.inputValue()).projects, {
+      [rawPath]: layer,
+      [alias + "/sub"]: action === "복제" ? layer : {},
+    });
+    await box("편집 범위").selectOption("defaults");
+  }
+  console.log(
+    "Verified normalized project duplicates leave the draft unchanged",
+  );
   const override = precisionInstruction("order", "list");
   await editor.fill(
     JSON.stringify({

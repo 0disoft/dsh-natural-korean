@@ -70,6 +70,8 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
       if (
         !key ||
         Object.hasOwn(table, key) ||
+        (group === "projects" &&
+          Object.keys(table).some((existing) => pathKey(existing) === key)) ||
         ["__proto__", "constructor", "prototype"].includes(key)
       )
         return warn([{ code: "different" }]);
