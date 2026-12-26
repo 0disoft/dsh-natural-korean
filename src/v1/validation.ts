@@ -1,5 +1,5 @@
 import { failure, diagnosticsOf } from "./diagnostics.js";
-import { contexts, affectedProfiles, affectedLayer } from "./contexts.js";
+import { contexts, affectedProfiles, globalState } from "./contexts.js";
 import { parseConfig, type ConfigV1, type Layer } from "./schema.js";
 import { freeze, resolveProfile } from "./profile.js";
 import { checkPlan } from "./planner.js";
@@ -60,11 +60,10 @@ export function validationSteps(metrics?: { groups: number; checks: number }) {
     proven = proofs();
   return function* (input: unknown) {
     const doc = parseConfig(input);
-    const { projects, sessions, tasks, revision, profiles, ...global } = doc;
+    const { profiles } = doc;
     const prior = proven;
     const dirty = affectedProfiles(previous, profiles);
-    const signature = JSON.stringify(global);
-    const reuse = signature === base && !affectedLayer(doc.defaults, dirty);
+    const { signature, reuse } = globalState(doc, base, dirty);
     for (const id of Object.keys(profiles ?? {})) {
       if (reuse && !dirty.has(id)) continue;
       yield;

@@ -41,6 +41,21 @@ export function affectedLayer(layer: Layer, changed: Set<string>) {
   return layer.use?.some((id) => changed.has(id)) ?? false;
 }
 
+function globalSignature(doc: ConfigV1) {
+  const { projects, sessions, tasks, revision, profiles, ...shared } = doc;
+  return JSON.stringify(shared);
+}
+
+export function globalState(
+  doc: ConfigV1,
+  previous: string | undefined,
+  dirty: Set<string>,
+) {
+  const signature = globalSignature(doc);
+  const reuse = signature === previous && !affectedLayer(doc.defaults, dirty);
+  return { signature, reuse };
+}
+
 // A project origin may change even if two layers have identical values.
 // Assign paired source names local numbers, preserving equality across edits.
 function* buckets(
@@ -151,18 +166,8 @@ export function* contexts(
     project,
     dirty,
   );
-  const global = ({
-    projects,
-    sessions,
-    tasks,
-    revision,
-    profiles,
-    ...shared
-  }: ConfigV1) => JSON.stringify(shared);
   const stable =
-    after &&
-    global(before) === global(after) &&
-    !affectedLayer(before.defaults, dirty);
+    after && globalState(before, globalSignature(after), dirty).reuse;
   const edited = stable
     ? conversations.filter((g) => g.changed)
     : conversations;
