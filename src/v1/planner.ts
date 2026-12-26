@@ -89,7 +89,12 @@ function createAllocation(
   };
 }
 
-function select(profile: Profile, purpose: "plan" | "text" | "validate") {
+type Capture = Parameters<typeof fitGlossary>[4];
+function select(
+  profile: Profile,
+  purpose: "plan" | "text" | "validate",
+  capture?: Capture,
+) {
   const details = purpose === "plan";
   const validating = purpose === "validate";
   const { settings, policy, enabled } = profile;
@@ -132,6 +137,7 @@ function select(profile: Profile, purpose: "plan" | "text" | "validate") {
         profile.costModel,
         allocation.remaining(),
         profile.glossaryPolicy === "priority",
+        capture,
       );
       add("glossary", fit.text, false, tail, undefined, fit.cost);
       if (details)
@@ -242,6 +248,10 @@ export function compileText(profile: Profile) {
   return select(profile, "text").text;
 }
 export function compilePlan(profile: Profile) {
+  return buildPlan(profile);
+}
+
+export function buildPlan(profile: Profile, capture?: Capture) {
   const { enabled, budget } = profile;
   const {
     text,
@@ -255,7 +265,7 @@ export function compilePlan(profile: Profile) {
     prefKeys,
     used,
     active,
-  } = select(profile, "plan");
+  } = select(profile, "plan", capture);
   for (const span of spans) {
     const id = decisions[span.decision].id;
     if (id === "profile" || id === "glossary" || id.startsWith("instruction:"))

@@ -28,7 +28,7 @@ La vérification de l’installation depuis npm est indépendante de la mise à 
 Si votre gestionnaire de packages n’a pas encore indexé la dernière version, téléchargez l’archive depuis [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) et lancez la commande depuis le dossier de téléchargement :
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.69.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.70.0.tgz
 ```
 
 ## Démarrage rapide

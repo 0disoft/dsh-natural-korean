@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.70.0
+
+- See which glossary entries fit the current budget, filter omitted terms and edit their priority in the original list. Scope previews identify the effective glossary source.
+- Distinguish inactive instructions from partial and whole-list omissions. Prompt selection, sharing defaults and execution receipts are unchanged.
+
 ## v1.69.0
 
 - Reuse the validated global draft and saved plan in settings previews and change review. A comparison with six rows now needs five new candidate plans.

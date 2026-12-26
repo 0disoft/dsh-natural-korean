@@ -27,6 +27,7 @@ export function fitGlossary(
   model: Profile["costModel"],
   available: number,
   partial: boolean,
+  capture?: (indices: ReadonlySet<number>) => void,
 ) {
   const parts = rows.map(encode);
   const fixed =
@@ -52,6 +53,7 @@ export function fitGlossary(
       }
     }
   }
+  capture?.(selected);
   // Preserve declared order in the output, even when selection was prioritized.
   return selected.size
     ? {

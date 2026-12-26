@@ -28,7 +28,7 @@ La instalación desde npm se comprueba por separado de la publicación en el mer
 Si tu gestor de paquetes aún no refleja la versión más reciente, descarga el archivo desde [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) e instálalo desde el directorio de descarga:
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.69.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.70.0.tgz
 ```
 
 ## Inicio rápido

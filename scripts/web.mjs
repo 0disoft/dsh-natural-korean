@@ -581,6 +581,46 @@ try {
     const { measureSettings } = await import("../benchmarks/settings.mjs");
     await measureSettings(editor, Number(process.env.NK_SETTINGS_SAMPLES));
   }
+  await box("편집 범위").selectOption("defaults");
+  await editor.fill(
+    JSON.stringify({
+      schemaVersion: 1,
+      defaults: {
+        glossaryPolicy: "priority",
+        glossary: Array.from({ length: 50 }, (_, i) => ({ term: "name" + i })),
+      },
+    }),
+  );
+  const termEditor = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "용어집", exact: true }) })
+    .last();
+  const omittedOnly = termEditor.getByLabel("누락된 용어만 보기", {
+    exact: true,
+  });
+  await omittedOnly.check();
+  const visibleTerms = termEditor.getByLabel("원어", { exact: true });
+  assert.equal(await visibleTerms.count(), 34);
+  assert.equal(await visibleTerms.first().inputValue(), "name16");
+  // A promoted row disappears from this view immediately after validation.
+  await termEditor
+    .getByRole("group", { name: "용어 17 · 예산 부족으로 누락", exact: true })
+    .getByLabel("중요 용어", { exact: true })
+    .click();
+  await omittedOnly.waitFor();
+  const promoted = JSON.parse(await editor.inputValue()).defaults.glossary;
+  assert.deepEqual(
+    promoted.filter((row) => row.important).map((row) => row.term),
+    ["name16"],
+  );
+  await termEditor
+    .locator("legend")
+    .filter({ hasText: "용어 16 · 예산 부족으로 누락" })
+    .waitFor();
+  assert.equal(await visibleTerms.first().inputValue(), "name15");
+  await omittedOnly.uncheck();
+  assert.equal(await visibleTerms.count(), 50);
+  console.log("Verified glossary filtering and original edit indices");
   const invalidDraft = JSON.stringify({ schemaVersion: 1, profiles: null });
   await editor.fill(invalidDraft);
   await page.locator("pre").filter({ hasText: "설정을 확인하세요." }).waitFor();

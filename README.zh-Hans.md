@@ -28,7 +28,7 @@ dsh plugin --profile web add dsh-natural-korean@latest
 如果包管理器尚未同步新版本，请从 [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) 下载压缩包，并在下载目录中运行：
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.69.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.70.0.tgz
 ```
 
 ## 快速开始

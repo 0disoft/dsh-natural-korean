@@ -1,8 +1,8 @@
-import { previewContext } from "../dist/v1/execution.js";
+import { editorContext } from "../dist/v1/execution.js";
 import { budgetPreview } from "../dist/v1/planner.js";
 
 // These results live for one completed validation, never in the runtime cache.
-export function editorPreview(valid, before, evaluate = previewContext) {
+export function editorPreview(valid, before, evaluate = editorContext) {
   const result = evaluate(valid);
   let saved, savedError;
   if (before) {

@@ -1,6 +1,6 @@
 import { issue, failure, type Diagnostic } from "./diagnostics.js";
 import { delegation } from "./delegate.js";
-import { compilePlan } from "./planner.js";
+import { buildPlan, compilePlan } from "./planner.js";
 import { resolveScope } from "./profile.js";
 import { type ConfigV1, type Header } from "./schema.js";
 
@@ -13,6 +13,7 @@ export function resolveExecution(
   parents?: Parents,
   remember = false,
   compile = compilePlan,
+  fallback = compilePlan,
 ) {
   const { profile: local, cleared } = resolveScope(doc, h);
   const delegate =
@@ -30,7 +31,7 @@ export function resolveExecution(
       ...(plan.diagnostics ?? []),
     ];
     chosen = local;
-    plan = compilePlan(local);
+    plan = fallback(local);
   }
   if (delegate && remember && !plan.errors.length) parents.remember(chosen, h);
   return {
@@ -43,8 +44,41 @@ export function resolveExecution(
 
 // Parent state belongs to this preview only. Never infer a live session by ID.
 export function previewContext(doc: ConfigV1, h: Header = {}, parent?: Header) {
+  return previewWith(doc, h, parent, compilePlan);
+}
+
+// Capture only the final effective list. A failed delegation can recompile locally.
+export function editorContext(doc: ConfigV1, h: Header = {}, parent?: Header) {
+  let indices: ReadonlySet<number> | undefined;
+  const result = previewWith(doc, h, parent, (profile) => {
+    indices = undefined;
+    return buildPlan(profile, (selected) => {
+      indices = selected;
+    });
+  });
+  const { profile, plan } = result;
+  if (!profile.glossary?.length) return result;
+  const usage = plan.glossaryUsage;
+  const terms = profile.glossary.map((_, index) => {
+    if (!profile.enabled) return "disabled";
+    if (plan.errors.length) return "invalidPlan";
+    if (usage?.included === usage?.total || indices?.has(index))
+      return "selected";
+    return profile.glossaryPolicy === "priority"
+      ? "termSkipped"
+      : "listSkipped";
+  });
+  return { ...result, terms };
+}
+
+function previewWith(
+  doc: ConfigV1,
+  h: Header,
+  parent: Header | undefined,
+  compile: typeof compilePlan,
+) {
   if (doc.children !== "delegate" || h.origin !== "subagent")
-    return resolveExecution(doc, h);
+    return resolveExecution(doc, h, undefined, false, compile, compile);
   const parents = delegation(1);
   if (parent) {
     if (
@@ -63,5 +97,8 @@ export function previewContext(doc: ConfigV1, h: Header = {}, parent?: Header) {
     doc,
     { ...h, parentSession: h.parentSession ?? parent?.id },
     parents,
+    false,
+    compile,
+    compile,
   );
 }

@@ -38,6 +38,8 @@ The personal instructions field edits only the global item with ID `personal`. C
 
 ## Privacy
 
+In the glossary editor, select **Show omitted terms only** to find terms that exceed the budget. Choose the priority policy to keep important entries first. Scope previews show the source of inherited terms.
+
 Selected instructions and glossary entries become part of the prompt sent to the model provider. Keep credentials out of configuration files and protect both the current and previous documents. Review the sharing preview before exporting a profile.
 
 ## Cost

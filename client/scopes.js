@@ -6,7 +6,7 @@ import { diagnosticsOf } from "../dist/v1/diagnostics.js";
 import { describe } from "./diagnostics.js";
 import { useText, localized, optionLabels } from "./language.js";
 import { PreviewContext } from "./preview-context.js";
-import { Glossary } from "./glossary.js";
+import { Glossary, TermPreview } from "./glossary.js";
 import { Instructions } from "./instructions.js";
 import React from "react";
 import { labels, pathKey } from "../dist/v1/schema.js";
@@ -22,11 +22,7 @@ const groupsFor = (t) => ({
 const choices = (obj) =>
   Object.fromEntries(Object.keys(obj ?? {}).map((k) => [k, k]));
 const btn = (text, onClick, disabled = false) =>
-  h(
-    "button",
-    { type: "button", onClick, disabled },
-    text,
-  );
+  h("button", { type: "button", onClick, disabled }, text);
 const section = (title, ...children) =>
   h("section", null, h("h5", null, title), ...children);
 
@@ -56,6 +52,11 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
   const table = doc[group] ?? {};
   const defaults = group === "defaults";
   const layer = defaults ? table : Object.hasOwn(table, id) ? table[id] : null;
+  const resolve = React.useContext(PreviewContext);
+  const header =
+    group === "projects" ? { cwd: id } : group === "sessions" ? { id } : {};
+  const result =
+    layer && valid && group !== "profiles" ? resolve(valid, header) : null;
   const update = (patch) =>
     change({
       [group]: defaults
@@ -171,6 +172,9 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
         section(
           t("glossary"),
           h(Glossary, {
+            key: group + ":" + id,
+            result,
+            template: group === "profiles",
             items: layer.glossary,
             policy: layer.glossaryPolicy,
             setPolicy: (glossaryPolicy) => update({ glossaryPolicy }),
@@ -179,9 +183,7 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
             btn,
             textField,
           }),
-          valid &&
-            group !== "profiles" &&
-            h(EditedBudget, { valid, original, group, id }),
+          result && h(BudgetNotice, { result, original, header }),
         ),
         h(
           "p",
@@ -256,17 +258,6 @@ function TaskBindings({ doc, change, select }) {
   );
 }
 
-function EditedBudget({ valid, original, group, id }) {
-  const resolve = React.useContext(PreviewContext);
-  const header =
-    group === "projects" ? { cwd: id } : group === "sessions" ? { id } : {};
-  return h(BudgetNotice, {
-    result: resolve(valid, header),
-    original,
-    header,
-  });
-}
-
 function ScopePreview({ valid, original, select }) {
   const resolve = React.useContext(PreviewContext);
   const t = useText();
@@ -288,12 +279,17 @@ function ScopePreview({ valid, original, select }) {
       const result = resolve(valid, header, source);
       precision = precisionSummary(result, valid, header, source);
       preview = result.plan;
-      comparison = h(BudgetNotice, {
-        result,
-        original,
-        header,
-        parent: source,
-      });
+      comparison = h(
+        React.Fragment,
+        null,
+        h(BudgetNotice, {
+          result,
+          original,
+          header,
+          parent: source,
+        }),
+        h(TermPreview, { result, key: JSON.stringify([header, source]) }),
+      );
       notice = result.diagnostics;
       shared = sharePreview(result.profile, include);
     }
