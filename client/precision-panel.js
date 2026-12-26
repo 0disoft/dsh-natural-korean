@@ -3,7 +3,6 @@ import { ComparisonBudgetPanel } from "./comparison-budget-panel.js";
 import React from "react";
 import { useText } from "./language.js";
 import { precisionCatalog, versionName, precisionOption } from "./precision.js";
-import { budgetPreview } from "../dist/v1/planner.js";
 import { budgetRange } from "../dist/v1/budget.js";
 
 const h = React.createElement;
@@ -18,7 +17,7 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
   const { profile, plan } = checked ?? {};
   const active = options.some((o) => o.selected);
   const full =
-    plan?.enabled && active ? budgetPreview(profile, plan).fullBudget : 0;
+    plan?.enabled && active ? checked.budget.fullBudget : 0;
   return h(
     "section",
     { className: "nk-precision" },

@@ -2,14 +2,15 @@ import React from "react";
 import { useText, localized } from "./language.js";
 import { ruleName } from "./diagnostics.js";
 import { labels } from "../dist/v1/schema.js";
-import { previewContext } from "../dist/v1/execution.js";
+import { PreviewContext } from "./preview-context.js";
 import { ImpactList } from "./impact.js";
 const h = React.createElement;
 function Snapshot({ title, doc, after = false }) {
+  const resolve = React.useContext(PreviewContext);
   const t = useText();
   let result;
   try {
-    result = previewContext(doc);
+    result = resolve(doc);
   } catch {
     return h("p", null, title + " · " + t("invalid"));
   }

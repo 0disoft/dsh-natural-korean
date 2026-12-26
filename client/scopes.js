@@ -5,7 +5,7 @@ import { budgetRange } from "../dist/v1/budget.js";
 import { diagnosticsOf } from "../dist/v1/diagnostics.js";
 import { describe } from "./diagnostics.js";
 import { useText, localized, optionLabels } from "./language.js";
-import { previewContext } from "../dist/v1/execution.js";
+import { PreviewContext } from "./preview-context.js";
 import { Glossary } from "./glossary.js";
 import { Instructions } from "./instructions.js";
 import React from "react";
@@ -31,16 +31,18 @@ const section = (title, ...children) =>
   h("section", null, h("h5", null, title), ...children);
 
 function BudgetNotice({ result, original, header, parent }) {
+  const resolve = React.useContext(PreviewContext);
   const { profile, plan } = result;
   let previous;
   try {
-    if (original) previous = previewContext(original, header, parent).plan;
+    if (!result.budget && original)
+      previous = resolve(original, header, parent).plan;
   } catch {
     // The saved configuration may no longer be valid for this context.
   }
   return h(BudgetSummary, {
     usage: plan.glossaryUsage,
-    budget: budgetPreview(profile, plan, previous),
+    budget: result.budget ?? budgetPreview(profile, plan, previous),
   });
 }
 
@@ -255,16 +257,18 @@ function TaskBindings({ doc, change, select }) {
 }
 
 function EditedBudget({ valid, original, group, id }) {
+  const resolve = React.useContext(PreviewContext);
   const header =
     group === "projects" ? { cwd: id } : group === "sessions" ? { id } : {};
   return h(BudgetNotice, {
-    result: previewContext(valid, header),
+    result: resolve(valid, header),
     original,
     header,
   });
 }
 
 function ScopePreview({ valid, original, select }) {
+  const resolve = React.useContext(PreviewContext);
   const t = useText();
   const [header, context] = React.useState({});
   const [parent, setParent] = React.useState({});
@@ -280,23 +284,15 @@ function ScopePreview({ valid, original, select }) {
   let preview, shared, notice, comparison, precision;
   try {
     if (valid) {
-      const result = previewContext(
-        valid,
-        header,
-        delegate && parent.id && parent.cwd ? parent : undefined,
-      );
-      precision = precisionSummary(
-        result,
-        valid,
-        header,
-        delegate && parent.id && parent.cwd ? parent : undefined,
-      );
+      const source = delegate && parent.id && parent.cwd ? parent : undefined;
+      const result = resolve(valid, header, source);
+      precision = precisionSummary(result, valid, header, source);
       preview = result.plan;
       comparison = h(BudgetNotice, {
         result,
         original,
         header,
-        parent: delegate && parent.id && parent.cwd ? parent : undefined,
+        parent: source,
       });
       notice = result.diagnostics;
       shared = sharePreview(result.profile, include);

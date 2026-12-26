@@ -1,6 +1,6 @@
 import { PrecisionSummary } from "./scoped-precision-panel.js";
 import { precisionSummary } from "./scoped-precision.js";
-import { previewContext } from "../dist/v1/execution.js";
+import { PreviewContext } from "./preview-context.js";
 import React from "react";
 import { comparePreviews } from "../dist/v1/rule-changes.js";
 import { nearestProject } from "../dist/v1/profile.js";
@@ -72,6 +72,7 @@ function PlanSummary({ title, summary, rows, after = false }) {
 }
 
 function Comparison({ before, after, header, parent }) {
+  const resolve = React.useContext(PreviewContext);
   const t = useText();
   let result, left, right;
   try {
@@ -85,8 +86,8 @@ function Comparison({ before, after, header, parent }) {
         return h("p", { role: "alert" }, t("globalFolder"));
       header = { ...header, cwd: parent.cwd };
     }
-    const a = previewContext(before, header, parent),
-      b = previewContext(after, header, parent);
+    const a = resolve(before, header, parent),
+      b = resolve(after, header, parent);
     result = comparePreviews(a, b);
     left = precisionSummary(a, before, header, parent);
     right = precisionSummary(b, after, header, parent);

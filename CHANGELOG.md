@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.69.0
+
+- Reuse the validated global draft and saved plan in settings previews and change review. A comparison with six rows now needs five new candidate plans.
+- Keep project, session, task and delegated previews separate. Default instructions, budget limits and saved settings are unchanged.
+
 ## v1.68.0
 
 - Check the npm latest tag, registry integrity and original download URL against the tested archive. Allow up to ten minutes for delayed metadata or a cached 404.

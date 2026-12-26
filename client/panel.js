@@ -11,6 +11,8 @@ import {
   LanguagePicker,
 } from "./language.js";
 import { previewContext } from "../dist/v1/execution.js";
+import { editorPreview } from "./editor-preview.js";
+import { PreviewContext } from "./preview-context.js";
 import { createBundleSelector } from "../dist/v1/variants.js";
 const bundleFor = createBundleSelector(__BUNDLE_ID__, __NUANCE_ID__);
 import { Instructions } from "./instructions.js";
@@ -222,8 +224,7 @@ function Editor({ face, state }) {
           setChecked({
             draft,
             original,
-            valid,
-            ...previewContext(valid),
+            ...editorPreview(valid, draft ? original : null),
           }),
         (e) => setChecked({ draft, original, issue: diagnosticsOf(e) }),
         { delay: draft ? 4 : 0 },
@@ -333,7 +334,7 @@ function Editor({ face, state }) {
       },
       t(label),
     );
-  return h(
+  const editor = h(
     "section",
     { className: "nk-editor" },
     h(
@@ -435,7 +436,7 @@ function Editor({ face, state }) {
               ),
             ),
             h(Scopes, {
-              original,
+              original: draft ? original : null,
               doc,
               change,
               valid: pending ? null : valid,
@@ -548,6 +549,11 @@ function Editor({ face, state }) {
         ),
       ),
     ),
+  );
+  return h(
+    PreviewContext.Provider,
+    { value: valid ? checked.resolve : previewContext },
+    editor,
   );
 }
 export function apply(ctx) {

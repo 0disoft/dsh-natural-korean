@@ -22,6 +22,12 @@ The per-instance cache reuses up to 128 equivalent scope results. It holds no co
 
 The web editor groups equivalent contexts and processes validation and impact analysis in roughly 6 ms slices. Individual JSON parses and context calculations can take longer. New input cancels stale analysis. A validated draft can be saved while impact counts are still being computed. The web UI warns above 100,000 impact combinations and paginates results in groups of 50.
 
+## Preview lifetime
+
+After validation, `client/editor-preview.js` prepares one global result for the current document and, when editing, one for the saved document. The editor shares them through React context only while that validation is current. Other documents, nonempty scope inputs and explicit parent previews still go through `previewContext`. These views do not share a runtime cache or parent history.
+
+The review compares the draft to the saved document. The comparison table compares each option to the current draft. Its selected row can reuse the draft cost and omissions, but always loses zero rules relative to itself.
+
 ## Incremental validation and impact analysis
 
 `contexts.ts` follows reverse profile references from edited, removed or added definitions. A changed dependency of the defaults invalidates every scope. Otherwise the validator checks affected project chains, task bindings and sessions plus new combinations. Each pass snapshots the previous successful proofs. Failed and cancelled passes publish nothing.
