@@ -960,6 +960,35 @@ try {
     .getByRole("heading", { name: "프로젝트·세션·프로필 편집", exact: true })
     .waitFor();
 
+  const previewProject = page.getByRole("button", {
+    name: "프로젝트 · /sample",
+    exact: true,
+  });
+  const reviewCandidate = page.getByRole("button", {
+    name: /^후보 보기 · 비교 기준 판단/,
+  });
+  const applyCandidate = page.getByRole("button", {
+    name: "초안에 반영 · /sample",
+    exact: true,
+  });
+  const unmodified = await editor.inputValue();
+  await previewProject.click();
+  await reviewCandidate.click();
+  await applyCandidate.waitFor();
+  assert.equal(await editor.inputValue(), unmodified);
+  await page.getByRole("button", { name: "비교 닫기", exact: true }).click();
+  await applyCandidate.waitFor({ state: "detached" });
+  assert.equal(await editor.inputValue(), unmodified);
+  await previewProject.click();
+  await reviewCandidate.click();
+  await applyCandidate.click();
+  const proposed = JSON.parse(unmodified);
+  proposed.projects["/sample"].instructions = [
+    precisionInstruction("order", "subject"),
+  ];
+  assert.deepEqual(await localDraft(), proposed);
+  await previewProject.waitFor();
+  console.log("Verified scoped comparison, cancellation and draft isolation");
   await preset.selectOption("developer");
   await preset.selectOption("friendly");
   const draft = JSON.parse(await editor.inputValue());
@@ -995,6 +1024,10 @@ try {
   await stateLine.filter({ hasText: ko.savedOn }).waitFor();
   const persisted = JSON.parse(await editor.inputValue());
   assert.deepEqual(persisted.projects["/sample"].glossary, included.glossary);
+  assert.deepEqual(
+    persisted.projects["/sample"].instructions,
+    proposed.projects["/sample"].instructions,
+  );
   console.log("문체 변경 확인");
   await page.getByRole("button", { name: "이전 설정 불러오기" }).click();
   if ((await tone.inputValue()) !== "auto") throw Error("복귀 미리보기 실패");

@@ -1,3 +1,4 @@
+import { CandidatePanel } from "./candidate-panel.js";
 import { ScopedPrecision, PrecisionSummary } from "./scoped-precision-panel.js";
 import { precisionSummary } from "./scoped-precision.js";
 import { BudgetSummary, ParentFields, textField } from "./scope-tools.js";
@@ -258,7 +259,7 @@ function TaskBindings({ doc, change, select }) {
   );
 }
 
-function ScopePreview({ valid, original, select }) {
+function ScopePreview({ valid, original, select, doc, change }) {
   const resolve = React.useContext(PreviewContext);
   const t = useText();
   const [header, context] = React.useState({});
@@ -287,6 +288,15 @@ function ScopePreview({ valid, original, select }) {
           original,
           header,
           parent: source,
+        }),
+        h(CandidatePanel, {
+          key: "candidates:" + scope,
+          doc,
+          change,
+          valid,
+          header,
+          parent: source,
+          base: result,
         }),
         h(TermPreview, { result, key: JSON.stringify([header, source]) }),
       );
@@ -420,6 +430,6 @@ export function Scopes({ original, doc, change, valid, select, titles }) {
     null,
     h(ScopeEditor, { valid, original, doc, change, select, titles }),
     h(TaskBindings, { doc, change, select }),
-    h(ScopePreview, { original, valid, select }),
+    h(ScopePreview, { original, valid, select, doc, change }),
   );
 }

@@ -61,7 +61,11 @@ function SubjectExample() {
         { className: "nk-btn-row" },
         h(
           "button",
-          { type: "button", className: "nk-btn-compact", onClick: () => setReverse((v) => !v) },
+          {
+            type: "button",
+            className: "nk-btn-compact",
+            onClick: () => setReverse((v) => !v),
+          },
           t("comparisonSwap"),
         ),
       ),
@@ -69,7 +73,7 @@ function SubjectExample() {
   );
 }
 
-function BudgetTable({ rows, list, change }) {
+export function BudgetTable({ rows, list, change, inspect }) {
   const t = useText();
   const headers = [
     "precisionVersion",
@@ -79,19 +83,29 @@ function BudgetTable({ rows, list, change }) {
     "comparisonFull",
   ];
   const body = rows.map((row) => {
-    const name = versionName(t, "order", row.version);
+    const name =
+      inspect && !row.version
+        ? t("inherit")
+        : versionName(t, "order", row.version);
+    const actionLabel = t(inspect ? "inspectCandidate" : "comparisonUse");
     const action = row.current
-      ? h("small", { className: "nk-row-status nk-row-status-on" }, t("comparisonCurrent"))
+      ? h(
+          "small",
+          { className: "nk-row-status nk-row-status-on" },
+          t("comparisonCurrent"),
+        )
       : h(
           "button",
           {
             type: "button",
             className: "nk-btn-compact",
-            "aria-label": t("comparisonUse") + " · " + name,
+            "aria-label": actionLabel + " · " + name,
             onClick: () =>
-              change({ instructions: chooseComparison(list, row.version) }),
+              inspect
+                ? inspect(row.version)
+                : change({ instructions: chooseComparison(list, row.version) }),
           },
-          t("comparisonUse"),
+          actionLabel,
         );
     return h(
       "tr",
@@ -102,7 +116,12 @@ function BudgetTable({ rows, list, change }) {
       h(
         "th",
         { scope: "row", style: { textAlign: "start" } },
-        h("div", { className: "nk-row-head" }, h("span", { className: "nk-row-name" }, name), action),
+        h(
+          "div",
+          { className: "nk-row-head" },
+          h("span", { className: "nk-row-name" }, name),
+          action,
+        ),
         row.version &&
           h(
             "small",
@@ -122,31 +141,25 @@ function BudgetTable({ rows, list, change }) {
               (row.status === "precisionIncluded" ? " nk-row-status-on" : ""),
           },
           t(row.status),
+          row.source && " · " + row.source,
+          row.overridden && " · " + t("comparisonOverride"),
         ),
       ),
-      h(
-        "td",
-        null,
-        row.lost.map((id) => ruleName(t, id)).join(", ") || "—",
-      ),
+      h("td", null, row.lost.map((id) => ruleName(t, id)).join(", ") || "—"),
       h("td", { className: "nk-num" }, row.omitted),
       h(
         "td",
         { className: "nk-num" },
         row.fullBudget,
         row.additional > 0 &&
-          h(
-            "span",
-            { className: "nk-row-extra" },
-            "(+" + row.additional + ")",
-          ),
+          h("span", { className: "nk-row-extra" }, "(+" + row.additional + ")"),
       ),
     );
   });
-  return h(
+  const table = h(
     React.Fragment,
     null,
-    h("small", null, t("comparisonHint")),
+    h("small", null, t(inspect ? "scopeHint" : "comparisonHint")),
     h(
       "div",
       { className: "nk-table-wrap" },
@@ -154,7 +167,7 @@ function BudgetTable({ rows, list, change }) {
         "table",
         {
           className: "nk-budget-table",
-          "aria-label": t("comparisonPreview"),
+          "aria-label": t(inspect ? "scopeCandidates" : "comparisonPreview"),
         },
         h(
           "thead",
@@ -162,14 +175,18 @@ function BudgetTable({ rows, list, change }) {
           h(
             "tr",
             null,
-            ...headers.map((key) =>
-              h("th", { key, scope: "col" }, t(key)),
-            ),
+            ...headers.map((key) => h("th", { key, scope: "col" }, t(key))),
           ),
         ),
         h("tbody", null, ...body),
       ),
     ),
+  );
+  if (inspect) return table;
+  return h(
+    React.Fragment,
+    null,
+    table,
     h(SubjectExample),
     h(
       "section",

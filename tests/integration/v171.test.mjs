@@ -1,0 +1,138 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateConfig, previewContext } from "../../dist/index.js";
+import { editorContext } from "../../dist/v1/execution.js";
+import {
+  candidateTargets,
+  candidatePatch,
+  scopedCandidates,
+} from "../../client/scoped-candidates.js";
+import { precisionInstruction } from "../../client/precision.js";
+import { precisionSummary } from "../../client/scoped-precision.js";
+
+const item = (version) => precisionInstruction("order", version);
+const doc = {
+  schemaVersion: 1,
+  instructions: [item("list")],
+  budget: { maxTokens: 2000 },
+  defaults: {
+    glossaryPolicy: "priority",
+    glossary: Array.from({ length: 50 }, (_, i) => ({ term: "name" + i })),
+  },
+  projects: {
+    "/work/./": { budget: { maxTokens: 280 } },
+    "/other": { instructions: [item("combined")] },
+  },
+  sessions: {
+    review: { instructions: [item("subject")] },
+    unrelated: { tone: "casual" },
+  },
+};
+const setup = (raw, header, parent) => {
+  const valid = validateConfig(raw);
+  const base = editorContext(valid, header, parent);
+  return { valid, header, parent, base };
+};
+test("Compare only one target, then round-trip every draft without rewriting sibling scopes", () => {
+  const header = { cwd: "/work/sub", id: "review" };
+  const ctx = setup(doc, header);
+  const targets = candidateTargets(ctx.valid, header);
+  assert.deepEqual(targets, [
+    { group: "projects", id: "/work" },
+    { group: "sessions", id: "review" },
+  ]);
+  const snapshot = structuredClone(doc);
+  for (const target of targets) {
+    let calls = 0;
+    const rows = scopedCandidates(ctx, target, (...args) => {
+      calls++;
+      return editorContext(...args);
+    });
+    assert.equal(rows.length, 6);
+    assert.equal(calls, 5);
+    assert.equal(rows.find((r) => r.current).result, ctx.base);
+    assert.deepEqual(doc, snapshot);
+    for (const row of rows) {
+      const draft = { ...doc, ...candidatePatch(doc, target, row.version) };
+      assert.equal(draft.instructions, doc.instructions);
+      assert.deepEqual(Object.keys(draft.projects), Object.keys(doc.projects));
+      assert.equal(draft.projects["/other"], doc.projects["/other"]);
+      assert.equal(draft.sessions.unrelated, doc.sessions.unrelated);
+      if (target.group === "projects") {
+        assert.equal(draft.sessions, doc.sessions);
+        assert.equal(row.source, "session:review");
+        assert.equal(row.overridden, !!row.version);
+      } else {
+        assert.equal(draft.projects, doc.projects);
+        if (!row.version)
+          assert.ok(!Object.hasOwn(draft.sessions.review, "instructions"));
+      }
+      const saved = validateConfig(JSON.parse(JSON.stringify(draft)));
+      const actual = editorContext(saved, header);
+      assert.deepEqual(actual.plan, row.result.plan);
+      assert.deepEqual(actual.terms, row.result.terms);
+      assert.deepEqual(
+        previewContext(saved, header).plan.active,
+        row.result.plan.active,
+      );
+    }
+  }
+});
+test("Local budgets, explicit clears and manual entries remain distinct", () => {
+  const ctx = setup(doc, { cwd: "/work" });
+  const [target] = candidateTargets(ctx.valid, ctx.header);
+  const rows = scopedCandidates(ctx, target);
+  assert.equal(rows[0].source, "global");
+  assert.equal(rows.find((r) => r.version === "combined").status, "budget");
+  assert.ok(previewContext(ctx.valid).plan.text.includes(item("list").text));
+  for (const instructions of [[], [{ ...item("list"), text: "custom" }]]) {
+    const raw = { ...doc, projects: { "/work": { instructions } } };
+    assert.deepEqual(scopedCandidates(setup(raw, ctx.header), target), []);
+    assert.deepEqual(
+      candidatePatch(raw, target, "subject").projects,
+      raw.projects,
+    );
+  }
+  const other = { id: "personal", text: "note" };
+  const raw = {
+    ...doc,
+    projects: { "/work": { instructions: [other, item("list")] } },
+  };
+  assert.deepEqual(
+    candidatePatch(raw, target, "").projects["/work"].instructions,
+    [other],
+  );
+});
+test("Session previews use actual parent delegation and report local fallback", () => {
+  const raw = {
+    schemaVersion: 1,
+    children: "delegate",
+    sessions: {
+      child: {},
+      main: { instructions: [{ ...item("subject"), delegate: true }] },
+    },
+  };
+  const header = { cwd: "/work", id: "child", origin: "subagent" };
+  const parent = { cwd: "/work", id: "main" };
+  const target = { group: "sessions", id: "child" };
+  const ctx = setup(raw, header, parent);
+  const rows = scopedCandidates(ctx, target);
+  assert.equal(rows[0].source, "parent");
+  assert.equal(
+    precisionSummary(rows[0].result, ctx.valid, header, parent)[0].source,
+    "parent",
+  );
+  for (const row of rows.slice(1)) {
+    assert.equal(row.source, "session:child");
+    const saved = validateConfig({
+      ...raw,
+      ...candidatePatch(raw, target, row.version),
+    });
+    assert.deepEqual(
+      previewContext(saved, header, parent).plan,
+      row.result.plan,
+    );
+  }
+  for (const row of scopedCandidates(setup(raw, header), target))
+    assert.equal(row.result.diagnostics[0].code, "unavailable");
+});

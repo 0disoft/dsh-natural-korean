@@ -71,14 +71,14 @@ function PlanSummary({ title, summary, rows, after = false }) {
   );
 }
 
-function Comparison({ before, after, header, parent }) {
+export function Comparison({ before, after, header, parent, base, candidate }) {
   const resolve = React.useContext(PreviewContext);
   const t = useText();
   let result, left, right;
   try {
     // Global rows have no project directory. Never project a parent's
     // configured project onto a global row.
-    if (parent && !header.cwd) {
+    if (!base && parent && !header.cwd) {
       if (
         nearestProject(before, parent.cwd) ||
         nearestProject(after, parent.cwd)
@@ -86,8 +86,8 @@ function Comparison({ before, after, header, parent }) {
         return h("p", { role: "alert" }, t("globalFolder"));
       header = { ...header, cwd: parent.cwd };
     }
-    const a = resolve(before, header, parent),
-      b = resolve(after, header, parent);
+    const a = base ?? resolve(before, header, parent),
+      b = candidate ?? resolve(after, header, parent);
     result = comparePreviews(a, b);
     left = precisionSummary(a, before, header, parent);
     right = precisionSummary(b, after, header, parent);
@@ -101,12 +101,12 @@ function Comparison({ before, after, header, parent }) {
       "div",
       { className: "nk-snapshots" },
       h(PlanSummary, {
-        title: t("beforeSave"),
+        title: t(base ? "draftPlan" : "beforeSave"),
         summary: result.before,
         rows: left,
       }),
       h(PlanSummary, {
-        title: t("afterSave"),
+        title: t(candidate ? "candidatePlan" : "afterSave"),
         summary: result.after,
         rows: right,
         after: true,

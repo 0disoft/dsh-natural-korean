@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.71.0
+
+- Compare order instructions for one project or session under the current preview conditions. Inspect rule changes, source overrides, delegation and glossary omissions before editing.
+- Apply a candidate only to the selected draft scope. Returning to inheritance removes the local override and preserves other instructions. Saving still uses the standard review flow.
+
 ## v1.70.0
 
 - See which glossary entries fit the current budget, filter omitted terms and edit their priority in the original list. Scope previews identify the effective glossary source.

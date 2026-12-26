@@ -28,7 +28,7 @@ The release workflow checks npm installation separately from the plugin market l
 If your package manager delays new releases, download the archive from [GitHub Releases](https://github.com/0disoft/dsh-natural-korean/releases) and install it from the download directory:
 
 ```sh
-dsh plugin --profile web add ./dsh-natural-korean-1.70.0.tgz
+dsh plugin --profile web add ./dsh-natural-korean-1.71.0.tgz
 ```
 
 ## Quick start
