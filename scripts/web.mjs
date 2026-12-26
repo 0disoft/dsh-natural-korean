@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { recommendations } from "../client/preferences.js";
 import { chromium } from "playwright-core";
+import { once } from "node:events";
 import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,6 +31,24 @@ const cli = resolve(process.argv[2]);
 // Playwright includes navigation URLs in both the stack and the call log.
 function redactWebToken(text) {
   return text.replace(/([?&]token=)[^&#\s"']+/gi, "$1[redacted]");
+}
+
+function reportFailure(error) {
+  // Never let Node print the original error's nested Playwright log fields.
+  console.error(redactWebToken(error?.stack ?? String(error)));
+  process.exitCode = 1;
+}
+
+async function stopServer(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  const exited = once(child, "exit");
+  child.kill();
+  const deadline = setTimeout(() => child.kill("SIGKILL"), 2000);
+  try {
+    await exited;
+  } finally {
+    clearTimeout(deadline);
+  }
 }
 
 let server, browser;
@@ -1192,12 +1211,16 @@ try {
   console.log("이전 설정 복귀 확인");
   await sleep(1000);
 } catch (error) {
-  // Never let Node print the original error's nested Playwright log fields.
-  console.error(redactWebToken(error?.stack ?? String(error)));
-  process.exitCode = 1;
+  reportFailure(error);
 } finally {
-  await browser?.close();
-  server?.kill();
-  if (server) await sleep(500);
-  rmSync(cwd, { recursive: true, force: true, maxRetries: 4 });
+  try {
+    await browser?.close();
+  } catch (error) {
+    reportFailure(error);
+  }
+  try {
+    await stopServer(server);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true, maxRetries: 4 });
+  }
 }

@@ -342,3 +342,44 @@ test("Web verification keeps the login token out of failed navigation and page l
       },
     );
   }));
+
+test("A failed browser close still stops a stalled host and removes its profile", () =>
+  temp((path) => {
+    const cli = path("host.mjs");
+    const setup = path("browser.mjs");
+    const marker = path("started.json");
+    const expired = path("expired");
+    writeFileSync(
+      cli,
+      `
+      import { writeFileSync } from "node:fs";
+      if (process.argv[2] === "web") {
+        process.on("SIGTERM", () => {});
+        writeFileSync(${JSON.stringify(marker)}, JSON.stringify(process.cwd()));
+        console.log("dsh web: http://127.0.0.1:1234/test");
+        setTimeout(() => writeFileSync(${JSON.stringify(expired)}, "not stopped"), 10000);
+      }
+    `,
+    );
+    writeFileSync(
+      setup,
+      `
+      import { chromium } from "${import.meta.resolve("playwright-core")}";
+      chromium.launch = async () => ({
+        newPage: async () => { throw Error("page creation failed") },
+        close: async () => { throw Error("browser close failed") },
+      });
+    `,
+    );
+    assert.throws(
+      () => run("--import", setup, "scripts/web.mjs", cli, path("fixture.tgz")),
+      (error) => {
+        assert.equal(error.status, 1);
+        assert.match(error.stderr, /page creation failed/);
+        assert.match(error.stderr, /browser close failed/);
+        return true;
+      },
+    );
+    assert.equal(existsSync(read(marker)), false);
+    assert.equal(existsSync(expired), false);
+  }));
