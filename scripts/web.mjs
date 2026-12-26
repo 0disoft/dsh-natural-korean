@@ -960,6 +960,29 @@ try {
   assert.deepEqual(modified.instructions, initialDraft.instructions);
   await localOrder.selectOption("");
   assert.deepEqual(await localDraft(), initialDraft);
+  await localOrder.selectOption("subject");
+  await page.getByRole("button", { name: "지침 삭제", exact: true }).click();
+  assert.deepEqual(await localDraft(), initialDraft);
+  const { previewContext, validateConfig } = await import("../dist/index.js");
+  const projectInstructions = async () =>
+    previewContext(validateConfig(await localDraft()), { cwd: "/sample" })
+      .profile.instructions;
+  assert.deepEqual(
+    (await projectInstructions()).map((item) => item.id),
+    ["personal"],
+  );
+  await page
+    .getByRole("button", { name: "상위 지침 비우기", exact: true })
+    .click();
+  assert.deepEqual((await localDraft()).projects["/sample"].instructions, []);
+  assert.deepEqual(await projectInstructions(), []);
+  await page
+    .getByRole("button", { name: "상위 지침 상속", exact: true })
+    .click();
+  assert.deepEqual(await localDraft(), initialDraft);
+  console.log(
+    "Verified local deletion preserves inheritance and explicit clear blocks it",
+  );
   await scopedOptions.waitFor();
   await page
     .getByRole("combobox", { name: "범위 말투", exact: true })

@@ -198,7 +198,9 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
           ),
         h(Instructions, {
           items: instructions,
-          write,
+          // Only the explicit clear action below should block inherited rows.
+          write: (items) =>
+            write(!defaults && items.length === 0 ? undefined : items),
           select,
           btn,
           textField,
