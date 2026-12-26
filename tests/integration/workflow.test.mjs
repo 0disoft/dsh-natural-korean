@@ -297,3 +297,48 @@ test("Web verification reports a server that exits before publishing its URL", (
       },
     );
   }));
+
+test("Web verification keeps the login token out of failed navigation and page logs", () =>
+  temp((path) => {
+    const cli = path("host.mjs");
+    const setup = path("browser.mjs");
+    const url = "http://127.0.0.1:1234/?token=fixture-secret_42";
+    writeFileSync(
+      cli,
+      `
+      if (process.argv[2] === "web") {
+        console.log("dsh web: ${url}");
+        setInterval(() => {}, 1000);
+      }
+    `,
+    );
+    writeFileSync(
+      setup,
+      `
+      import { chromium } from "${import.meta.resolve("playwright-core")}";
+      chromium.launch = async () => ({
+        close() {},
+        newPage: async () => ({
+          setDefaultTimeout() {},
+          on(event, report) {
+            if (event === "pageerror") report(Error("page ${url}"));
+          },
+          async goto(actual) {
+            if (actual !== "${url}") throw Error("Login URL changed");
+            throw Object.assign(Error("navigation failed " + actual), { log: [actual] });
+          },
+        }),
+      });
+    `,
+    );
+    assert.throws(
+      () => run("--import", setup, "scripts/web.mjs", cli, path("fixture.tgz")),
+      (error) => {
+        assert.equal(error.status, 1);
+        assert.match(error.stderr, /web error page .*token=\[redacted\]/);
+        assert.match(error.stderr, /navigation failed .*token=\[redacted\]/);
+        assert.doesNotMatch(error.stdout + error.stderr, /fixture-secret/);
+        return true;
+      },
+    );
+  }));

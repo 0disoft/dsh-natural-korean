@@ -27,6 +27,11 @@ const env = {
   DSH_HOME: join(cwd, "dsh"),
 };
 const cli = resolve(process.argv[2]);
+// Playwright includes navigation URLs in both the stack and the call log.
+function redactWebToken(text) {
+  return text.replace(/([?&]token=)[^&#\s"']+/gi, "$1[redacted]");
+}
+
 let server, browser;
 try {
   execFileSync(
@@ -57,7 +62,7 @@ try {
       "DSH 시작 실패 " +
         (server.signalCode ?? server.exitCode ?? "시간 초과") +
         " " +
-        log.slice(-500),
+        redactWebToken(log).slice(-500),
     );
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const page = await browser.newPage({
@@ -65,7 +70,7 @@ try {
     viewport: { width: 1400, height: 1000 },
   });
   page.on("pageerror", (e) =>
-    console.error("web error", e.message.slice(0, 300)),
+    console.error("web error", redactWebToken(e.message).slice(0, 300)),
   );
   page.setDefaultTimeout(60000);
   await page.goto(url);
@@ -1186,6 +1191,10 @@ try {
   assert.equal(await tone.inputValue(), "auto");
   console.log("이전 설정 복귀 확인");
   await sleep(1000);
+} catch (error) {
+  // Never let Node print the original error's nested Playwright log fields.
+  console.error(redactWebToken(error?.stack ?? String(error)));
+  process.exitCode = 1;
 } finally {
   await browser?.close();
   server?.kill();
