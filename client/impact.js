@@ -58,7 +58,11 @@ export function ImpactList({ before, after }) {
           },
           t("prev"),
         ),
-        h("span", null, (start + 1) + "–" + (start + rows.length) + " / " + count),
+        h(
+          "span",
+          null,
+          start + 1 + "–" + (start + rows.length) + " / " + count,
+        ),
         h(
           "button",
           {
@@ -73,7 +77,14 @@ export function ImpactList({ before, after }) {
     ...rows.map(({ change: c, header }, i) =>
       h(
         ScopeRow,
-        { key: start + i, before, after, header, origins: c.origins },
+        {
+          key: start + i,
+          before,
+          after,
+          header,
+          origins: c.origins,
+          single: done && count === 1,
+        },
         [
           c.scope,
           ...c.origins.map(
@@ -104,8 +115,15 @@ export function ImpactList({ before, after }) {
   );
 }
 
-function ScopeRow({ before, after, header, origins, children }) {
+function ScopeRow({ before, after, header, origins, children, single }) {
   const [open, setOpen] = React.useState(false);
+  if (single)
+    return h(
+      "section",
+      { className: "nk-scope-row" },
+      h("h5", null, children),
+      h(ScopeComparison, { before, after, header, origins }),
+    );
   return h(
     "details",
     {

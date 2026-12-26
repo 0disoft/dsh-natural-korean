@@ -8,7 +8,7 @@ function Body({ title, value, set, placeholder }) {
     { style: { display: "block", marginBlock: 10 } },
     title,
     h("textarea", {
-      rows: 3,
+      rows: placeholder ? 2 : 3,
       style: {
         display: "block",
         width: "100%",

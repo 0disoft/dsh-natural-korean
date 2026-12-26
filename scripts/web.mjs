@@ -173,6 +173,10 @@ try {
   const enabled = panel.getByRole("checkbox", { name: ko.enable, exact: true });
   await enabled.uncheck();
   await stateLine.filter({ hasText: ko.draftOff }).waitFor();
+  await panel
+    .locator("section.nk-scope-row .nk-snapshots")
+    .first()
+    .waitFor({ timeout: 5000 });
   await panel.getByRole("button", { name: ko.reload, exact: true }).click();
   await stateLine.filter({ hasText: ko.automaticDefaults }).waitFor();
   assert.equal(await enabled.isChecked(), true);
@@ -295,9 +299,21 @@ try {
   const precisionPanel = page.locator(".nk-precision");
   const draftBeforePreview = await draftText();
   await precisionPanel.getByRole("table").waitFor();
+  const originalViewport = page.viewportSize();
+  await page.setViewportSize({ width: 1100, height: 560 });
+  await panel
+    .locator(".nk-jump")
+    .getByRole("button", { name: ko.jumpScope, exact: true })
+    .click();
+  await panel
+    .locator('.nk-jump [aria-current="location"]')
+    .filter({ hasText: ko.jumpScope })
+    .waitFor({ timeout: 5000 });
+  await page.setViewportSize(originalViewport);
   for (const [key, label] of [
     ["stepScope", "jumpScope"],
     ["stepReview", "jumpReview"],
+    ["stepBasic", "jumpBasic"],
     ["precisionTitle", "jumpPrecision"],
   ]) {
     const { ui } = JSON.parse(readFileSync("locale/ko.json", "utf8"));
@@ -305,6 +321,10 @@ try {
       .locator(".nk-jump")
       .getByRole("button", { name: ui[label], exact: true })
       .click();
+    await panel
+      .locator('.nk-jump button[aria-current="location"]')
+      .filter({ hasText: ui[label] })
+      .waitFor({ timeout: 5000 });
     assert.ok(
       await page
         .locator('[data-nk-target="' + key + '"]')
@@ -323,6 +343,25 @@ try {
     });
     await table.getByText(ui.comparisonFull, { exact: true }).waitFor();
     assert.equal(await table.locator("tbody tr").count(), 6);
+    const dimensions = await panel.evaluate((root) => {
+      const width = root.style.width;
+      root.style.width = "360px";
+      const table = root.querySelector(".nk-budget-table");
+      const wrap = table.parentElement;
+      const result = [
+        wrap.scrollWidth,
+        wrap.clientWidth,
+        table.querySelectorAll("tbody td[data-label]").length,
+      ];
+      root.style.width = width;
+      return result;
+    });
+    assert.equal(
+      dimensions[0],
+      dimensions[1],
+      code + " narrow comparison width",
+    );
+    assert.equal(dimensions[2], 24);
     const attribution = page
       .locator("h5")
       .and(page.getByText(ui.comparisonAttribution, { exact: true }));
@@ -657,6 +696,12 @@ try {
   await editor.fill(invalidDraft);
   await page.locator("pre").filter({ hasText: "설정을 확인하세요." }).waitFor();
   assert.equal(await editor.inputValue(), invalidDraft);
+  await panel.locator(".nk-error-link").click();
+  assert.ok(
+    await panel
+      .locator("[data-nk-issue]")
+      .evaluate((el) => el === document.activeElement),
+  );
   assert.ok(await editor.isEditable());
   for (const code of ["en", "fr", "zh", "es", "hi", "ko"]) {
     await language.selectOption(code);

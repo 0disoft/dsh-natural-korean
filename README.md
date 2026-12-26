@@ -55,7 +55,7 @@ Use **Reload** to discard an unsaved draft, **Load previous settings** to review
 
 ### Projects, sessions, and glossaries
 
-Under **2. Choose where it applies → Projects, sessions and profiles**, add absolute project paths, link reusable profiles, bind task presets, or override rules per scope.
+Under **Scope → Projects, sessions and profiles**, add absolute project paths, link reusable profiles, bind task presets, or override rules per scope.
 
 In **Preview instructions**, select a project or session, then choose **Compare instructions by scope**. Review the effective source and omitted terms before applying a candidate to the draft. Save separately.
 
@@ -65,7 +65,7 @@ Choose **Keep original** for terms such as `Codex`. With **Preferred translation
 - **Style rules first**: Allocate optional style rules first, then include the full glossary if it fits.
 - **Important terms first**: Fit whole entries marked as important in list order, then remaining entries that fit.
 
-Before saving, expand affected scopes to compare saved and proposed rules, or switch the preview to a subagent with a top-level parent to check delegation behavior. Extra budget estimates cover all eligible instructions.
+A single affected scope shows the saved and proposed rules side by side. For multiple scopes, open a row to compare its rules. Switch the preview to a subagent with a top-level parent to check delegation behavior. Extra budget estimates cover all eligible instructions.
 
 ### Precision options
 

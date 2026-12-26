@@ -132,7 +132,7 @@ export function BudgetTable({ rows, list, change, inspect }) {
       ),
       h(
         "td",
-        null,
+        { "data-label": t(headers[1]) },
         h("span", { className: "nk-usage-num" }, row.used + " / " + row.budget),
         h(
           "span",
@@ -151,11 +151,19 @@ export function BudgetTable({ rows, list, change, inspect }) {
           t(row.status),
         ),
       ),
-      h("td", null, row.lost.map((id) => ruleName(t, id)).join(", ") || "—"),
-      h("td", { className: "nk-num" }, row.omitted),
       h(
         "td",
-        { className: "nk-num" },
+        { "data-label": t(headers[2]) },
+        row.lost.map((id) => ruleName(t, id)).join(", ") || "—",
+      ),
+      h(
+        "td",
+        { className: "nk-num", "data-label": t(headers[3]) },
+        row.omitted,
+      ),
+      h(
+        "td",
+        { className: "nk-num", "data-label": t(headers[4]) },
         row.fullBudget,
         row.additional > 0 &&
           h("span", { className: "nk-row-extra" }, "(+" + row.additional + ")"),

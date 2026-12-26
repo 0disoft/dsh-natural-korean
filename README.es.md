@@ -55,7 +55,7 @@ Usa **Recargar** para descartar un borrador sin guardar, **Cargar ajustes anteri
 
 ### Proyectos, sesiones y glosarios
 
-En **2. Define el ámbito → Proyectos, sesiones y perfiles**, añade rutas absolutas de proyecto, vincula perfiles reutilizables, asigna preajustes de tareas o define reglas por ámbito.
+En **Ámbito → Proyectos, sesiones y perfiles**, añade rutas absolutas de proyecto, vincula perfiles reutilizables, asigna preajustes de tareas o define reglas por ámbito.
 
 En **Vista previa de las instrucciones**, elige un proyecto o sesión y selecciona el destino en **Comparar instrucciones por ámbito**. Revisa el origen efectivo y los términos omitidos antes de aplicar la opción al borrador. Guarda los ajustes por separado.
 
@@ -65,7 +65,7 @@ Elige **Conservar el original** para términos como `Codex`. **Traducción prefe
 - **Reglas de estilo primero**: Asigna primero las reglas de estilo opcionales y luego incluye todo el glosario si hay espacio.
 - **Términos importantes primero**: Incluye por orden de lista las entradas marcadas como importantes que quepan y, después, el resto que quepa.
 
-Antes de guardar, despliega los ámbitos afectados para comparar las reglas guardadas y propuestas, o cambia la vista previa a subagente con un padre de nivel superior para revisar la delegación. El presupuesto adicional estimado cubre todas las instrucciones aplicables.
+Si solo cambia un ámbito, la comparación aparece directamente. Si cambian varios, abre la fila que quieras revisar. Cambia la vista previa a subagente con un padre de nivel superior para revisar la delegación. El presupuesto adicional estimado cubre todas las instrucciones aplicables.
 
 ### Opciones de precisión
 

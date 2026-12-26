@@ -55,7 +55,7 @@ Utilisez **Recharger** pour abandonner un brouillon non enregistré, **Charger l
 
 ### Projets, sessions et glossaires
 
-Ouvrez **2. Définir la portée → Projets, sessions et profils** pour ajouter des chemins absolus de projet, associer des profils réutilisables, lier des préréglages de tâches ou remplacer des règles par portée.
+Ouvrez **Portée → Projets, sessions et profils** pour ajouter des chemins absolus de projet, associer des profils réutilisables, lier des préréglages de tâches ou remplacer des règles par portée.
 
 Dans **Aperçu des instructions**, choisissez un projet ou une session puis la cible sous **Comparer les consignes par contexte**. Vérifiez la source effective et les termes omis avant de modifier le brouillon. Enregistrez ensuite les réglages.
 
@@ -65,7 +65,7 @@ Choisissez **Conserver l'original** pour des termes comme `Codex`. **Traduction 
 - **Règles de style en premier** : alloue d’abord les règles de style facultatives, puis inclut tout le glossaire si l’espace restant suffit.
 - **Termes importants en premier** : retient dans l’ordre de la liste les entrées marquées comme importantes qui tiennent, puis les autres entrées qui tiennent.
 
-Avant d’enregistrer, dépliez les portées concernées pour comparer les règles enregistrées et proposées, ou passez l’aperçu en sous-agent avec un parent racine pour vérifier la délégation. Le budget supplémentaire estimé couvre toutes les consignes applicables.
+Si une seule portée change, la comparaison apparaît directement. Si plusieurs portées changent, ouvrez la ligne à examiner. Passez l’aperçu en sous-agent avec un parent racine pour vérifier la délégation. Le budget supplémentaire estimé couvre toutes les consignes applicables.
 
 ### Options de précision
 

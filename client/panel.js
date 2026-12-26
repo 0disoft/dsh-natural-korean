@@ -1,3 +1,4 @@
+import { SectionNav, goToSection } from "./section-nav.js";
 import { rewriteExamples } from "./rewrite-examples.js";
 import { reportExamples } from "./report-examples.js";
 import { requestExample } from "./request-examples.js";
@@ -136,11 +137,7 @@ function StyleSample({ scene, current, select }) {
           ),
         ),
       ),
-    h(
-      "p",
-      { lang: "ko", className: "nk-sample-q" },
-      "“" + question + "”",
-    ),
+    h("p", { lang: "ko", className: "nk-sample-q" }, "“" + question + "”"),
     h(
       "p",
       {
@@ -164,32 +161,40 @@ function QuickStyle({ doc, settings, change, select }) {
     React.Fragment,
     null,
 
-    select(
-      t("preset"),
-      current,
-      current ? choices : { "": t("custom"), ...choices },
-      (id) => {
-        if (id) change({ defaults: applyRecommendation(defaults, id) });
-      },
-    ),
-    h("small", null, t("presetHelp")),
-    ...["tone", "length"].map((k) =>
-      select(titles[k], settings[k], optionLabels(t, labels[k]), (v) =>
-        change({ defaults: { ...defaults, [k]: v } }),
+    h(
+      "div",
+      { className: "nk-defaults" },
+      select(
+        t("preset"),
+        current,
+        current ? choices : { "": t("custom"), ...choices },
+        (id) => {
+          if (id) change({ defaults: applyRecommendation(defaults, id) });
+        },
+      ),
+      ...["tone", "length"].map((k) =>
+        select(titles[k], settings[k], optionLabels(t, labels[k]), (v) =>
+          change({ defaults: { ...defaults, [k]: v } }),
+        ),
       ),
     ),
+    h("small", { className: "nk-preset-help" }, t("presetHelp")),
     current &&
       h(
         "div",
         { className: "nk-sample" },
-        h("small", null, t("sample")),
-        select(
-          t("sampleScene"),
-          scene,
-          Object.fromEntries(
-            Object.keys(examples).map((id) => [id, t("scene_" + id)]),
+        h(
+          "div",
+          { className: "nk-sample-head" },
+          h("small", null, t("sample")),
+          select(
+            t("sampleScene"),
+            scene,
+            Object.fromEntries(
+              Object.keys(examples).map((id) => [id, t("scene_" + id)]),
+            ),
+            setScene,
           ),
-          setScene,
         ),
         h(StyleSample, { key: scene, scene, current, select }),
       ),
@@ -319,21 +324,6 @@ function Editor({ face, state }) {
     }
   }
   const skipped = plan?.decisions.filter((d) => d.reason === "budget") ?? [];
-  const jump = (key, label) =>
-    h(
-      "button",
-      {
-        type: "button",
-        onClick: (e) => {
-          const target = e.currentTarget
-            .closest("[data-nk-panel]")
-            .querySelector("[data-nk-target=" + key + "]");
-          target?.focus({ preventScroll: true });
-          target?.scrollIntoView({ block: "start" });
-        },
-      },
-      t(label),
-    );
   const editor = h(
     "section",
     { className: "nk-editor" },
@@ -344,14 +334,18 @@ function Editor({ face, state }) {
     ),
     h("small", { className: "nk-session" }, t("sessionCheck")),
 
-    doc?.schemaVersion === 1 &&
+    issue &&
       h(
-        "nav",
-        { className: "nk-jump", "aria-label": t("heading") },
-        jump("precisionTitle", "jumpPrecision"),
-        jump("stepScope", "jumpScope"),
-        jump("stepReview", "jumpReview"),
+        "pre",
+        {
+          role: "alert",
+          className: "nk-alert",
+          "data-nk-issue": "",
+          tabIndex: -1,
+        },
+        t("invalid") + "\n" + describe(t, issue),
       ),
+    doc?.schemaVersion === 1 && h(SectionNav),
     h(
       "fieldset",
       {
@@ -362,16 +356,24 @@ function Editor({ face, state }) {
         h(
           React.Fragment,
           null,
-          h("h4", { className: "nk-start" }, t("stepBasic")),
           h(
-            "label",
-            { className: "nk-check" },
-            h("input", {
-              type: "checkbox",
-              checked: doc.enabled !== false,
-              onChange: (e) => change({ enabled: e.target.checked }),
-            }),
-            t("enable"),
+            "div",
+            { className: "nk-start" },
+            h(
+              "h4",
+              { "data-nk-target": "stepBasic", tabIndex: -1 },
+              t("stepBasic"),
+            ),
+            h(
+              "label",
+              { className: "nk-check" },
+              h("input", {
+                type: "checkbox",
+                checked: doc.enabled !== false,
+                onChange: (e) => change({ enabled: e.target.checked }),
+              }),
+              t("enable"),
+            ),
           ),
           doc.reset && h("p", { role: "status" }, t("resetHelp")),
           h(QuickStyle, { doc, settings, change, select }),
@@ -384,12 +386,6 @@ function Editor({ face, state }) {
           h(
             "section",
             null,
-            h(
-              "h4",
-              { "data-nk-target": "stepScope", tabIndex: -1 },
-              t("stepScope"),
-            ),
-            h("p", null, t("scopeGuide")),
             h("h5", null, t("advanced")),
             ...["style", "format", "emoji", "mode"].map((k) =>
               select(titles[k], settings[k], optionLabels(t, labels[k]), (v) =>
@@ -435,6 +431,12 @@ function Editor({ face, state }) {
                 ),
               ),
             ),
+            h(
+              "h4",
+              { "data-nk-target": "stepScope", tabIndex: -1 },
+              t("stepScope"),
+            ),
+            h("p", null, t("scopeGuide")),
             h(Scopes, {
               original: draft ? original : null,
               doc,
@@ -484,17 +486,26 @@ function Editor({ face, state }) {
           onChange: (e) => edit(e.target.value),
         }),
       ),
-      pending
-        ? h("p", { role: "status" }, t("checking"))
-        : issue &&
-            h(
-              "pre",
-              { role: "alert", className: "nk-alert" },
-              t("invalid") + "\n" + describe(t, issue),
-            ),
       h(
         "div",
         { className: "nk-actions" },
+        pending && h("small", { role: "status" }, t("checking")),
+        issue &&
+          h(
+            "button",
+            {
+              type: "button",
+              className: "nk-error-link",
+              onClick: (e) => {
+                const alert = e.currentTarget
+                  .closest(".nk-editor")
+                  .querySelector("[data-nk-issue]");
+                alert?.focus({ preventScroll: true });
+                alert?.scrollIntoView({ block: "center" });
+              },
+            },
+            t(draft ? "invalidDraft" : "invalidSaved"),
+          ),
         plan &&
           h(
             "div",
@@ -506,25 +517,23 @@ function Editor({ face, state }) {
                 ? t(plan.costModel === "utf8" ? "byteUsage" : "tokenUsage") +
                     " · " +
                     plan.used +
-                    " / " +
+                    "\u00a0/\u00a0" +
                     plan.budget
                 : t("disabled"),
             ),
-            skipped.length > 0 && jump("stepReview", "budget"),
+            skipped.length > 0 &&
+              h(
+                "button",
+                {
+                  type: "button",
+                  onClick: (e) => goToSection(e.currentTarget, "stepReview"),
+                },
+                t("budget"),
+              ),
           ),
         h(
           "div",
           { className: "nk-buttons" },
-          h(
-            "button",
-            {
-              type: "button",
-              className: "nk-btn-primary",
-              disabled: pending || !valid || !draft,
-              onClick: save,
-            },
-            t("apply"),
-          ),
           h(
             "button",
             {
@@ -545,6 +554,16 @@ function Editor({ face, state }) {
               },
               t("restore"),
             ),
+          h(
+            "button",
+            {
+              type: "button",
+              className: "nk-btn-primary",
+              disabled: pending || !valid || !draft,
+              onClick: save,
+            },
+            t("apply"),
+          ),
           notice && h("span", { role: "status" }, t(notice)),
         ),
       ),

@@ -37,7 +37,7 @@ export async function measureSettings(editor, samples = 30) {
               const box = node.parentElement;
 
               if (
-                box.querySelectorAll(":scope > details").length ===
+                box.querySelectorAll(":scope > .nk-scope-row").length ===
                 Math.min(n + 1, 50)
               )
                 first ??= elapsed;

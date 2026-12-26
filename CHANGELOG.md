@@ -2,6 +2,8 @@
 
 ## v1.71.0
 
+- Navigate directly between style, wording, scope and review. See the effect of a single scope change immediately, and compare candidates on narrow displays without horizontal scrolling.
+
 - Identify the effective instruction source even when two layers use identical text. A session that replaces its parent scope no longer offers edits to the excluded project.
 - Check the installed package version for local archives as well as registry installs. Report malformed market version records as lookup failures.
 
