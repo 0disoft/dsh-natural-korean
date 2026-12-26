@@ -1,3 +1,4 @@
+import { runtime } from "../../dist/v1/runtime.js";
 import { compileText } from "../../dist/v1/planner.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -109,4 +110,48 @@ test("Resolve inherited lists, replacements, clears and delegated previews indep
   assert.equal(child.profile.sources.glossary, "session:child");
   assert.equal(child.terms.length, 1);
   assert.equal(check(doc).profile.sources.glossary, "defaults");
+});
+
+test("Term decisions follow the applied child plan when delegation exceeds its budget", () => {
+  const glossary = names(50);
+  glossary[49].important = true;
+  const parent = { id: "main", cwd: "/work" };
+  const child = {
+    id: "child",
+    cwd: "/work",
+    origin: "subagent",
+    parentSession: "main",
+  };
+  for (const [childBudget, prefix] of [[200, 4], [1, 15]]) {
+    const doc = config({
+      children: "delegate",
+      childBudget,
+      defaults: { glossaryPolicy: "priority", glossary },
+      sessions: {
+        main: {
+          instructions: [{ id: "note", text: "from-parent", delegate: true }],
+        },
+      },
+    });
+    const run = runtime({ document: JSON.stringify(doc) });
+    assert.equal(run(parent).error, "");
+    const applied = run(child);
+    const result = check(doc, child, parent);
+    assert.deepEqual(result.plan, applied.plan);
+    if (childBudget === 1) {
+      assert.equal(result.diagnostics[0].code, "parentFallback");
+      assert.equal(applied.error, result.notice);
+      assert.deepEqual(applied.plan, previewContext(doc, child).plan);
+      assert.doesNotMatch(applied.plan.text, /from-parent/);
+    } else {
+      assert.equal(applied.error, "");
+      assert.equal(applied.plan.budget, childBudget);
+      assert.match(applied.plan.text, /from-parent/);
+    }
+    assert.deepEqual(result.terms, [
+      ...Array(prefix).fill("selected"),
+      ...Array(49 - prefix).fill("termSkipped"),
+      "selected",
+    ]);
+  }
 });
