@@ -438,3 +438,54 @@ test("Exact ties across uneven review rounds do not count as new losses", (t) =>
   assert.equal(loss.items[0].meanMargin, -1 / 9);
   assert.deepEqual(loss.winsToLosses, [id]);
 });
+
+test("A direct rule exclusion cannot silently disappear behind NK_CONFIG", (t) => {
+  const dir = temp(t);
+  const config = join(dir, "config.json");
+  const cli = join(dir, "host.mjs");
+  const output = join(dir, "answers.json");
+  const { all } = experiments();
+  write(config, all.config);
+  writeFileSync(
+    cli,
+    `import {readFileSync} from "node:fs";
+    const a = process.argv;
+    if (a.includes("--version")) console.log("test");
+    else if (a.includes("--dump-config")) ${dumpPlugins};
+    else if (a.includes("--dump-config-schema")) console.log("한국어 문체 지침 사용");
+    else throw Error("Unexpected generation");`,
+  );
+  function preview(file, excluded) {
+    return JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          "benchmarks/run.mjs", cli, "natural", "1", output,
+          "offline", "deepseek-flash", excluded,
+        ],
+        {
+          stdio: "pipe",
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            NK_CONFIG: file,
+            NK_SPLIT: "development",
+            NK_VALIDATE_ONLY: "1",
+          },
+        },
+      ),
+    );
+  }
+  assert.throws(() => preview(config, "grammar"), /NK_CONFIG or a rule ID/);
+  assert.equal(preview(config, "").planId, all.receipt.planId);
+  const expected = receipt(
+    previewContext(
+      validateConfig({
+        schemaVersion: 1,
+        defaults: { style: "technical", mode: "detailed" },
+        rules: { grammar: "off" },
+      }),
+    ).plan,
+  );
+  assert.equal(preview("", "grammar").planId, expected.planId);
+});

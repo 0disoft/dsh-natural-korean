@@ -39,6 +39,8 @@ if (
   );
 if (disabled && (!optional.includes(disabled) || variant !== "natural"))
   throw Error("제외할 규칙 ID를 확인하세요.");
+if (disabled && process.env.NK_CONFIG)
+  throw Error("Specify either NK_CONFIG or a rule ID to exclude, not both.");
 const options =
   process.env.NK_CONFIG && variant === "natural"
     ? {
