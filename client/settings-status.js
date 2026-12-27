@@ -4,7 +4,7 @@ import { resolveProfile } from "../dist/v1/profile.js";
 
 const baseline = migrateConfig({});
 const baseProfile = resolveProfile(baseline);
-const style = baseProfile.settings;
+export const defaultSettings = baseProfile.settings;
 const defaultText = compileText(baseProfile);
 
 // The host can materialize legacy defaults explicitly, including every rule.
@@ -15,7 +15,8 @@ function isDefault(doc, plan) {
       case "defaults":
         return Object.entries(value).every(
           ([field, setting]) =>
-            Object.hasOwn(style, field) && setting === style[field],
+            Object.hasOwn(defaultSettings, field) &&
+            setting === defaultSettings[field],
         );
       case "rules":
         // A subset of preferred rules can reorder the prompt at the same cost.

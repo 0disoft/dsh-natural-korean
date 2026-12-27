@@ -23,7 +23,7 @@ import {
   applyRecommendation,
   budgetField,
 } from "./preferences.js";
-import { settingsStatus } from "./settings-status.js";
+import { defaultSettings, settingsStatus } from "./settings-status.js";
 import { Review } from "./review.js";
 import { ImportSettings } from "./import.js";
 import { diagnosticsOf } from "../dist/v1/diagnostics.js";
@@ -254,15 +254,7 @@ function Editor({ face, state }) {
   const settings =
     valid && !valid.reset
       ? checked.profile.settings
-      : {
-          ...Object.fromEntries(
-            Object.entries(labels).map(([key, options]) => [
-              key,
-              Object.keys(options)[0],
-            ]),
-          ),
-          ...doc?.defaults,
-        };
+      : { ...defaultSettings, ...doc?.defaults };
   const edit = (text) => {
     setDraft({ text, base: draft?.base ?? state.revision });
     setNotice("");
