@@ -238,6 +238,11 @@ function Editor({ face, state }) {
   );
   const { plan, valid } = pending ? {} : checked;
   const issue = (!draft && loadIssue) || (!pending && checked.issue);
+  const jsonDetails = React.useRef(null);
+  React.useLayoutEffect(() => {
+    // A new validation pass clears the issue while the user is still typing.
+    if (issue) jsonDetails.current.open = true;
+  }, [issue]);
   const doc = React.useMemo(() => {
     try {
       return draft ? JSON.parse(draft.text) : original;
@@ -477,7 +482,7 @@ function Editor({ face, state }) {
         }),
       h(
         "details",
-        { open: !!issue },
+        { ref: jsonDetails },
         h("summary", null, t("json")),
         h("textarea", {
           style: { ...field, width: "100%" },

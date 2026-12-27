@@ -766,6 +766,18 @@ try {
   await editor.fill(invalidDraft);
   await page.locator("pre").filter({ hasText: "설정을 확인하세요." }).waitFor();
   assert.equal(await editor.inputValue(), invalidDraft);
+  await editor.press("ControlOrMeta+End");
+  await page.keyboard.press("Backspace");
+  const alert = panel.locator("[data-nk-issue]");
+  await alert.filter({ hasText: ko.invalidJson }).waitFor();
+  assert.ok(await editor.evaluate((el) => el === el.ownerDocument.activeElement));
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText('{"schemaVersion":1}');
+  await stateLine.filter({ hasText: ko.draftOn }).waitFor();
+  assert.ok(await editor.isVisible());
+  assert.ok(await editor.evaluate((el) => el === el.ownerDocument.activeElement));
+  await editor.fill(invalidDraft);
+  await alert.filter({ hasText: ko.invalidField }).waitFor();
   await panel.locator(".nk-error-link").click();
   assert.ok(
     await panel
