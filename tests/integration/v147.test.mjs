@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -147,7 +153,27 @@ test("synthetic blind round rejects partial coverage, changed votes and unverifi
   );
   assert.throws(() => lock(folder), /agreed judgment/);
   save(path("consensus"), consensus);
+  assert.throws(
+    () =>
+      execFileSync(
+        process.execPath,
+        [
+          "--import",
+          "./tests/helpers/partial-write.mjs",
+          "benchmarks/acceptance.mjs",
+          "lock",
+          folder,
+        ],
+        {
+          env: { ...process.env, NK_TEST_PARTIAL_WRITE: path("locked") },
+          stdio: "pipe",
+        },
+      ),
+    /ENOSPC after partial write/,
+  );
+  assert.equal(existsSync(path("locked")), false);
   lock(folder);
+  assert.throws(() => lock(folder), /EEXIST/);
   const result = report(folder);
   assert.equal(result.disagreements, 1);
   assert.deepEqual(result.margin95, [1, 1]);

@@ -1,4 +1,10 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { acceptance } from "./datasets/acceptance.mjs";
 import { preparePair } from "./rule-pair.mjs";
@@ -75,14 +81,23 @@ function blindReview(dir) {
   return { signatures, disagreements };
 }
 export function lock(dir) {
-  writeFileSync(
-    join(dir, "locked.json"),
-    JSON.stringify(blindReview(dir).signatures),
-    {
-      flag: "wx",
-      mode: 0o600,
-    },
-  );
+  const data = JSON.stringify(blindReview(dir).signatures);
+  const path = join(dir, "locked.json");
+  const fd = openSync(path, "wx", 0o600);
+  try {
+    try {
+      writeFileSync(fd, data);
+    } finally {
+      closeSync(fd);
+    }
+  } catch (error) {
+    try {
+      unlinkSync(path);
+    } catch (cleanup) {
+      throw new AggregateError([error, cleanup], "Could not roll back vote lock");
+    }
+    throw error;
+  }
 }
 
 function reversal(row, side) {
