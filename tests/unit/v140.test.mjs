@@ -306,3 +306,41 @@ test("Late projects still reuse identical comparison shapes after 1,024 distinct
   // Each project needs only the default, two-byte and three-byte session shapes.
   assert.ok(reads < 400 * 4, "Unexpected repeated resolutions: " + reads);
 });
+
+test("One live session isolates task instructions across switches, rebinding and removal", () => {
+  const input = { document: "" };
+  const run = runtime(input);
+  const profile = (text) => ({ instructions: [{ id: "task-note", text }] });
+  const stage = (revision, tasks) => {
+    const doc = config({
+      revision,
+      children: "local",
+      profiles: { audit: profile("AUDIT_ONLY"), draft: profile("DRAFT_ONLY") },
+      tasks,
+      projects: { "/repo": profile("PROJECT_ONLY") },
+      sessions: { shared: { tone: "formal" } },
+    });
+    input.document = JSON.stringify(doc);
+    return (agentPreset, expected, source) => {
+      const header = { id: "shared", cwd: "/repo/src", agentPreset };
+      const { plan, error } = run(header);
+      assert.equal(error, "");
+      assert.equal(plan.revision, revision);
+      assert.equal(plan.sources.tone, "session:shared");
+      assert.equal(plan.sources["instruction:task-note"], source);
+      assert.deepEqual(plan.text.match(/(?:AUDIT|DRAFT|PROJECT)_ONLY/g), [expected]);
+      assert.deepEqual(plan, previewContext(doc, header).plan);
+    };
+  };
+
+  const initial = stage(1, { inspect: "audit", write: "draft" });
+  initial("inspect", "AUDIT_ONLY", "profile:audit");
+  initial("write", "DRAFT_ONLY", "profile:draft");
+  initial(undefined, "PROJECT_ONLY", "project:/repo");
+  initial("inspect", "AUDIT_ONLY", "profile:audit");
+
+  const edited = stage(2, { inspect: "draft" });
+  edited("inspect", "DRAFT_ONLY", "profile:draft");
+  edited("write", "PROJECT_ONLY", "project:/repo");
+  edited("inspect", "DRAFT_ONLY", "profile:draft");
+});
