@@ -20,6 +20,8 @@ const groupsFor = (t) => ({
   sessions: t("sessions"),
   profiles: t("profiles"),
 });
+const profileReference = (value) =>
+  typeof value === "string" ? value : JSON.stringify(value);
 const choices = (obj) =>
   Object.fromEntries(Object.keys(obj ?? {}).map((k) => [k, k]));
 const btn = (text, onClick, disabled = false) =>
@@ -142,7 +144,7 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
           h(
             "div",
             { key: i, className: "nk-inline-row" },
-            h("span", null, String(item)),
+            h("span", null, profileReference(item)),
             btn(t("disconnect"), () =>
               update({ use: uses.filter((_, j) => i !== j) }),
             ),
@@ -239,7 +241,7 @@ function TaskBindings({ doc, change, select }) {
       h(
         "div",
         { key: name, className: "nk-inline-row" },
-        h("span", null, name + " → " + String(value)),
+        h("span", null, name + " → " + profileReference(value)),
         btn(t("unlinkTask"), () =>
           change({ tasks: { ...doc.tasks, [name]: undefined } }),
         ),

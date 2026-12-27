@@ -749,6 +749,19 @@ try {
   await box("확인할 세션").selectOption("");
   await box("확인할 프로젝트").selectOption("");
   console.log("Verified effective sources and replacement session isolation");
+  const badReference = { toString: "draft" };
+  const brokenLinks = JSON.stringify({
+    schemaVersion: 1,
+    defaults: { use: [badReference] },
+    tasks: { review: badReference },
+  });
+  await editor.fill(brokenLinks);
+  await panel.getByText(JSON.stringify(badReference), { exact: true }).waitFor();
+  await panel
+    .getByText("review → " + JSON.stringify(badReference), { exact: true })
+    .waitFor();
+  assert.equal(await editor.inputValue(), brokenLinks);
+  assert.ok(await editor.isEditable());
   const invalidDraft = JSON.stringify({ schemaVersion: 1, profiles: null });
   await editor.fill(invalidDraft);
   await page.locator("pre").filter({ hasText: "설정을 확인하세요." }).waitFor();
