@@ -4,6 +4,11 @@
     "description": "按项目设置韩语回复的语气和风格，保留代码、命令和技术术语，让表达更自然。"
   },
   "ui": {
+    "prevStyle": "上一种风格",
+    "nextStyle": "下一种风格",
+    "browse": "逐项查看",
+    "allRows": "完整表格",
+    "useDraft": "应用到草稿",
     "automaticDefaults": "默认韩语指令已启用。仅在修改设置后才需要保存。",
     "savedOn": "已保存的韩语指令已启用。",
     "savedOff": "已保存的设置中韩语指令已关闭。",

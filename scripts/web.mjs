@@ -325,6 +325,38 @@ try {
   console.log("Verified draft preservation across six interface languages");
   const precisionPanel = page.locator(".nk-precision");
   const draftBeforePreview = await draftText();
+  const picker = precisionPanel.locator(".nk-picker");
+  await picker.getByRole("button", { name: /두 지침 함께/ }).click();
+  await picker.locator("dd").filter({ hasText: "607" }).waitFor();
+  for (const code of ["en", "fr", "hi", "es", "zh", "ko"]) {
+    await language.selectOption(code);
+    const overflow = await panel.evaluate((root) => {
+      const previous = root.style.width;
+      const extra = [320, 360].map((width) => {
+        root.style.width = width + "px";
+        return root.scrollWidth - root.clientWidth;
+      });
+      root.style.width = previous;
+      return extra;
+    });
+    assert.deepEqual(overflow, [0, 0], code + " narrow settings width");
+  }
+  assert.equal(await draftText(), draftBeforePreview);
+  await picker.getByRole("button", { name: ko.useDraft, exact: true }).click();
+  await picker
+    .getByRole("button", { name: ko.comparisonCurrent, exact: true })
+    .waitFor();
+  assert.equal(
+    JSON.parse(await draftText()).instructions[0].text,
+    comparisonVariants.combined,
+  );
+  assert.equal(JSON.parse(await draftText()).budget, undefined);
+  await panel.getByRole("button", { name: ko.reload, exact: true }).click();
+  await stateLine.filter({ hasText: ko.automaticDefaults }).waitFor();
+  assert.equal(await draftText(), draftBeforePreview);
+  await precisionPanel
+    .getByRole("button", { name: ko.allRows, exact: true })
+    .click();
   await precisionPanel.getByRole("table").waitFor();
   const originalViewport = page.viewportSize();
   await page.setViewportSize({ width: 1100, height: 560 });
@@ -531,9 +563,35 @@ try {
   console.log("Verified opt-in Korean guidance, explicit budget and removal");
   const tone = page.getByRole("combobox", { name: "말투", exact: true });
   const box = (name) => page.getByRole("combobox", { name, exact: true });
+  async function chooseScope(key) {
+    const group = panel.getByRole("group", { name: ko.scope, exact: true });
+    const option = group.getByRole("button", {
+      name: ko[key === "defaults" ? "basic" : key],
+      exact: true,
+    });
+    await option.click();
+    assert.equal(await option.getAttribute("aria-pressed"), "true");
+  }
   const preset = box("추천 문체");
   await box("비용 기준").waitFor();
   await page.locator(".nk-usage").waitFor();
+  const originalStyleDraft = await draftText();
+  await panel.getByRole("button", { name: ko.nextStyle, exact: true }).click();
+  await panel
+    .getByText(recommendations.friendly.example, { exact: true })
+    .waitFor();
+  assert.equal(await draftText(), originalStyleDraft);
+  await panel.getByRole("button", { name: ko.prevStyle, exact: true }).click();
+  await panel
+    .getByText(recommendations.natural.example, { exact: true })
+    .waitFor();
+  assert.equal(await draftText(), originalStyleDraft);
+  await panel
+    .getByRole("button", { name: ko.nextStyle, exact: true })
+    .press("Enter");
+  await panel.locator(".nk-sample .nk-btn-primary").press("Enter");
+  assert.equal(await preset.inputValue(), "friendly");
+  assert.equal(await tone.inputValue(), "polite");
   for (const [id, { values, example }] of Object.entries(recommendations)) {
     await preset.selectOption(id);
     assert.equal(await tone.inputValue(), values.tone);
@@ -647,7 +705,7 @@ try {
     const { measureSettings } = await import("../benchmarks/settings.mjs");
     await measureSettings(editor, Number(process.env.NK_SETTINGS_SAMPLES));
   }
-  await box("편집 범위").selectOption("defaults");
+  await chooseScope("defaults");
   await editor.fill(
     JSON.stringify({
       schemaVersion: 1,
@@ -716,8 +774,12 @@ try {
       projects: { [rawPath]: layer },
     });
     await editor.fill(raw);
-    await box("편집 범위").selectOption("projects");
+    await chooseScope("projects");
     await box("편집 대상").selectOption(rawPath);
+    await panel.getByRole("button", { name: ko.preview, exact: true }).click();
+    assert.equal(await box(ko.previewProject).inputValue(), alias);
+    assert.equal(await editor.inputValue(), raw);
+    await box(ko.previewProject).selectOption("");
     const path = page.getByLabel("새 프로젝트 절대경로", { exact: true });
     await path.fill(alias);
     const submit = page.getByRole("button", { name: action, exact: true });
@@ -734,7 +796,7 @@ try {
       [rawPath]: layer,
       [alias + "/sub"]: action === "복제" ? layer : {},
     });
-    await box("편집 범위").selectOption("defaults");
+    await chooseScope("defaults");
   }
   console.log(
     "Verified normalized project duplicates leave the draft unchanged",
@@ -1030,11 +1092,20 @@ try {
     .first()
     .waitFor();
 
+  const toneChange = panel
+    .locator(".nk-diff tr[data-changed]")
+    .filter({ hasText: ko.tone })
+    .first();
+  await toneChange.waitFor();
+  assert.deepEqual(await toneChange.locator("td").allTextContents(), [
+    "자동",
+    "해요체",
+  ]);
   console.log("활성 지침 변경 표시 확인");
   await page
     .getByRole("heading", { name: "프로젝트·세션·프로필 편집", exact: true })
     .waitFor();
-  await box("편집 범위").selectOption("defaults");
+  await chooseScope("defaults");
   await page.getByRole("button", { name: "지침 추가", exact: true }).click();
   await page.getByLabel("지침 이름", { exact: true }).fill("personal");
   await page
@@ -1055,7 +1126,7 @@ try {
     "간결하게",
   );
   assert.ok(await page.getByLabel("하위 에이전트 위임 허용").isChecked());
-  await box("편집 범위").selectOption("projects");
+  await chooseScope("projects");
   await page.getByLabel("새 프로젝트 절대경로").fill("/sample");
   await page.getByRole("button", { name: "추가", exact: true }).click();
   const scopedOptions = page.getByText("이 범위의 선택 지침", { exact: true });
@@ -1121,7 +1192,7 @@ try {
   assert.equal(project.glossary[0].important, true);
   await important.uncheck();
   await box("용어집 배정 방식").selectOption("");
-  await box("편집 범위").selectOption("profiles");
+  await chooseScope("profiles");
   await page.getByLabel("새 이름").fill("review");
   await page.getByRole("button", { name: "추가", exact: true }).click();
   await box("범위 문서 유형").selectOption("review");

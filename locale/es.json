@@ -4,6 +4,11 @@
     "description": "Redacta respuestas naturales en coreano con el tono y el estilo propios de cada proyecto, conservando el código, los comandos y los términos técnicos."
   },
   "ui": {
+    "prevStyle": "Estilo anterior",
+    "nextStyle": "Estilo siguiente",
+    "browse": "Por opción",
+    "allRows": "Tabla completa",
+    "useDraft": "Usar en borrador",
     "automaticDefaults": "Las instrucciones de coreano predeterminadas están activas. Guarda solo si haces cambios.",
     "savedOn": "Las instrucciones de coreano guardadas están activas.",
     "savedOff": "Las instrucciones de coreano están desactivadas en los ajustes guardados.",

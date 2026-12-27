@@ -4,6 +4,11 @@
     "description": "Rédigez des réponses naturelles en coréen avec un ton et un style propres à chaque projet, tout en préservant le code, les commandes et les termes techniques."
   },
   "ui": {
+    "prevStyle": "Style précédent",
+    "nextStyle": "Style suivant",
+    "browse": "Par option",
+    "allRows": "Tableau complet",
+    "useDraft": "Ajouter au brouillon",
     "automaticDefaults": "Les consignes coréennes par défaut sont actives. Enregistrez uniquement les modifications.",
     "savedOn": "Les consignes coréennes enregistrées sont actives.",
     "savedOff": "Les consignes coréennes sont désactivées dans les paramètres enregistrés.",

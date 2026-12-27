@@ -1,3 +1,5 @@
+import { Choices, BudgetMeter } from "./choice-ui.js";
+import { budgetRange } from "../dist/v1/budget.js";
 import { sourceLabel } from "./dictionary.js";
 import { versionName, precisionCatalog } from "./precision.js";
 import React from "react";
@@ -6,7 +8,110 @@ import { ruleName } from "./diagnostics.js";
 import { chooseComparison, comparisonBudgets } from "./comparison-budget.js";
 const h = React.createElement;
 
-export function ComparisonBudgetPanel({ checked, list, change }) {
+function BudgetPicker({ rows, list, change, budget, focus, pick }) {
+  const t = useText();
+  const row =
+    rows.find((r) => r.version === focus) ?? rows.find((r) => r.current);
+  const name = (version) => versionName(t, "order", version);
+  const template = precisionCatalog.order.templates[row.version];
+  const warning = (r) =>
+    ["precisionOmitted", "comparisonOverride"].includes(r.status);
+  const items = rows.map((r) => ({
+    id: r.version,
+    title: name(r.version),
+    note: h(
+      "span",
+      { className: warning(r) ? "nk-warning" : "" },
+      [
+        r.current && t("comparisonCurrent"),
+        warning(r) && t(r.status),
+        !warning(r) && r.used + " / " + r.budget,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ),
+  }));
+  const details = [
+    ["comparisonUsage", row.used + " / " + row.budget],
+    ["comparisonLost", row.lost.map((id) => ruleName(t, id)).join(", ") || "—"],
+    ["comparisonTerms", row.omitted],
+    [
+      "comparisonFull",
+      row.fullBudget + (row.additional ? " (+" + row.additional + ")" : ""),
+    ],
+  ];
+  return h(
+    "div",
+    { className: "nk-picker" },
+    h(Choices, {
+      label: t("comparisonPreview"),
+      items,
+      value: row.version,
+      onChange: pick,
+      vertical: true,
+    }),
+    h(
+      "div",
+      null,
+      h(
+        "div",
+        { "aria-live": "polite", "aria-atomic": true },
+        h("strong", null, name(row.version)),
+        h(
+          "div",
+          { className: warning(row) ? "nk-warning" : "nk-positive" },
+          t(row.status),
+        ),
+        template &&
+          h(
+            React.Fragment,
+            null,
+            h("p", { lang: "ko" }, template.text),
+            h("p", { lang: "ko", className: "nk-reading" }, template.example),
+          ),
+        h(
+          "dl",
+          { className: "nk-facts" },
+          ...details.map(([key, value]) =>
+            h("div", { key }, h("dt", null, t(key)), h("dd", null, value)),
+          ),
+        ),
+        h(BudgetMeter, { used: row.budget, limit: row.fullBudget }),
+      ),
+      h(
+        "div",
+        { className: "nk-btn-row" },
+        h(
+          "button",
+          {
+            type: "button",
+            className: "nk-btn-primary",
+            disabled: row.current,
+            onClick: () =>
+              change({ instructions: chooseComparison(list, row.version) }),
+          },
+          t(row.current ? "comparisonCurrent" : "useDraft"),
+        ),
+        !row.current &&
+          row.status !== "comparisonOverride" &&
+          row.additional > 0 &&
+          row.fullBudget <= budgetRange.max &&
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: () => change(budget.patch(row.fullBudget)),
+            },
+            t("precisionFit").replace("{count}", row.fullBudget),
+          ),
+      ),
+    ),
+  );
+}
+
+export function ComparisonBudgetPanel({ checked, list, change, budget }) {
+  const [view, setView] = React.useState("browse");
+  const [focus, pick] = React.useState(undefined);
   const t = useText();
   const rows = React.useMemo(
     () => (checked?.valid ? comparisonBudgets(checked) : []),
@@ -17,7 +122,19 @@ export function ComparisonBudgetPanel({ checked, list, change }) {
     null,
     h("h5", null, t("comparisonPreview")),
     rows.length
-      ? h(BudgetTable, { rows, list, change })
+      ? h(
+          React.Fragment,
+          null,
+          h(Choices, {
+            label: t("comparisonPreview"),
+            items: ["browse", "allRows"].map((id) => ({ id, title: t(id) })),
+            value: view,
+            onChange: setView,
+          }),
+          view === "browse"
+            ? h(BudgetPicker, { rows, list, change, budget, focus, pick })
+            : h(BudgetTable, { rows, list, change }),
+        )
       : h(
           "p",
           { role: "status" },
@@ -31,6 +148,7 @@ export function ComparisonBudgetPanel({ checked, list, change }) {
                   : "disabled",
           ),
         ),
+    h(Examples),
   );
 }
 
@@ -196,11 +314,13 @@ export function BudgetTable({ rows, list, change, inspect }) {
       ),
     ),
   );
-  if (inspect) return table;
+  return table;
+}
+const Examples = React.memo(function Examples() {
+  const t = useText();
   return h(
     React.Fragment,
     null,
-    table,
     h(SubjectExample),
     h(
       "section",
@@ -238,4 +358,4 @@ export function BudgetTable({ rows, list, change, inspect }) {
       ),
     ),
   );
-}
+});

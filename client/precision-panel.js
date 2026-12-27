@@ -127,6 +127,6 @@ export function PrecisionPanel({ doc, change, budget, checked }) {
         t("precisionFit").replace("{count}", full),
       ),
     !options.find((o) => o.key === "order").blocked &&
-      h(ComparisonBudgetPanel, { checked, list, change }),
+      h(ComparisonBudgetPanel, { checked, list, change, budget }),
   );
 }

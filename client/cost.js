@@ -1,8 +1,9 @@
+import { BudgetMeter } from "./choice-ui.js";
 import { budgetRange } from "../dist/v1/budget.js";
 import React from "react";
 import { useText } from "./language.js";
 const h = React.createElement;
-export function CostSettings({ doc, change, select, budget, field, plan }) {
+export function CostSettings({ doc, change, select, budget, plan, estimate }) {
   const t = useText();
   return h(
     React.Fragment,
@@ -15,6 +16,21 @@ export function CostSettings({ doc, change, select, budget, field, plan }) {
         { className: "nk-preview-head" },
         h("strong", null, t("globalPlan") + plan.used + " / " + plan.budget),
         h("span", null, plan.active.length + t("rulesCount")),
+      ),
+    plan?.enabled &&
+      estimate &&
+      h(
+        React.Fragment,
+        null,
+        h(BudgetMeter, { used: plan.budget, limit: estimate.fullBudget }),
+        h(
+          "small",
+          null,
+          t("comparisonFull") +
+            " · " +
+            estimate.fullBudget +
+            (estimate.additional ? " (+" + estimate.additional + ")" : ""),
+        ),
       ),
     h(
       "label",

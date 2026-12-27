@@ -1,3 +1,4 @@
+import { Choices } from "./choice-ui.js";
 import { CandidatePanel } from "./candidate-panel.js";
 import { ScopedPrecision, PrecisionSummary } from "./scoped-precision-panel.js";
 import { precisionSummary } from "./scoped-precision.js";
@@ -29,7 +30,12 @@ const btn = (text, onClick, disabled = false) =>
 const section = (title, ...children) =>
   h("section", null, h("h5", null, title), ...children);
 
-function BudgetNotice({ result, original, header, parent }) {
+const BudgetNotice = React.memo(function BudgetNotice({
+  result,
+  original,
+  header,
+  parent,
+}) {
   const resolve = React.useContext(PreviewContext);
   const { profile, plan } = result;
   let previous;
@@ -43,9 +49,17 @@ function BudgetNotice({ result, original, header, parent }) {
     usage: plan.glossaryUsage,
     budget: result.budget ?? budgetPreview(profile, plan, previous),
   });
-}
+});
 
-function ScopeEditor({ valid, original, doc, change, select, titles }) {
+function ScopeEditor({
+  onPreview,
+  valid,
+  original,
+  doc,
+  change,
+  select,
+  titles,
+}) {
   const t = useText(),
     groups = groupsFor(t);
   const [group, setGroup] = React.useState("projects"),
@@ -56,10 +70,16 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
   const defaults = group === "defaults";
   const layer = defaults ? table : Object.hasOwn(table, id) ? table[id] : null;
   const resolve = React.useContext(PreviewContext);
-  const header =
-    group === "projects" ? { cwd: id } : group === "sessions" ? { id } : {};
-  const result =
-    layer && valid && group !== "profiles" ? resolve(valid, header) : null;
+  const header = React.useMemo(
+    () =>
+      group === "projects" ? { cwd: id } : group === "sessions" ? { id } : {},
+    [group, id],
+  );
+  const result = React.useMemo(
+    () =>
+      layer && valid && group !== "profiles" ? resolve(valid, header) : null,
+    [valid, layer, group, header, resolve],
+  );
   const update = (patch) =>
     change({
       [group]: defaults
@@ -91,39 +111,58 @@ function ScopeEditor({ valid, original, doc, change, select, titles }) {
     (defaults ? change : update)({ instructions: items });
   return section(
     t("scopeEditor"),
-    select(t("scope"), group, groups, (value) => {
-      setGroup(value);
-      pick("");
-      rename("");
-      warn("");
+    h(Choices, {
+      label: t("scope"),
+      items: Object.entries(groups).map(([id, title]) => ({ id, title })),
+      value: group,
+      onChange: (value) => {
+        if (value === group) return;
+        setGroup(value);
+        pick("");
+        rename("");
+        warn("");
+      },
     }),
     !defaults &&
       h(
         React.Fragment,
         null,
         select(t("target"), id, { "": t("choose"), ...choices(table) }, pick),
-        textField(
-          group === "projects" ? t("newPath") : t("newName"),
-          name,
-          rename,
-        ),
         h(
           "div",
-          { className: "nk-btn-row" },
-          btn(t("add"), () => create(), !name),
-          layer && btn(t("clone"), () => create(layer), !name),
-          layer &&
-            btn(t("deleteDraft"), () => {
-              change({ [group]: { ...table, [id]: undefined } });
-              pick("");
-            }),
+          { className: "nk-create" },
+          textField(
+            group === "projects" ? t("newPath") : t("newName"),
+            name,
+            rename,
+          ),
+          h(
+            "div",
+            { className: "nk-btn-row" },
+            btn(t("add"), () => create(), !name),
+            layer && btn(t("clone"), () => create(layer), !name),
+            layer &&
+              btn(t("deleteDraft"), () => {
+                change({ [group]: { ...table, [id]: undefined } });
+                pick("");
+              }),
+          ),
+          error && h("p", { role: "alert" }, describe(t, error)),
         ),
-        error && h("p", { role: "alert" }, describe(t, error)),
       ),
     layer &&
       h(
         React.Fragment,
         null,
+        h(
+          "div",
+          { className: "nk-inline-row" },
+          h("strong", null, defaults ? t("basic") : id),
+          result &&
+            btn(t("preview"), () =>
+              onPreview(group === "projects" ? { cwd: pathKey(id) } : header),
+            ),
+        ),
         ["projects", "sessions"].includes(group) &&
           select(
             t("inheritance"),
@@ -265,10 +304,18 @@ function TaskBindings({ doc, change, select }) {
   );
 }
 
-function ScopePreview({ valid, original, select, doc, change }) {
+function ScopePreview({
+  header,
+  context,
+  heading,
+  valid,
+  original,
+  select,
+  doc,
+  change,
+}) {
   const resolve = React.useContext(PreviewContext);
   const t = useText();
-  const [header, context] = React.useState({});
   const [parent, setParent] = React.useState({});
   const [consent, share] = React.useState(null);
   const bind = (title, key, options) =>
@@ -279,11 +326,20 @@ function ScopePreview({ valid, original, select, doc, change }) {
     header.origin === "subagent" && valid?.children === "delegate";
   const scope = JSON.stringify([header, parent]);
   const include = consent?.doc === valid && consent?.scope === scope;
-  let preview, shared, notice, comparison, precision;
+  const source = delegate && parent.id && parent.cwd ? parent : undefined;
+  const resolved = React.useMemo(() => {
+    if (!valid) return {};
+    try {
+      return { result: resolve(valid, header, source) };
+    } catch (error) {
+      return { notice: diagnosticsOf(error) };
+    }
+  }, [valid, header, source, resolve]);
+  const { result } = resolved;
+  let notice = resolved.notice;
+  let preview, shared, comparison, precision;
   try {
-    if (valid) {
-      const source = delegate && parent.id && parent.cwd ? parent : undefined;
-      const result = resolve(valid, header, source);
+    if (result) {
       precision = precisionSummary(result, valid, header, source);
       preview = result.plan;
       comparison = h(
@@ -312,15 +368,25 @@ function ScopePreview({ valid, original, select, doc, change }) {
   } catch (e) {
     notice = diagnosticsOf(e);
   }
-  return section(
-    t("preview"),
-    bind(t("previewProject"), "cwd", choices(valid?.projects)),
-    textField(t("cwd"), header.cwd ?? "", (cwd) =>
-      context({ ...header, cwd: cwd || undefined }),
+  return h(
+    "section",
+    null,
+    h(
+      "h5",
+      { ref: heading, tabIndex: -1, className: "nk-anchor" },
+      t("preview"),
     ),
-    bind(t("previewSession"), "id", choices(valid?.sessions)),
-    bind(t("previewTask"), "agentPreset", choices(valid?.tasks)),
-    bind(t("agent"), "origin", { subagent: t("child") }),
+    h(
+      "div",
+      { className: "nk-fields" },
+      bind(t("previewProject"), "cwd", choices(valid?.projects)),
+      textField(t("cwd"), header.cwd ?? "", (cwd) =>
+        context({ ...header, cwd: cwd || undefined }),
+      ),
+      bind(t("previewSession"), "id", choices(valid?.sessions)),
+      bind(t("previewTask"), "agentPreset", choices(valid?.tasks)),
+      bind(t("agent"), "origin", { subagent: t("child") }),
+    ),
     delegate &&
       h(ParentFields, {
         parent,
@@ -431,11 +497,27 @@ function ScopePreview({ valid, original, select, doc, change }) {
 }
 
 export function Scopes({ original, doc, change, valid, select, titles }) {
+  const [header, context] = React.useState({});
+  const heading = React.useRef(null);
+  function onPreview(target) {
+    context(target);
+    heading.current.focus({ preventScroll: true });
+    heading.current.scrollIntoView({ block: "start" });
+  }
   return h(
     React.Fragment,
     null,
-    h(ScopeEditor, { valid, original, doc, change, select, titles }),
+    h(ScopeEditor, { onPreview, valid, original, doc, change, select, titles }),
     h(TaskBindings, { doc, change, select }),
-    h(ScopePreview, { original, valid, select, doc, change }),
+    h(ScopePreview, {
+      header,
+      context,
+      heading,
+      original,
+      valid,
+      select,
+      doc,
+      change,
+    }),
   );
 }

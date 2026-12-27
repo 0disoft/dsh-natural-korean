@@ -150,17 +150,83 @@ function StyleSample({ scene, current, select }) {
     ),
   );
 }
+function StyleReader({ current, choices, apply, select }) {
+  const t = useText();
+  const [scene, setScene] = React.useState("maintenance");
+  const [trial, setTrial] = React.useState(null);
+  const ids = Object.keys(choices);
+  if (trial && trial.from !== current) setTrial(null);
+  if (!current) return null;
+  const shown = trial?.from === current ? trial.id : current;
+  function move(delta) {
+    const index = ids.indexOf(shown);
+    setTrial({
+      from: current,
+      id: ids[(index + delta + ids.length) % ids.length],
+    });
+  }
+  return h(
+    "div",
+    { className: "nk-sample" },
+    h(
+      "div",
+      { className: "nk-sample-head" },
+      h("small", null, t("sample")),
+      select(
+        t("sampleScene"),
+        scene,
+        Object.fromEntries(
+          Object.keys(examples).map((id) => [id, t("scene_" + id)]),
+        ),
+        setScene,
+      ),
+    ),
+    h(StyleSample, { key: scene, scene, current: shown, select }),
+    h(
+      "div",
+      { className: "nk-inline-row nk-reader" },
+      h("button", { type: "button", onClick: () => move(-1) }, t("prevStyle")),
+      h("strong", { "aria-live": "polite" }, choices[shown]),
+      h("button", { type: "button", onClick: () => move(1) }, t("nextStyle")),
+    ),
+    shown !== current &&
+      h(
+        "div",
+        { className: "nk-btn-row" },
+        h(
+          "button",
+          {
+            type: "button",
+            className: "nk-btn-primary",
+            onClick: () => {
+              apply(shown);
+              setTrial(null);
+            },
+          },
+          t("useDraft") + " · " + choices[shown],
+        ),
+        h(
+          "button",
+          { type: "button", onClick: () => setTrial(null) },
+          t("comparisonCurrent") + " · " + choices[current],
+        ),
+      ),
+  );
+}
+
 function QuickStyle({ doc, settings, change, select }) {
   const t = useText(),
     titles = titlesFor(t),
     choices = choicesFor(t);
   const defaults = doc.defaults ?? {};
   const current = matchRecommendation(settings);
-  const [scene, setScene] = React.useState("maintenance");
+  const apply = (id) => {
+    if (id) change({ defaults: applyRecommendation(defaults, id) });
+  };
   return h(
     React.Fragment,
     null,
-
+    h(StyleReader, { current, choices, apply, select }),
     h(
       "div",
       { className: "nk-defaults" },
@@ -168,9 +234,7 @@ function QuickStyle({ doc, settings, change, select }) {
         t("preset"),
         current,
         current ? choices : { "": t("custom"), ...choices },
-        (id) => {
-          if (id) change({ defaults: applyRecommendation(defaults, id) });
-        },
+        apply,
       ),
       ...["tone", "length"].map((k) =>
         select(titles[k], settings[k], optionLabels(t, labels[k]), (v) =>
@@ -179,25 +243,6 @@ function QuickStyle({ doc, settings, change, select }) {
       ),
     ),
     h("small", { className: "nk-preset-help" }, t("presetHelp")),
-    current &&
-      h(
-        "div",
-        { className: "nk-sample" },
-        h(
-          "div",
-          { className: "nk-sample-head" },
-          h("small", null, t("sample")),
-          select(
-            t("sampleScene"),
-            scene,
-            Object.fromEntries(
-              Object.keys(examples).map((id) => [id, t("scene_" + id)]),
-            ),
-            setScene,
-          ),
-        ),
-        h(StyleSample, { key: scene, scene, current, select }),
-      ),
     h(Instructions, {
       basic: true,
       items: doc.instructions,
@@ -450,7 +495,14 @@ function Editor({ face, state }) {
         t("stepReview"),
       ),
       doc?.schemaVersion === 1 &&
-        h(CostSettings, { doc, change, select, budget, field, plan }),
+        h(CostSettings, {
+          doc,
+          change,
+          select,
+          budget,
+          plan,
+          estimate: checked?.budget,
+        }),
       skipped.length > 0 &&
         h(
           "p",
