@@ -132,11 +132,24 @@ function load(entries) {
   };
 }
 export function cluster(data, metric) {
-  const sources = Object.entries(Object.groupBy(data, (r) => r.source)).map(
-    ([source, rows]) => ({ source, margin: mean(rows.map(metric)) }),
-  );
-  const values = sources.map((r) => r.margin);
-  return { sources, margin: mean(values), margin95: interval(values) };
+  const groups = Object.entries(Object.groupBy(data, (r) => r.source));
+  // With equal group sizes, aggregate the vote totals before dividing so
+  // exact ties stay zero in both the report and the bootstrap samples.
+  const width = groups[0]?.[1].length ?? 1;
+  const balanced = groups.every(([, rows]) => rows.length === width);
+  const values = [];
+  const sources = groups.map(([source, rows]) => {
+    const total = rows.reduce((sum, row) => sum + metric(row), 0);
+    const margin = total / rows.length;
+    values.push(balanced ? total : margin);
+    return { source, margin };
+  });
+  const scale = balanced ? width : 1;
+  return {
+    sources,
+    margin: mean(values) / scale,
+    margin95: interval(values)?.map((bound) => bound / scale) ?? null,
+  };
 }
 export function trends({ current, previous }) {
   const after = load(current),

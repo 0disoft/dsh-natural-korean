@@ -205,6 +205,27 @@ test("notice trials isolate the business clause and require matched, adjudicated
     baseline: 60,
   });
   assert.throws(() => score(dirs[2]));
+
+  const sources = Object.values(Object.groupBy(notices, (q) => q.source));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  for (const q of sources[0])
+    byId.get(q.id).criteria.meaning = key[q.id] === "A" ? "B" : "A";
+  const wins = [...sources[1].slice(0, 2), ...sources[2].slice(0, 4)];
+  for (const q of wins) byId.get(q.id).criteria.meaning = key[q.id];
+  for (const file of ["first", "second", "consensus"]) save(file);
+  const tied = score();
+  assert.equal(tied.meaning.margin, 0);
+  assert.equal(tied.eligible, true);
+
+  byId.get(wins[0].id).criteria.meaning = "tie";
+  for (const file of ["first", "second", "consensus"]) save(file);
+  const loss = score();
+  assert.equal(loss.meaning.margin, -1 / 72);
+  assert.equal(loss.eligible, false);
+
+  for (const r of rows) r.criteria.meaning = "tie";
+  for (const file of ["first", "second", "consensus"]) save(file);
+
   const row = rows.find((r) => r.id === "notice-1-followUp");
   row.errors[key[row.id]].followUp = "absent";
   save("consensus");
