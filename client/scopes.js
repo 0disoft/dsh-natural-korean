@@ -255,7 +255,7 @@ function TaskBindings({ doc, change, select }) {
         type: "number",
         ...budgetRange,
         placeholder: t("modeDefault"),
-        value: doc.childBudget ?? "",
+        value: typeof doc.childBudget === "number" ? doc.childBudget : "",
         onChange: (e) =>
           change({
             childBudget: e.target.value ? Number(e.target.value) : undefined,

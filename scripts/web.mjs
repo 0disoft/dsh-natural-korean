@@ -769,6 +769,19 @@ try {
   await box("확인할 프로젝트").selectOption("");
   console.log("Verified effective sources and replacement session isolation");
   const badReference = { toString: "draft" };
+  const malformedFields = JSON.stringify({
+    schemaVersion: 1,
+    defaults: { tone: badReference, glossary: [{ term: badReference }] },
+    instructions: [{ id: "personal", text: badReference }],
+    budget: { maxTokens: badReference },
+    childBudget: badReference,
+  });
+  await editor.fill(malformedFields);
+  await stateLine.filter({ hasText: ko.invalidDraft }).waitFor();
+  await panel.locator("[data-nk-issue]").filter({ hasText: "tone" }).waitFor();
+  assert.equal(await editor.inputValue(), malformedFields);
+  assert.ok(await editor.isEditable());
+  assert.ok(await panel.getByRole("button", { name: ko.apply, exact: true }).isDisabled());
   const brokenLinks = JSON.stringify({
     schemaVersion: 1,
     defaults: { use: [badReference] },

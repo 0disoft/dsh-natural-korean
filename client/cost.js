@@ -24,7 +24,7 @@ export function CostSettings({ doc, change, select, budget, field, plan }) {
         type: "number",
         ...budgetRange,
         placeholder: budget.placeholder ?? t("modeDefault"),
-        value: budget.value,
+        value: typeof budget.value === "number" ? budget.value : "",
         onChange: (e) => change(budget.patch(e.target.value)),
       }),
     ),

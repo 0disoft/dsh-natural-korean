@@ -8,7 +8,11 @@ export const textField = (name, value, set) =>
     "label",
     { className: "nk-choice" },
     name,
-    h("input", { type: "text", value, onChange: (e) => set(e.target.value) }),
+    h("input", {
+      type: "text",
+      value: typeof value === "string" ? value : "",
+      onChange: (e) => set(e.target.value),
+    }),
   );
 
 export function ParentFields({ parent, setParent, tasks }) {

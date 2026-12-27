@@ -279,7 +279,7 @@ function Editor({ face, state }) {
       h(
         "select",
         {
-          value,
+          value: typeof value === "string" ? value : "",
           onChange: (e) => set(e.target.value),
         },
         ...Object.entries(options).map(([k, v]) =>

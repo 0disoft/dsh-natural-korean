@@ -20,7 +20,7 @@ function Body({ title, value, set, placeholder }) {
         padding: 8,
         marginTop: 4,
       },
-      value: value ?? "",
+      value: typeof value === "string" ? value : "",
       placeholder,
       onChange: (e) => set(e.target.value),
     }),
