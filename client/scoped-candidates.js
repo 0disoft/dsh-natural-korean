@@ -2,6 +2,7 @@ import { nearestProject } from "../dist/v1/profile.js";
 import { pathKey } from "../dist/v1/schema.js";
 import { editorContext } from "../dist/v1/execution.js";
 import { budgetPreview } from "../dist/v1/planner.js";
+import { comparisonVersions } from "./precision.js";
 import { scopedOption } from "./scoped-precision.js";
 
 // Project paths in the validated document are canonical. Keep the user's
@@ -48,41 +49,38 @@ export function scopedCandidates(
   )
     return [];
   const option = scopedOption("order", valid[group][id].instructions);
-  if (option.blocked) return [];
   const local = (group === "projects" ? "project:" : "session:") + id;
-  return ["", ...option.versions]
-    .filter((v) => v === option.value || !option.conflicts.includes(v))
-    .map((version) => {
-      const current = version === option.value;
-      const after = current
-        ? valid
-        : { ...valid, ...candidatePatch(valid, target, version) };
-      const result = current ? base : evaluate(after, header, parent);
-      const { profile, plan } = result;
-      const key = "instruction:" + option.id;
-      const source = profile.sources[key];
-      const decision = plan.decisions.find((d) => d.id === key);
-      const status = plan.errors.length
-        ? "invalidPlan"
-        : !source
-          ? "disabled"
-          : decision?.reason === "selected"
-            ? "selected"
-            : "budget";
-      return {
-        version,
-        current,
-        after,
-        result,
-        source,
-        effective: source
-          ? scopedOption("order", profile.instructions).value
-          : undefined,
-        status,
-        overridden: !!version && source !== local,
-        used: plan.used,
-        budget: plan.budget,
-        ...budgetPreview(profile, plan, base.plan),
-      };
-    });
+  return comparisonVersions(option, "").map((version) => {
+    const current = version === option.value;
+    const after = current
+      ? valid
+      : { ...valid, ...candidatePatch(valid, target, version) };
+    const result = current ? base : evaluate(after, header, parent);
+    const { profile, plan } = result;
+    const key = "instruction:" + option.id;
+    const source = profile.sources[key];
+    const decision = plan.decisions.find((d) => d.id === key);
+    const status = plan.errors.length
+      ? "invalidPlan"
+      : !source
+        ? "disabled"
+        : decision?.reason === "selected"
+          ? "selected"
+          : "budget";
+    return {
+      version,
+      current,
+      after,
+      result,
+      source,
+      effective: source
+        ? scopedOption("order", profile.instructions).value
+        : undefined,
+      status,
+      overridden: !!version && source !== local,
+      used: plan.used,
+      budget: plan.budget,
+      ...budgetPreview(profile, plan, base.plan),
+    };
+  });
 }

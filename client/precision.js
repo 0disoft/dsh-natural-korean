@@ -166,3 +166,11 @@ export function precisionOption(key, list) {
     },
   };
 }
+
+export function comparisonVersions(option, unset) {
+  if (option.blocked) return [];
+  const choices = option.versions.filter(
+    (v) => v === option.version || !option.conflicts.includes(v),
+  );
+  return [unset, ...choices];
+}

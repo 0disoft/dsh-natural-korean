@@ -1,6 +1,6 @@
 import { previewContext } from "../dist/v1/execution.js";
 import { budgetPreview } from "../dist/v1/planner.js";
-import { precisionOption } from "./precision.js";
+import { comparisonVersions, precisionOption } from "./precision.js";
 
 export function chooseComparison(list, version) {
   return selectVersion(list, version, precisionOption("order", list));
@@ -16,38 +16,35 @@ export function comparisonBudgets(checked, evaluate = previewContext) {
   if (!previous.enabled || valid.reset) return [];
   const list = valid.instructions ?? [];
   const option = precisionOption("order", list);
-  if (option.blocked) return [];
-  return [null, ...option.versions]
-    .filter((v) => v === option.version || !option.conflicts.includes(v))
-    .map((version) => {
-      const current = version === option.version;
-      const instructions = selectVersion(list, version, option);
-      const { profile, plan } = current
-        ? checked
-        : evaluate({ ...valid, instructions });
-      const { lost, omitted, fullBudget, additional } =
-        current && checked.budget
-          ? checked.budget
-          : budgetPreview(profile, plan, previous);
-      const status = globalInstructionStatus(
-        profile,
-        plan,
-        option.id,
-        version !== null,
-      );
-      return {
-        version,
-        status,
-        current,
-        used: plan.used,
-        budget: plan.budget,
-        // The selected row compares against itself, not the saved document.
-        lost: current ? [] : lost,
-        omitted,
-        fullBudget,
-        additional,
-      };
-    });
+  return comparisonVersions(option, null).map((version) => {
+    const current = version === option.version;
+    const instructions = selectVersion(list, version, option);
+    const { profile, plan } = current
+      ? checked
+      : evaluate({ ...valid, instructions });
+    const { lost, omitted, fullBudget, additional } =
+      current && checked.budget
+        ? checked.budget
+        : budgetPreview(profile, plan, previous);
+    const status = globalInstructionStatus(
+      profile,
+      plan,
+      option.id,
+      version !== null,
+    );
+    return {
+      version,
+      status,
+      current,
+      used: plan.used,
+      budget: plan.budget,
+      // The selected row compares against itself, not the saved document.
+      lost: current ? [] : lost,
+      omitted,
+      fullBudget,
+      additional,
+    };
+  });
 }
 
 // Identical text can come from a more specific layer. Only provenance
