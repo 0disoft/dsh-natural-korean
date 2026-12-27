@@ -1,7 +1,15 @@
 // Offline only. No provider or generation code is invoked by this workflow.
 import assert from "node:assert/strict";
 import { randomInt, randomUUID } from "node:crypto";
-import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  rmdirSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { splits } from "./datasets/registry.mjs";
@@ -18,11 +26,6 @@ import {
 import { orderingReport } from "./ordering-report.mjs";
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const write = (path, data) =>
-  writeFileSync(path, JSON.stringify(data, null, 2), {
-    flag: "wx",
-    mode: 0o600,
-  });
 
 function reviewStudy(split) {
   const positions = split === "positions";
@@ -260,8 +263,36 @@ if (import.meta.main) {
   else if (mode === "prepare" && dir && !file) {
     const { rows, privateKey } = blindOrdering(loadOrdering(input));
     mkdirSync(dir, { mode: 0o700 });
-    write(join(dir, "private.json"), privateKey);
-    write(join(dir, "review.json"), rows);
+    const created = [];
+    try {
+      for (const [name, data] of Object.entries({ private: privateKey, review: rows })) {
+        const path = join(dir, name + ".json");
+        const fd = openSync(path, "wx", 0o600);
+        created.push(path);
+        try {
+          writeFileSync(fd, JSON.stringify(data, null, 2));
+        } finally {
+          closeSync(fd);
+        }
+      }
+    } catch (error) {
+      const failures = [error];
+      for (const path of created) {
+        try {
+          unlinkSync(path);
+        } catch (cleanup) {
+          failures.push(cleanup);
+        }
+      }
+      try {
+        rmdirSync(dir);
+      } catch (cleanup) {
+        failures.push(cleanup);
+      }
+      if (failures.length > 1)
+        throw new AggregateError(failures, "Could not roll back review files");
+      throw error;
+    }
   } else if (mode === "score" && dir && file) {
     const report = scoreOrdering(
       loadOrdering(input),

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { precisionStudy } from "../../benchmarks/precision.mjs";
@@ -175,7 +175,31 @@ test("blind CLI groups subject pairs, isolates caps and rejects a new attributio
       ),
     );
   }
+  for (const name of ["private.json", "review.json"]) {
+    assert.throws(
+      () =>
+        execFileSync(
+          process.execPath,
+          [
+            "--import",
+            "./tests/helpers/partial-write.mjs",
+            "benchmarks/ordering-review.mjs",
+            "--attribution",
+            "prepare",
+            dir,
+            blind,
+          ],
+          {
+            env: { ...process.env, NK_TEST_PARTIAL_WRITE: join(blind, name) },
+            stdio: "pipe",
+          },
+        ),
+      /ENOSPC after partial write/,
+    );
+    assert.equal(existsSync(blind), false);
+  }
   run("prepare", dir, blind);
+  assert.throws(() => run("prepare", dir, blind), /EEXIST/);
   const rows = JSON.parse(readFileSync(join(blind, "review.json")));
   assert.equal(rows.length, 192);
   const keys = JSON.parse(readFileSync(join(blind, "private.json"))).key;
