@@ -166,6 +166,14 @@ test("지침 본문 없는 영수증과 재현 검증", () => {
   assert.throws(() => replay({ ...d, revision: 5 }, {}, r));
   assert.ok(diffPlans(a, make()).changedText);
 });
+test("A negative zero revision survives receipt serialization and replay", () => {
+  const raw = JSON.parse('{"schemaVersion":1,"revision":-0}');
+  const plan = make(raw);
+  const saved = JSON.parse(JSON.stringify(receipt(plan)));
+  assert.deepEqual(saved, receipt(make({ revision: 0 })));
+  assert.deepEqual(replay(raw, {}, saved), plan);
+  assert.throws(() => replay({ ...raw, revision: 1 }, {}, saved));
+});
 test("부모 위임은 같은 작업 경로·명시된 지침만 허용", async () => {
   const { runtime } = await import("../../dist/v1/runtime.js");
   const f = runtime({

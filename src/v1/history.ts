@@ -35,7 +35,8 @@ export function receipt(p: Plan) {
     bundleId: p.decisions.some((d) => usesNuanceBundle(d.variant))
       ? nuanceBundleId
       : bundleId,
-    revision: p.revision,
+    // JSON serializes -0 as 0, but replay compares the receipt strictly.
+    revision: p.revision === 0 ? 0 : p.revision,
     enabled: p.enabled,
     costModel: p.costModel,
     budget: p.budget,
