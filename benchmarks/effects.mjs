@@ -60,16 +60,23 @@ export function effects({ style, model, preset, results }) {
 }
 function paired(votes, win) {
   const clusters = Object.values(Object.groupBy(votes.flat(), (r) => r.source));
-  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
-  const means = clusters.map((group) =>
-    mean(
-      group.map((r) => (r.result === "tie" ? 0 : r.result === win ? 1 : -1)),
-    ),
-  );
+  // Keep equal source weights without rounding each source before summing.
+  const scale = clusters.reduce((multiple, { length }) => {
+    let a = multiple, b = length;
+    while (b) [a, b] = [b, a % b];
+    return (multiple / a) * length;
+  }, 1);
+  const scores = clusters.map((group) => {
+    const net = group.reduce(
+      (sum, r) => sum + (r.result === "tie" ? 0 : r.result === win ? 1 : -1),
+      0,
+    );
+    return net * (scale / group.length);
+  });
   return {
-    questions: means.length,
-    delta: mean(means),
-    bootstrap95: interval(means),
+    questions: scores.length,
+    delta: scores.reduce((a, b) => a + b, 0) / (scale * scores.length),
+    bootstrap95: interval(scores)?.map((bound) => bound / scale) ?? null,
   };
 }
 

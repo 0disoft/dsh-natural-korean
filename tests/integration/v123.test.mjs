@@ -206,3 +206,31 @@ test("새 문구는 말투 검토와 반례 112건, 최종 330건을 모두 요�
   write(file, rows);
   assert.deepEqual(assess(input).counterexamples.reasons, ["tone"]);
 });
+
+test("The five-point paired threshold includes exactly six net wins in 120 votes", (t) => {
+  const development = review(t, "development", 40);
+  const { dir, files } = development;
+  files.push("three.json");
+  const rows = read(join(dir, files[0]));
+  for (const [i, row] of rows.entries()) {
+    if (i >= 6) row.vote = row.criteria.naturalness = "tie";
+  }
+  write(join(dir, files[0]), rows);
+  for (const row of rows) row.vote = row.criteria.naturalness = "tie";
+  for (const file of files.slice(1)) write(join(dir, file), rows);
+  const result = assess({ candidate, development });
+  assert.equal(result.development.overall.questions, 40);
+  for (const metric of ["overall", "naturalness"]) {
+    assert.equal(result.development[metric].delta, 0.05);
+    assert.ok(result.development[metric].bootstrap95[0] > 0);
+  }
+  assert.equal(result.status, "needs-holdout");
+
+  const first = read(join(dir, files[0]));
+  first[5].vote = first[5].criteria.naturalness = "tie";
+  write(join(dir, files[0]), first);
+  const below = assess({ candidate, development });
+  assert.equal(below.development.overall.delta, 5 / 120);
+  assert.deepEqual(below.development.reasons, ["overall", "naturalness"]);
+  assert.equal(below.status, "blocked");
+});
