@@ -225,3 +225,27 @@ test("A project edit survives reload and removal restores global order without a
   assert.deepEqual(draft, original);
   assert.deepEqual(run(header), initial);
 });
+
+test("Duplicate text cannot hide the current global or scoped comparison", () => {
+  const instructions = [
+    item("list"),
+    { ...item("list"), id: "duplicate" },
+    { ...item("subject"), id: "other" },
+  ];
+  const global = setup({ schemaVersion: 1, instructions }, {});
+  const local = setup(
+    { schemaVersion: 1, projects: { "/work": { instructions } } },
+    { cwd: "/work" },
+  );
+  for (const rows of [
+    comparisonBudgets({ valid: global.valid, ...global.base }),
+    scopedCandidates(local, { group: "projects", id: "/work" }),
+  ]) {
+    assert.deepEqual(
+      rows.filter((row) => row.current).map((row) => row.version),
+      ["list"],
+    );
+    assert.ok(!rows.some((row) => row.version === "subject"));
+    assert.ok(rows.some((row) => row.version === "combined"));
+  }
+});

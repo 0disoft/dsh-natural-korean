@@ -18,7 +18,7 @@ export function comparisonBudgets(checked, evaluate = previewContext) {
   const option = precisionOption("order", list);
   if (option.blocked) return [];
   return [null, ...option.versions]
-    .filter((v) => !option.conflicts.includes(v))
+    .filter((v) => v === option.version || !option.conflicts.includes(v))
     .map((version) => {
       const current = version === option.version;
       const instructions = selectVersion(list, version, option);

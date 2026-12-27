@@ -51,7 +51,7 @@ export function scopedCandidates(
   if (option.blocked) return [];
   const local = (group === "projects" ? "project:" : "session:") + id;
   return ["", ...option.versions]
-    .filter((v) => !option.conflicts.includes(v))
+    .filter((v) => v === option.value || !option.conflicts.includes(v))
     .map((version) => {
       const current = version === option.value;
       const after = current
