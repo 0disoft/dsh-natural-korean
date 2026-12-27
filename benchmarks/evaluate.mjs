@@ -50,6 +50,7 @@ export function evaluate(row, text) {
   };
 }
 function preserved(text, value) {
+  const pathLike = /^\/?[a-zA-Z_][\w.-]*(?:\/[\w.-]+)+$/.test(value);
   for (
     let index = text.indexOf(value);
     index >= 0;
@@ -58,6 +59,11 @@ function preserved(text, value) {
     const left = text.slice(0, index),
       right = text.slice(index + value.length);
     if (/[a-zA-Z0-9_]$/.test(left) || /^[a-zA-Z0-9_]/.test(right)) continue;
+    if (
+      pathLike &&
+      (/[./]$|\w-$/.test(left) || /^[./-]\w/.test(right))
+    )
+      continue;
     if (
       /\d/.test(value) &&
       (/[+−-]$|\d[.,:]$/.test(left) ||

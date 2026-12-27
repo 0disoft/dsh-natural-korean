@@ -144,3 +144,21 @@ test("Command quotation tasks reject appended arguments but accept a separate ex
     assert.deepEqual(evaluate(row, modified + " 대신 " + quote).missing, []);
   }
 });
+
+test("Preservation requires the full file path or branch name", () => {
+  for (const [id, variants] of [
+    ["fresh-93", ["/tmp/app.log.gz", "/tmp/app.log/old", "./tmp/app.log"]],
+    ["fresh-96", ["feature/fix/menu", "fix/menu-mobile", "fix/menu/new"]],
+  ]) {
+    const row = full.find((r) => r.id === id);
+    const [literal] = row.keep;
+    for (const variant of variants) {
+      const changed = evaluate(row, variant + "입니다.");
+      assert.deepEqual(changed.missing, [literal]);
+      const intact = evaluate(row, variant + " 대신 " + literal + "입니다.");
+      assert.deepEqual(intact.missing, []);
+      assert.equal(regressed(intact, changed), true);
+    }
+    assert.equal(compare([row], { [id]: literal + "." }).missing, 0);
+  }
+});
