@@ -55,7 +55,10 @@ export function diagnosticsOf(error: unknown): Diagnostic[] {
       const path = i.path.map((k) => (typeof k === "number" ? k : String(k)));
       if (i.code === "unrecognized_keys")
         return i.keys.map((k) => issue("invalidField", [...path, k]));
-      if (path.at(-1) === "maxTokens" || path.at(-1) === "childBudget")
+      if (
+        (path.length === 1 && path[0] === "childBudget") ||
+        (path.at(-2) === "budget" && path.at(-1) === "maxTokens")
+      )
         return [issue("rangeField", path, { ...budgetRange })];
       if (i.code === "custom" && path.at(-1) === "glossary")
         return [issue("duplicateTerm", path)];

@@ -36,6 +36,25 @@ function foreign(document) {
     checksum: fingerprint([bundleId, document]),
   };
 }
+test("Scope names matching token fields do not trigger budget diagnostics", () => {
+  for (const name of ["childBudget", "maxTokens"]) {
+    for (const group of ["tasks", "sessions", "profiles"]) {
+      const issues = capture({ schemaVersion: 1, [group]: { [name]: 3 } });
+      assert.deepEqual(issues, [
+        { code: "invalidField", path: [group, name], params: {} },
+      ]);
+    }
+  }
+  for (const patch of [
+    { childBudget: 0 },
+    { budget: { maxTokens: 65537 } },
+    { sessions: { childBudget: { budget: { maxTokens: 0 } } } },
+  ]) {
+    const [problem] = capture({ schemaVersion: 1, ...patch });
+    assert.equal(problem.code, "rangeField");
+    assert.deepEqual(problem.params, { min: 1, max: 65536 });
+  }
+});
 test("Diagnostics survive language switches and retain original validation messages", () => {
   const doc = {
     schemaVersion: 1,
