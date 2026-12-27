@@ -9,6 +9,19 @@ import { evaluate, regressed } from "./evaluate.mjs";
 const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
 const outcome = (value) => (value > 0 ? "win" : value < 0 ? "loss" : "tie");
 const value = { first: 1, second: -1, tie: 0 };
+
+// Give each round equal weight, even when the reviewer counts differ.
+// Sum exact vote fractions before converting the final mean to a number.
+function roundMean(results) {
+  let sum = 0n;
+  let denominator = 1n;
+  for (const { votes, reviewers } of results) {
+    sum = sum * BigInt(reviewers) + BigInt(votes) * denominator;
+    denominator *= BigInt(reviewers);
+  }
+  return Number(sum) / Number(denominator * BigInt(results.length));
+}
+
 function load(entries) {
   if (!entries.length) throw Error("Missing reviews");
   let signature;
@@ -57,11 +70,14 @@ function load(entries) {
       if (row.prompt !== answer.prompt) throw Error("Prompt mismatch");
       const candidate = answer[key[id]],
         other = answer[key[id] === "A" ? "B" : "A"];
-      const margin = mean(raters.map((votes) => value[votes[j].result]));
+      const votes = raters.reduce((sum, rater) => sum + value[rater[j].result], 0);
+      const margin = votes / raters.length;
       return {
         id,
         source,
         group,
+        votes,
+        reviewers: raters.length,
         margin,
         result: margin > 0 ? "first" : margin < 0 ? "second" : "tie",
         regression: regressed(evaluate(row, other), evaluate(row, candidate)),
@@ -98,7 +114,7 @@ function load(entries) {
       group,
       margins,
       outcomes: margins.map(outcome),
-      meanMargin: mean(margins),
+      meanMargin: roundMean(results),
       regressions: results.flatMap((r, j) => (r.regression ? [j + 1] : [])),
       formatFlags: results.map((r) => r.formatFlags),
       unverified: results.flatMap((r, j) => (r.unverified ? [j + 1] : [])),

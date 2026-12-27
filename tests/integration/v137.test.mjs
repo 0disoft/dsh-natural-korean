@@ -18,7 +18,7 @@ import { contrast } from "../../benchmarks/datasets/contrast.mjs";
 import { experiments, presets } from "../../benchmarks/ablation.mjs";
 import { experiment } from "../../benchmarks/experiment.mjs";
 import { trends } from "../../benchmarks/trends.mjs";
-import { verifyPair } from "../../benchmarks/protocol.mjs";
+import { identity, verifyPair } from "../../benchmarks/protocol.mjs";
 import { assemblyStatus, digest, resume } from "../../benchmarks/session.mjs";
 import { reviewFormat } from "../../benchmarks/format-review.mjs";
 import { meaningChecks } from "../../benchmarks/evaluate.mjs";
@@ -378,4 +378,63 @@ test("A failed assembly checkpoint preserves prior results and recovers the pend
   assert.deepEqual(resume(file, settings).answers, expected);
   assert.deepEqual(read(file), expected);
   assert.deepEqual(read(sidecar), records);
+});
+
+test("Exact ties across uneven review rounds do not count as new losses", (t) => {
+  const root = temp(t);
+  const { id, prompt } = full[0];
+  const key = { [id]: "A" };
+  const row = { id, prompt, A: "first", B: "second" };
+  function review(name, votes) {
+    return votes.map((roundVotes, i) => {
+      const dir = join(root, name + i);
+      mkdirSync(dir);
+      const meta = {
+        provider: "offline",
+        model: "offline",
+        host: "offline",
+        dataset: digest(full),
+        questions: digest([id]),
+        experiment: digest(name),
+        round: i + 1,
+        rounds: votes.length,
+      };
+      const protocol = {
+        metadata: [
+          { ...meta, variant: "base", prompt: null },
+          { ...meta, variant: "fluent", prompt: digest("reference") },
+        ],
+        identities: { [id]: identity(row) },
+      };
+      write(join(dir, "key.json"), key);
+      write(join(dir, "protocol.json"), {
+        ...protocol,
+        checksum: digest({ key, protocol }),
+      });
+      const files = roundVotes.map((vote, j) => {
+        const file = j + ".json";
+        write(join(dir, file), [{ ...row, vote }]);
+        return file;
+      });
+      return { dir, files };
+    });
+  }
+  const previous = review("old", [["A"]]);
+  const current = review("new", [
+    ["B"],
+    ["A", "tie", "tie"],
+    ["A", "A", "tie"],
+  ]);
+  const result = trends({ current, previous });
+  assert.equal(result.items[0].meanMargin, 0);
+  assert.equal(result.items[0].transition, "win->tie");
+  assert.deepEqual(result.newLosses, []);
+  assert.deepEqual(result.winsToLosses, []);
+
+  const loss = trends({
+    previous,
+    current: review("loss", [["B"], ["A", "tie", "tie"], ["A", "tie", "tie"]]),
+  });
+  assert.equal(loss.items[0].meanMargin, -1 / 9);
+  assert.deepEqual(loss.winsToLosses, [id]);
 });
