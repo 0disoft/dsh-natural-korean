@@ -174,3 +174,38 @@ test("the scan yields before finishing and cancellation cannot publish validatio
   assert.equal(count({ ...fixture(), children: "delegate" }).groups, 99);
   assert.equal(count({ ...fixture(), reset: true }).groups, 99);
 });
+
+test("Equal-cost required instructions share checks without sharing text or masking overflow", () => {
+  for (const [costModel, base] of [["flash-v4", 89], ["utf8", 270]]) {
+    const doc = validationLoad();
+    doc.costModel = costModel;
+    doc.budget = { maxTokens: base + 8 };
+    for (const axis of [doc.projects, doc.sessions]) {
+      for (const [i, layer] of Object.values(axis).entries()) {
+        const [row] = layer.instructions;
+        row.priority = "required";
+        row.text = String(i).padStart(3, "0");
+      }
+    }
+    assert.deepEqual(count(doc), { groups: 4, checks: 8 });
+    const check = validator();
+    const header = { cwd: "/p498", id: "s38" };
+    const plan = compilePlan(resolveProfile(check(doc), header));
+    assert.equal(plan.used, base + 8);
+    assert.ok(plan.text.endsWith("498\n038"));
+    assert.equal(plan.sources["instruction:p498"], "project:/p498");
+
+    const [last] = doc.sessions.s38.instructions;
+    last.text = "long";
+    assert.throws(() => check(doc), (error) => {
+      const [issue] = diagnosticsOf(error);
+      assert.equal(issue.code, "budgetRule");
+      assert.equal(issue.params.cwd, "/p0");
+      assert.equal(issue.params.session, "s38");
+      assert.equal(issue.params.needed, base + 9);
+      return true;
+    });
+    last.text = "new";
+    assert.ok(compilePlan(resolveProfile(check(doc), header)).text.endsWith("498\nnew"));
+  }
+});

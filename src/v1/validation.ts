@@ -1,3 +1,4 @@
+import { instructionCost } from "./budget.js";
 import { failure, diagnosticsOf } from "./diagnostics.js";
 import { contexts, affectedProfiles, globalState } from "./contexts.js";
 import { parseConfig, type ConfigV1, type Layer } from "./schema.js";
@@ -5,16 +6,21 @@ import { freeze, resolveProfile } from "./profile.js";
 import { checkPlan } from "./planner.js";
 // Only checkPlan may use this projection. It stops after required rules;
 // optional glossary entries and preferred text cannot invalidate the plan.
-function constraints(layer: Layer, repeated?: Set<string>) {
+function constraints(
+  layer: Layer,
+  repeated?: Set<string>,
+  model: ConfigV1["costModel"] = "flash-v4",
+) {
   return {
     ...layer,
     glossary: undefined,
     glossaryPolicy: undefined,
     instructions: layer.instructions?.map((i) => {
+      // Unique IDs never shadow another row. Only their required cost
+      // affects validation. Keep a slot so an explicit clear stays distinct.
+      if (repeated && !repeated.has(i.id))
+        return i.priority === "required" ? instructionCost(model, i.text) : null;
       if (i.priority === "required") return i;
-      // A singleton cannot be a duplicate or shadow a required instruction.
-      // null is distinct from any valid ID and keeps [] (clear) separate.
-      if (repeated && !repeated.has(i.id)) return null;
       return { id: i.id, priority: i.priority };
     }),
   };
@@ -43,7 +49,7 @@ function* validationProjection(doc: ConfigV1) {
       }
     }
   }
-  return (layer: Layer) => constraints(layer, repeated);
+  return (layer: Layer) => constraints(layer, repeated, doc.costModel);
 }
 
 // Publish the profile graph and axis proofs together, only after a complete pass.
