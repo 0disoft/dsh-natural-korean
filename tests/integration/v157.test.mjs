@@ -157,3 +157,43 @@ test("private comparisons isolate one rule and require two full reviews plus adj
   save("second");
   assert.throws(score, /Full review/);
 });
+
+test("Dry runs apply the selected dataset's size and completeness rules", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "nk-workplace-limit-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = join(root, "data.json");
+  const host = join(root, "host.mjs");
+  const groups = ["request", "decline", "outage", "inspection"];
+  const rows = Array.from({ length: 1651 }, (_, i) => ({
+    group: groups[i % groups.length],
+    prompt: "안내문에 접수 번호 " + i + "를 포함해 주세요.",
+    keep: [String(i)],
+  }));
+  writeFileSync(file, JSON.stringify(rows));
+  writeFileSync(
+    host,
+    'if (!process.argv.includes("--version") && !process.argv.includes("--dump-config")) throw Error("Unexpected generation"); console.log("test");',
+  );
+  const preview = (split, count) =>
+    JSON.parse(
+      execFileSync(
+        process.execPath,
+        ["benchmarks/run.mjs", host, "base", String(count), join(root, "out.json")],
+        {
+          encoding: "utf8",
+          stdio: "pipe",
+          env: {
+            ...process.env,
+            NK_WORKPLACE_FILE: file,
+            NK_VALIDATE_ONLY: "1",
+            NK_SPLIT: split,
+          },
+        },
+      ),
+    );
+  const status = preview("workplace", rows.length);
+  assert.equal(status.remaining, rows.length);
+  assert.equal(status.plannedCalls, 0);
+  assert.throws(() => preview("workplace", rows.length - 1), /Incomplete workplace/);
+  assert.throws(() => preview("", rows.length), /평가 집합과 요청 개수/);
+});

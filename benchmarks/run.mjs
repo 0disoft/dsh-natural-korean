@@ -1,4 +1,4 @@
-import { full, selectDataset } from "./datasets/registry.mjs";
+import { selectDataset } from "./datasets/registry.mjs";
 import { callBudget, emptyRetryLimit } from "./call-budget.mjs";
 import { hostSchema, hostVersion } from "./host-schema.mjs";
 // Opt-in only. The host may persist benchmark sessions in its own history.
@@ -32,11 +32,10 @@ if (
   !out ||
   !["base", "natural", "fluent"].includes(variant) ||
   !Number.isInteger(+limit) ||
-  +limit < 1 ||
-  +limit > full.length
+  +limit < 1
 )
   throw Error(
-    "node benchmarks/run.mjs DSH_BIN_JS base|natural|fluent 1..1650 출력.json",
+    "node benchmarks/run.mjs DSH_BIN_JS base|natural|fluent COUNT 출력.json",
   );
 if (disabled && (!optional.includes(disabled) || variant !== "natural"))
   throw Error("제외할 규칙 ID를 확인하세요.");
