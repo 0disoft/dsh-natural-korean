@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.72.0
+
+- Browse Korean style examples before applying a preset to a draft. Compare wording candidates individually or in a full table and check how much of the instruction budget each uses.
+- Review scope changes in six interface languages. Keep the JSON editor focused during validation and correct malformed profile references without losing the draft.
+- Preserve explicit glossary clears and standalone glossary policies in shared profiles. Keep the selected comparison visible when instructions have identical text.
+- Correct benchmark vote aggregation and reject incomplete or duplicate review files before locking. Validate call limits and conflicting experiment options before generation.
+
 ## v1.71.0
 
 - Navigate directly between style, wording, scope and review. See the effect of a single scope change immediately, and compare candidates on narrow displays without horizontal scrolling.
