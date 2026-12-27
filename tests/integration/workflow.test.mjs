@@ -386,3 +386,41 @@ test("A failed browser close still stops a stalled host and removes its profile"
     assert.equal(existsSync(read(marker)), false);
     assert.equal(existsSync(expired), false);
   }));
+
+test("Direct runs reject invalid call limits and count potential retries", () =>
+  temp((path) => {
+    const cli = path("host.mjs");
+    const out = path("answers.json");
+    const marker = path("called");
+    writeFileSync(
+      cli,
+      `import { writeFileSync } from "node:fs";
+       if (process.argv.includes("--version")) console.log("test");
+       else if (process.argv.includes("--dump-config")) console.log("{}");
+       else {
+         writeFileSync(${JSON.stringify(marker)}, "called");
+         console.log("answer");
+       }`,
+    );
+    const collect = (cap) =>
+      execFileSync(
+        process.execPath,
+        ["benchmarks/run.mjs", cli, "base", "1", out],
+        {
+          stdio: "pipe",
+          env: {
+            ...process.env,
+            NK_SPLIT: "contrast",
+            NK_VALIDATE_ONLY: "0",
+            NK_EMPTY_RETRIES: "1",
+            NK_MAX_CALLS: cap,
+          },
+        },
+      );
+    for (const cap of ["1O", "Infinity", "-1", "2.5"])
+      assert.throws(() => collect(cap), /Invalid NK_MAX_CALLS/);
+    assert.throws(() => collect("1"), /실행 한도 초과/);
+    assert.equal(existsSync(marker), false);
+    collect("2");
+    assert.deepEqual(Object.values(read(out)), ["answer"]);
+  }));

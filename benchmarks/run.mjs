@@ -63,6 +63,12 @@ const retryLimit = emptyRetryLimit.safeParse(
 );
 if (!retryLimit.success) throw Error("Invalid empty retry limit");
 const retries = retryLimit.data;
+const maxCalls =
+  process.env.NK_MAX_CALLS === undefined
+    ? undefined
+    : Number(process.env.NK_MAX_CALLS);
+if (maxCalls !== undefined && (!Number.isSafeInteger(maxCalls) || maxCalls < 0))
+  throw Error("Invalid NK_MAX_CALLS");
 if (variant === "natural") {
   const d = validateConfig(migrateConfig(options));
   if (d.experiment && d.experiment.model !== model)
@@ -175,8 +181,8 @@ try {
   const remaining = rows.filter((r) => !answers[r.id]).length;
   if (
     !preview &&
-    callBudget(remaining, retries).maximumCalls >
-      Number(process.env.NK_MAX_CALLS ?? Infinity)
+    maxCalls !== undefined &&
+    callBudget(remaining, retries).maximumCalls > maxCalls
   )
     throw Error("실행 한도 초과");
   console.log(
