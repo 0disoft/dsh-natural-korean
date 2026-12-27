@@ -684,6 +684,25 @@ try {
   await omittedOnly.uncheck();
   assert.equal(await visibleTerms.count(), 50);
   console.log("Verified glossary filtering and original edit indices");
+  const shareTerms = page.getByLabel(ko.include, { exact: true });
+  const profileOutput = page.locator("fieldset textarea[readonly]");
+  for (const defaults of [{ glossary: [] }, { glossaryPolicy: "priority" }]) {
+    await editor.fill(JSON.stringify({ schemaVersion: 1, defaults }));
+    await shareTerms.waitFor();
+    assert.equal(await shareTerms.isChecked(), false);
+    const excluded = JSON.parse(await profileOutput.inputValue());
+    assert.equal(excluded.glossary, undefined);
+    assert.equal(excluded.glossaryPolicy, undefined);
+    await shareTerms.check();
+    const exported = JSON.parse(await profileOutput.inputValue());
+    assert.deepEqual(exported.glossary, defaults.glossary);
+    assert.equal(exported.glossaryPolicy, defaults.glossaryPolicy);
+  }
+  await editor.fill(JSON.stringify({ schemaVersion: 1 }));
+  await stateLine.filter({ hasText: ko.draftOn }).waitFor();
+  await profileOutput.waitFor({ state: "attached" });
+  assert.equal(await shareTerms.count(), 0);
+  console.log("Verified opt-in sharing of glossary clears and standalone policies");
   for (const [rawPath, alias, action] of [
     ["/work/./", "/work", "추가"],
     ["c:\\dev", "C:/dev", "복제"],

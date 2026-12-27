@@ -388,7 +388,7 @@ function ScopePreview({ valid, original, select, doc, change }) {
         "section",
         null,
         h("h5", null, t("shared")),
-        (shared.excluded.glossary > 0 || include) &&
+        (preview.trace.glossary || preview.trace.glossaryPolicy) &&
           h(
             "label",
             { className: "nk-check" },
