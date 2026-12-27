@@ -13,7 +13,7 @@ import { candidates } from "./technical.mjs";
 import { decodeReview, identity } from "./protocol.mjs";
 import { digest } from "./session.mjs";
 import { evaluate } from "./evaluate.mjs";
-import { readReview } from "./score.mjs";
+import { readBlindRatings, readReview } from "./score.mjs";
 import { trends } from "./trends.mjs";
 
 const dataset =
@@ -49,8 +49,8 @@ function blindReview(dir) {
   const template = read(dir, "rows.json");
   const ids = new Map(template.map((row) => [row.id, identity(row)]));
   const judgments = [];
-  const signatures = files.map((file) => {
-    const rows = read(dir, file);
+  const { ratings } = readBlindRatings(dir, files);
+  const signatures = ratings.map((rows) => {
     if (rows.length !== 200 || new Set(rows.map((row) => row.id)).size !== 200)
       throw Error("Expected 200 distinct votes per file");
     for (const row of rows) {

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   existsSync,
+  linkSync,
   mkdtempSync,
   writeFileSync,
   readFileSync,
@@ -152,6 +153,16 @@ test("synthetic blind round rejects partial coverage, changed votes and unverifi
     consensus.map((r, i) => (i === 1 ? { ...r, vote: "tie" } : r)),
   );
   assert.throws(() => lock(folder), /agreed judgment/);
+  rmSync(path("consensus"));
+  linkSync(path("first"), path("consensus"));
+  assert.throws(() => lock(folder), /평가 파일 중복/);
+  assert.equal(existsSync(path("locked")), false);
+  rmSync(path("consensus"));
+  const partial = structuredClone(consensus);
+  partial[0].criteria.meaning = "A";
+  save(path("consensus"), partial);
+  assert.throws(() => lock(folder), /평가 누락 .*meaning/);
+  assert.equal(existsSync(path("locked")), false);
   save(path("consensus"), consensus);
   assert.throws(
     () =>

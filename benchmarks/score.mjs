@@ -70,13 +70,7 @@ export function reviewCounts(rows) {
   return { coverage, findings };
 }
 
-export function readReview(dir, files = []) {
-  const read = (file) => JSON.parse(readFileSync(join(dir, file), "utf8"));
-  const key = read("key.json");
-  const { checksum, ...protocol } = read("protocol.json");
-  if (checksum !== undefined && checksum !== digest({ key, protocol }))
-    throw Error("평가 키 또는 기록 변경");
-  verifyPair(protocol.metadata, Object.keys(key));
+export function readBlindRatings(dir, files) {
   const seen = new Set();
   for (const file of files) {
     const path = join(dir, file);
@@ -85,7 +79,28 @@ export function readReview(dir, files = []) {
     if (seen.has(id)) throw Error("평가 파일 중복");
     seen.add(id);
   }
-  const ratings = (files.length ? files : ["rows.json"]).map(read);
+  const ratings = (files.length ? files : ["rows.json"]).map((file) =>
+    JSON.parse(readFileSync(join(dir, file), "utf8")),
+  );
+  const activeAxes = axes.filter((axis) =>
+    ratings.some((rows) => rows.some((r) => r.criteria?.[axis])),
+  );
+  for (const axis of activeAxes)
+    for (const rows of ratings)
+      for (const row of rows)
+        if (!["A", "B", "tie"].includes(row.criteria?.[axis]))
+          throw Error("평가 누락 " + row.id + " " + axis);
+  return { ratings, activeAxes };
+}
+
+export function readReview(dir, files = []) {
+  const read = (file) => JSON.parse(readFileSync(join(dir, file), "utf8"));
+  const key = read("key.json");
+  const { checksum, ...protocol } = read("protocol.json");
+  if (checksum !== undefined && checksum !== digest({ key, protocol }))
+    throw Error("평가 키 또는 기록 변경");
+  verifyPair(protocol.metadata, Object.keys(key));
+  const { ratings, activeAxes } = readBlindRatings(dir, files);
   function decode(rows, axis) {
     if (rows.some((row) => identity(row) !== protocol.identities[row.id]))
       throw Error("평가 본문 변경");
@@ -109,7 +124,7 @@ export function readReview(dir, files = []) {
   const axesVotes = Object.fromEntries(
     axes.map((axis) => [
       axis,
-      ratings.some((rows) => rows.some((r) => r.criteria?.[axis]))
+      activeAxes.includes(axis)
         ? ratings.map((rows) => decode(rows, axis))
         : null,
     ]),
