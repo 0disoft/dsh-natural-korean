@@ -204,6 +204,9 @@ try {
   await panel.getByRole("button", { name: ko.reload, exact: true }).click();
   await stateLine.filter({ hasText: ko.automaticDefaults }).waitFor();
   assert.equal(await enabled.isChecked(), true);
+  const initialSettings = JSON.parse(
+    await panel.locator("details textarea").last().inputValue(),
+  );
   await closeSettings();
   console.log(
     "Verified Settings navigation and dropdown colors in both themes",
@@ -1237,6 +1240,11 @@ try {
   await page.getByText(/선호 지침으로 저장합니다/).waitFor();
   await stateLine.filter({ hasText: ko.savedOn }).waitFor();
   const persisted = JSON.parse(await editor.inputValue());
+  const normalized = validateConfig(draft);
+  assert.deepEqual(persisted, {
+    ...normalized,
+    revision: Math.max(initialSettings.revision, normalized.revision) + 1,
+  });
   assert.deepEqual(persisted.projects["/sample"].glossary, included.glossary);
   assert.deepEqual(
     persisted.projects["/sample"].instructions,
@@ -1244,6 +1252,8 @@ try {
   );
   console.log("문체 변경 확인");
   await page.getByRole("button", { name: "이전 설정 불러오기" }).click();
+  await stateLine.filter({ hasText: ko.draftOn }).waitFor();
+  assert.deepEqual(await localDraft(), initialSettings);
   if ((await tone.inputValue()) !== "auto") throw Error("복귀 미리보기 실패");
   await page.getByRole("button", { name: "설정 적용", exact: true }).click();
   // The host can remount the editor on save. Check the committed revision
@@ -1264,8 +1274,20 @@ try {
   const restored = JSON.parse(await editor.inputValue());
   assert.equal(restored.revision, persisted.revision + 1);
   assert.equal(restored.projects["/sample"], undefined);
+  assert.deepEqual(restored, {
+    ...initialSettings,
+    revision: persisted.revision + 1,
+  });
   assert.equal(await tone.inputValue(), "auto");
   console.log("이전 설정 복귀 확인");
+  // Restoring must back up the displaced document, not the restore draft.
+  await panel.getByRole("button", { name: ko.restore, exact: true }).click();
+  await stateLine.filter({ hasText: ko.draftOn }).waitFor();
+  assert.deepEqual(await localDraft(), persisted);
+  await panel.getByRole("button", { name: ko.reload, exact: true }).click();
+  await stateLine.filter({ hasText: ko.automaticDefaults }).waitFor();
+  assert.deepEqual(await localDraft(), restored);
+  console.log("Verified complete settings and backup rotation after restore");
   await sleep(1000);
 } catch (error) {
   reportFailure(error);
