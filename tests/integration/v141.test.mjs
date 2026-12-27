@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { linkSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { full } from "../../benchmarks/datasets/full.mjs";
@@ -66,6 +66,16 @@ test("blind evidence follows the reviewed answer across raters and legacy files"
     ],
   };
   write("r/new", [row]);
+  linkSync(join(dir, "r/new"), join(dir, "r/alias"));
+  assert.throws(
+    () => readReview(join(dir, "r"), ["new", "alias"]),
+    /평가 파일 중복/,
+  );
+  write("r/independent", [row]);
+  assert.equal(
+    readReview(join(dir, "r"), ["new", "independent"]).raters.length,
+    2,
+  );
   const { raters } = readReview(join(dir, "r"), ["old", "new"]);
   assert.equal(raters[0][0].review.coverage, "unknown");
   assert.equal(raters[1][0].review.findings[0].side, "first");

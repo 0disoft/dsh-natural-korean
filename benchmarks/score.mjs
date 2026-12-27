@@ -7,7 +7,7 @@ import {
   verifyPair,
   interval,
 } from "./protocol.mjs";
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 export function summarize(rows) {
   const groups = Object.groupBy(rows, (r) => r.group);
@@ -77,11 +77,14 @@ export function readReview(dir, files = []) {
   if (checksum !== undefined && checksum !== digest({ key, protocol }))
     throw Error("평가 키 또는 기록 변경");
   verifyPair(protocol.metadata, Object.keys(key));
-  if (
-    new Set(files.map((file) => realpathSync(join(dir, file)))).size !==
-    files.length
-  )
-    throw Error("평가 파일 중복");
+  const seen = new Set();
+  for (const file of files) {
+    const path = join(dir, file);
+    const { dev, ino } = statSync(path, { bigint: true });
+    const id = ino === 0n ? realpathSync(path) : `${dev}:${ino}`;
+    if (seen.has(id)) throw Error("평가 파일 중복");
+    seen.add(id);
+  }
   const ratings = (files.length ? files : ["rows.json"]).map(read);
   function decode(rows, axis) {
     if (rows.some((row) => identity(row) !== protocol.identities[row.id]))
